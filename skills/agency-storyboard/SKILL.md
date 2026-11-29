@@ -35,7 +35,8 @@ selected concept.
 
 ## Motion graphics and editing handoffs
 
-For a voiceover-led graphic sequence, pixel/arcade animation, animated chart, or
+For a voiceover-led graphic sequence, pixel/arcade animation or isometric pixel
+diorama (rendered locally, no credits), animated chart, or
 product walkthrough, use [agency-motion-design](../agency-motion-design/SKILL.md).
 Carry the selected concept, brand assets, exact narration, timing, output dimensions
 and caption exclusion zones into its beat plan. Adopt its literal action and

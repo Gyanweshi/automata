@@ -1,6 +1,6 @@
 ---
 name: agency-motion-design
-description: Create and render narration-timed motion graphics, animated charts, product walkthroughs and pixel or arcade scenes, as standalone videos or exact-size overlays for an edit. Also use to analyze or recreate an animation from a screen recording, match reference motion or timing, or use Motiscope. For code-driven animation and motion assets; not generic AI video prompts, games, or editable slide decks.
+description: Create and render narration-timed motion graphics, animated charts, product walkthroughs and pixel or arcade scenes (including new isometric pixel dioramas and looping pixel GIFs built from code), as standalone videos or exact-size overlays for an edit. Also use to analyze or recreate an animation from a screen recording, match reference motion or timing, or use Motiscope. For code-driven animation and motion assets; not generic AI video prompts, games, or editable slide decks.
 ---
 
 # Agency motion design
@@ -56,7 +56,10 @@ regions before drawing. For a supplied video edit, the
 ## Rendering route
 
 For Pixel Plays-style isometric dioramas, procedural pixel scenes, looping GIFs
-or pixel videos, read [pixel-dioramas.md](references/pixel-dioramas.md). The repo
+or pixel videos, read [pixel-dioramas.md](references/pixel-dioramas.md)
+(`make pixel-motion`). This route builds a new scene. To pixelate, dither or
+retro-filter an existing image or video, use `scripts/stylize.py` instead
+([stylize-effects](../image-compositing-repair/references/stylize-effects.md)). The repo
 includes the upstream MIT rasteriser and a seekable scene/export adapter, not the
 games. Use this route for that visual style; the general rendering route below
 remains available for other motion design.
