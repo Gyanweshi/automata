@@ -203,6 +203,13 @@ or start/end frames that must hold a locked composition, block the shot first wi
 (local GPU, seconds per render) following `skills/previz-3d/SKILL.md`. It is the default
 previz route; use the Blender MCP only for asset prep or when a shot needs Blender itself.
 
+**Local look tests before paid generation:** when a frame needs a print, paint,
+graphic or retro treatment (halftone, riso, woodcut, watercolour, comic, papercut,
+stained glass, pixel art, VHS), first apply it to an existing reference or plate
+with `scripts/stylize.py --sheet`. This compares all the looks at no cost. Generate
+only when the treatment needs new pixels. See
+[stylize-effects](../image-compositing-repair/references/stylize-effects.md).
+
 ## MCP Integrations
 
 Agent-scoped MCP configuration is stored in `mcp/agents/storyboard.json`.

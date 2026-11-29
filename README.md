@@ -71,6 +71,26 @@ scene, and pass `--scene path/to/scene.js`. Use `.png` for a still or `.mp4` for
 video. Node.js, Pillow and FFmpeg come from the existing repo toolchain.
 [Upstream provenance](third_party/pixel-plays/UPSTREAM.txt) records the pinned engine revision.
 
+## Print and screen effects for any image or video
+
+`scripts/stylize.py` gives any image or video one of 43 looks: print (halftone, CMYK,
+riso, engraving, woodcut, Warhol screenprint), ASCII and symbols, paint (oil, watercolour,
+pointillism, brush), graphic (comic, toon, papercut, stained glass, low-poly, mosaic,
+LEGO, cross-stitch, blueprint, topo), retro (dither, pixel art, VHS, CRT, pixel sort),
+photo (film, infrared, thermal, neon, tilt-shift, kaleidoscope) and video time effects
+(trails, slit-scan, datamosh, long exposure). Video keeps its audio.
+The [effect catalogue](skills/image-compositing-repair/references/stylize-effects.md)
+lists every effect, palette and option.
+
+```bash
+make stylize ARGS='--list'
+make stylize ARGS='photo.jpg -o workspace/stylize/sheet.png --sheet --effects paint,graphic'
+make stylize ARGS='photo.jpg -o workspace/stylize/photo.png --effect ascii --palette blue'
+make stylize ARGS='clip.mp4 -o workspace/stylize/clip.mp4 --effect halftone --start 0 --duration 5'
+```
+
+On Windows: `.venv/Scripts/python.exe scripts/stylize.py ...` with the same arguments.
+
 ---
 
 ## 🤖 Meet the Agents

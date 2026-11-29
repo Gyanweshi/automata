@@ -76,6 +76,12 @@ text layers or FFmpeg subtitles when appropriate instead of assuming ImageMagick
 macOS fonts. Read live API/help for the installed version before using unfamiliar
 calls. Use a real available editor integration if it better fits the user's project.
 
+For a look pass on supplied footage, such as VHS, film grain and halation, CRT, glitch,
+halftone, ASCII, comic, thermal, neon, trails, slit-scan or datamosh, use
+`scripts/stylize.py`. It runs locally, costs nothing and keeps the audio. Read
+[stylize-effects](../image-compositing-repair/references/stylize-effects.md).
+Render 3 to 5 seconds and check them before you render the full clip.
+
 For a quick automatic highlight cut, a connected Adobe Quick Cut workflow can fit
 when exact cuts are not required; follow its skill if chosen. Use `visual-video` plus
 the appropriate generation workflow only for authorized new generated footage.

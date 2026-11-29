@@ -56,6 +56,11 @@ renewed ideation for a selected concept, supplied copy, or execution-only edit.
 
 7. **Output the final content** in a clean, copy-paste-ready format.
 
+Visuals for the post belong to `agency-storyboard`. To give a supplied brand image
+a treatment, such as halftone, riso, comic or duotone, use `scripts/stylize.py`
+(see `skills/image-compositing-repair/references/stylize-effects.md`). It runs
+locally and needs no generation credits.
+
 ## Platform Rules to Enforce
 
 **Instagram captions:**
