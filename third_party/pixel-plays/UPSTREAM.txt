@@ -1,0 +1,7 @@
+Repository: https://github.com/amirmushichge/pixel-plays
+Commit: 0c2a70f6809478772ac0b3976496a5147e60a43e
+Imported: 2026-11-21
+License: MIT (see LICENSE)
+Subset: engine.js only, unmodified; games, menus, server and music omitted.
+Update: review upstream engine.js, copy it with its LICENSE, update this commit
+and dependencies.toml together, then verify scripts/pixel-motion.py exports.

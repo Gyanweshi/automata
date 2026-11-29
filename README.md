@@ -54,6 +54,25 @@ automata/
 
 ---
 
+## Pixel scenes, videos and GIFs
+
+The [pixel diorama workflow](skills/agency-motion-design/references/pixel-dioramas.md)
+uses the MIT renderer from [Pixel Plays](https://github.com/amirmushichge/pixel-plays)
+to build new procedural scenes. It includes an editable scene template and PNG,
+GIF and silent MP4 export. The games and music are not bundled.
+
+```bash
+make pixel-motion ARGS='--output workspace/pixel-motion/studio.gif'
+```
+
+On Windows: `.venv/Scripts/python.exe scripts/pixel-motion.py --output workspace/pixel-motion/studio.gif`.
+Copy `tools/pixel-motion/scenes/studio.js` into your project workspace, edit the
+scene, and pass `--scene path/to/scene.js`. Use `.png` for a still or `.mp4` for
+video. Node.js, Pillow and FFmpeg come from the existing repo toolchain.
+[Upstream provenance](third_party/pixel-plays/UPSTREAM.txt) records the pinned engine revision.
+
+---
+
 ## 🤖 Meet the Agents
 
 | Agent / skill | 🎯 Role | What It Delivers |

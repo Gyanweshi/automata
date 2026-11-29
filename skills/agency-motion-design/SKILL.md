@@ -55,6 +55,12 @@ regions before drawing. For a supplied video edit, the
 
 ## Rendering route
 
+For Pixel Plays-style isometric dioramas, procedural pixel scenes, looping GIFs
+or pixel videos, read [pixel-dioramas.md](references/pixel-dioramas.md). The repo
+includes the upstream MIT rasteriser and a seekable scene/export adapter, not the
+games. Use this route for that visual style; the general rendering route below
+remains available for other motion design.
+
 For sound-effect creation or review of a complete video's soundtrack, read the
 shared [Earshot workflow](../agency-video-editing/references/earshot.md). The video
 editor owns the final mix when delivering overlays for an existing edit.

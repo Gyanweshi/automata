@@ -20,9 +20,24 @@
 #   upstream    where `deps.py outdated` looks for the newest version: npm:PKG | pypi:PKG | github-release:OWNER/REPO | github-commit:OWNER/REPO
 #
 # Kinds: runtime, python-lock, node-lock, mcp-npm, mcp-uvx, mcp-remote, github-release, uv-tool, system, app,
-#        browser, external-skills, ci-action
+#        browser, external-skills, ci-action, vendored-source (code copied into third_party/, pinned by commit)
 
 # ---------------------------------------------------------------- runtimes
+
+[[dependency]]
+id = "pixel-plays"
+name = "Pixel Plays renderer"
+kind = "vendored-source"
+category = "Creative references"
+purpose = "MIT pixel diorama rasteriser for procedural scenes, videos and GIFs; no games or music bundled."
+used_by = ["scripts/pixel-motion.py", "tools/pixel-motion/render.mjs"]
+required = false
+pin = "0c2a70f6809478772ac0b3976496a5147e60a43e"
+pin_files = [{ file = "third_party/pixel-plays/UPSTREAM.txt", pattern = "Commit: {version}" }]
+install_note = "Engine source included in the checkout. Export uses the existing Node.js, Pillow and FFmpeg tools."
+update = "Review and replace engine.js and LICENSE only; update UPSTREAM.txt and this pin together, then check PNG/GIF/MP4 exports."
+on_break = "Check Node.js and FFmpeg, then run scripts/pixel-motion.py with --output workspace/pixel-motion/check.png. See the motion skill pixel-dioramas reference."
+upstream = "github-commit:amirmushichge/pixel-plays"
 
 [[dependency]]
 id = "python"

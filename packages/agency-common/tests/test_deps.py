@@ -10,7 +10,7 @@ deps = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(deps)
 
 KINDS = {"runtime", "python-lock", "node-lock", "mcp-npm", "mcp-uvx", "mcp-remote", "github-release", "uv-tool",
-         "system", "app", "browser", "external-skills", "ci-action"}
+         "system", "app", "browser", "external-skills", "ci-action", "vendored-source"}
 
 
 @pytest.fixture(scope="module")
