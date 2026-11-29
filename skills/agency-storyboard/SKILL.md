@@ -35,7 +35,8 @@ selected concept.
 
 ## Motion graphics and editing handoffs
 
-For a voiceover-led graphic sequence, pixel/arcade animation, animated chart, or
+For a voiceover-led graphic sequence, pixel/arcade animation or isometric pixel
+diorama (rendered locally, no credits), animated chart, or
 product walkthrough, use [agency-motion-design](../agency-motion-design/SKILL.md).
 Carry the selected concept, brand assets, exact narration, timing, output dimensions
 and caption exclusion zones into its beat plan. Adopt its literal action and
@@ -202,6 +203,13 @@ to overwrite existing outputs unless `--force` is explicitly supplied.
 or start/end frames that must hold a locked composition, block the shot first with raea
 (local GPU, seconds per render) following `skills/previz-3d/SKILL.md`. It is the default
 previz route; use the Blender MCP only for asset prep or when a shot needs Blender itself.
+
+**Local look tests before paid generation:** when a frame needs a print, paint,
+graphic or retro treatment (halftone, riso, woodcut, watercolour, comic, papercut,
+stained glass, pixel art, VHS), first apply it to an existing reference or plate
+with `scripts/stylize.py --sheet`. This compares all the looks at no cost. Generate
+only when the treatment needs new pixels. See
+[stylize-effects](../image-compositing-repair/references/stylize-effects.md).
 
 ## MCP Integrations
 

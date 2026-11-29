@@ -40,8 +40,18 @@ endif
 VAULT_FLAGS := --commit-vault --commit-reason "$(COMMIT_REASON)"
 endif
 
+.PHONY: pixel-motion
+pixel-motion:
+	$(PYTHON) scripts/pixel-motion.py $(ARGS)
+
+.PHONY: stylize
+stylize:
+	$(PYTHON) scripts/stylize.py $(ARGS)
+
 help:
 	@echo "Agency Multi-Agent System"
+	@echo "  make pixel-motion ARGS='--output workspace/pixel-motion/demo.gif'  Render a pixel scene"
+	@echo "  make stylize ARGS='in.jpg -o workspace/stylize/out.png --effect ascii'  Halftone/ASCII/dither/... any image or video"
 	@echo ""
 	@echo "Setup:"
 	@echo "  make install        Install all packages in editable mode"
