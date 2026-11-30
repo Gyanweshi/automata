@@ -4,6 +4,9 @@
 
 slug: "your-brand-slug"
 name: "Your Brand Display Name"
+# First names of the client's people. scripts/check_client_copy.py flags them in client files,
+# where the client must be addressed as "you".
+client_people: []
 onboarded: "2026-01-01"
 
 # --- Voice & Tone ---
