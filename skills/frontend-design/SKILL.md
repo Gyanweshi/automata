@@ -272,6 +272,9 @@ Output a single, runnable HTML file. Structure:
 - [ ] `<title>` is set — the editor uses it for the download filename and localStorage key
 - [ ] Design-craft review completed for the affected slides; screenshots inspected using `html-preview`
 - [ ] Navigation and editor behavior checked; reduced motion preserves the same content
+- [ ] Client deck: written to the client as "you", with no version labels, paths, approval status, caveats or
+      client people named in the third person (AGENTS.md, Client-Facing Deliverables); sources and caveats live in
+      the companion plan note; `python scripts/check_client_copy.py <deck>.html` is clean
 
 ---
 

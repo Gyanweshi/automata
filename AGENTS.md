@@ -71,6 +71,15 @@ This is an agency multi-agent monorepo for:
 - Storyboard and research drafts get a `.canvas` board (JSON Canvas 1.0) beside the note, written by `agency_common.canvas`.
 - Raw browser dumps, logs, screenshots, and extraction artifacts are not vault notes. Keep them in `workspace/`; never leave misleading scratch files at the repo root.
 
+## Client-Facing Deliverables
+
+A deck, calendar, spreadsheet or document made for a client is read by the client. Write it for them.
+
+- Make two files. The **client file** holds only what the client reads. The **internal companion note** (a vault draft beside it) holds sources, evidence caveats, version history, approval status, open questions for the team and production notes.
+- In the client file, address the client as "you". Never name the client's people in the third person ("extras for Rajesh", "Rajesh's view"). Put a decision you need from them as a direct question.
+- Never put these in a client file: version labels or change logs ("v4", "new in v3", a "changes" tab), vault or disk paths, file and script names, "not approved" or "founders to confirm", `evidence_readiness` or other caveats, the agency's internal process ("handled by Verve"), competitors cited as our style references.
+- Before delivering, run `python scripts/check_client_copy.py <file>` (`make check-client-copy FILE=...`). It reads HTML, Markdown, XLSX, PPTX and DOCX and flags the wording above, including names in `client_people` in the brand note frontmatter. `tools/pdf_utils/html_to_pptx.js` runs it automatically and stops the export on a finding (`--allow-internal` for an internal deck).
+
 ## Hybrid Vault Finalization
 
 - Creating a new human-readable draft note in the vault does not require final approval. Do not silently overwrite an existing vault note.
@@ -151,6 +160,10 @@ If the session starts with "SETUP OUT OF DATE", run the bootstrap it names befor
 doctor summary. The bootstrap records a setup stamp and installs post-merge/post-rewrite git hooks
 (`scripts/setup_state.py`), so later pulls that change the setup re-run it automatically. Its automatic mode
 (`--auto-schedules`) never takes over scheduled jobs registered for another checkout.
+
+## Who You Work With
+
+The person working in this repo is **Gyanweshi** (they/them). Address them and record their decisions by that name ("Gyanweshi, 20 Nov: ..."). The Claude, Codex and browser accounts on these machines may belong to other people or to the agency, so never take the person's name from an account, email address or document author. "Verve" or "Verve Media" is the agency whose client work Gyanweshi does: use it only for the agency (pitch credits, "Prepared by Verve Media"), never for Gyanweshi or their decisions.
 
 ## Environment Rules
 

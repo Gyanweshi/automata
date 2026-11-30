@@ -17,11 +17,15 @@
 //   --selector <css>     Slide selector, default ".slide"
 //   --keep-shots         Don't delete the intermediate screenshot folder
 //   --links              Overlay each external <a href> as a clickable hotspot on its slide
+//   --allow-internal     Export even when scripts/check_client_copy.py finds internal-note wording
+//                        (version trails, vault paths, approval status, client named in the third person).
+//                        The check runs before every export; use this only for an internal deck.
 //   --videos             Embed each <video data-pptx="file.mp4" data-cover="poster.jpg"> as a playable
 //                        video in its slide (paths relative to the HTML file)
 
 const fs = require("fs");
 const path = require("path");
+const { spawnSync } = require("child_process");
 const { chromium } = require("playwright");
 const pptxgen = require("pptxgenjs");
 
@@ -39,6 +43,10 @@ function parseArgs(argv) {
       out.links = true;
       continue;
     }
+    if (key === "allow-internal") {
+      out.allowInternal = true;
+      continue;
+    }
     if (key === "videos") {
       out.videos = true;
       continue;
@@ -47,6 +55,25 @@ function parseArgs(argv) {
     i += 1;
   }
   return out;
+}
+
+// Client decks speak to the client. Runs scripts/check_client_copy.py; true when clean or when no Python is found.
+function clientCopyIsClean(htmlPath) {
+  const root = path.resolve(__dirname, "..", "..");
+  const checker = path.join(root, "scripts", "check_client_copy.py");
+  const candidates = [
+    process.env.PYTHON,
+    path.join(root, ".venv", process.platform === "win32" ? "Scripts\\python.exe" : "bin/python"),
+    process.platform === "win32" ? "python" : "python3",
+  ].filter(Boolean);
+  for (const py of candidates) {
+    if (py.includes(path.sep) && !fs.existsSync(py)) continue;
+    const res = spawnSync(py, [checker, htmlPath], { stdio: "inherit" });
+    if (res.error) continue;
+    return res.status === 0;
+  }
+  console.warn("Client-copy check skipped: no Python found.");
+  return true;
 }
 
 async function main() {
@@ -69,6 +96,12 @@ async function main() {
 
   if (!fs.existsSync(HTML)) {
     console.error(`Input not found: ${HTML}`);
+    process.exit(1);
+  }
+
+  if (!clientCopyIsClean(HTML) && !args.allowInternal) {
+    console.error("Export stopped: the deck has internal-note wording (list above). Fix the slides, or pass "
+      + "--allow-internal for an internal deck.");
     process.exit(1);
   }
 
