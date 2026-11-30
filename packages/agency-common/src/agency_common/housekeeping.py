@@ -36,6 +36,7 @@ PROTECTED_REPO_DIRS = {
 }
 PROTECTED_REPO_FILES = {".env", "env.example"}
 PROTECTED_VAULT_DIRS = {".git", ".obsidian", ".trash"}
+NON_DURABLE_VAULT_DIRS = {".stversions", ".stfolder"}
 PROTECTED_VAULT_PREFIXES = {"Agent_Sessions", "Brands", "memory"}
 REQUIRED_FINAL_NOTE_KEYS = {"type", "status", "tags"}
 MAX_HASH_BYTES = 100 * 1024 * 1024
@@ -496,7 +497,10 @@ def audit_housekeeping(
         if size <= MAX_HASH_BYTES and (size in requested_sizes or candidate.suffix.lower() == ".md"):
             try:
                 digest = _file_hash(candidate)
-                vault_exact.setdefault((size, digest), relative)
+                # An empty file preserves nothing, and sync-tool version archives
+                # are pruned automatically, so neither counts as a durable copy.
+                if size > 0 and relative_path.parts[0] not in NON_DURABLE_VAULT_DIRS:
+                    vault_exact.setdefault((size, digest), relative)
             except OSError:
                 digest = ""
 
