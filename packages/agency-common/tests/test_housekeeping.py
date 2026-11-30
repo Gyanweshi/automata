@@ -57,6 +57,36 @@ def test_exact_workspace_copy_is_safe_delete(sandbox_path):
     assert finding.fingerprint
 
 
+def test_empty_file_never_counts_as_exact_vault_copy(sandbox_path):
+    repo = sandbox_path / "repo"
+    vault = sandbox_path / "vault"
+    (repo / "workspace" / "venv" / "pkg").mkdir(parents=True)
+    (vault / "Research").mkdir(parents=True)
+    (repo / "workspace" / "venv" / "pkg" / "__init__.py").write_bytes(b"")
+    (vault / "Research" / "broken-plate.png").write_bytes(b"")
+
+    report = audit_housekeeping(repo, vault, now=NOW)
+
+    finding = _finding(report, "repo", "workspace/venv/pkg/__init__.py")
+    assert finding.decision == DECISION_REVIEW
+    assert not finding.duplicate_of
+
+
+def test_sync_version_archive_is_not_a_durable_copy(sandbox_path):
+    repo = sandbox_path / "repo"
+    vault = sandbox_path / "vault"
+    (repo / "workspace" / "brand-a").mkdir(parents=True)
+    (vault / ".stversions" / "Brands").mkdir(parents=True)
+    (repo / "workspace" / "brand-a" / "logo.png").write_bytes(b"logo-bytes")
+    (vault / ".stversions" / "Brands" / "logo~20261125.png").write_bytes(b"logo-bytes")
+
+    report = audit_housekeeping(repo, vault, now=NOW)
+
+    finding = _finding(report, "repo", "workspace/brand-a/logo.png")
+    assert finding.decision == DECISION_REVIEW
+    assert not finding.duplicate_of
+
+
 def test_unverified_workspace_output_requires_review(sandbox_path):
     repo = sandbox_path / "repo"
     vault = sandbox_path / "vault"
