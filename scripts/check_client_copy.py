@@ -37,7 +37,8 @@ RULES: list[tuple[str, str, str]] = [
     ("approval status", r"\bnot (yet )?approved\b|\bstatus:? ?(draft|final)\b|\b(to|still to|must|needs? to) confirm\b"
      r"|\bnot confirmed\b|\bunconfirmed\b|\bpending (sign-?off|approval)\b|\bneeds? (founder |client )?sign-?off\b",
      "state it as a question or decision for the reader, or move it to the internal note"),
-    ("third-person client", r"\bthe founders?\b|\bfounders? (to|have|haven't|still)\b|\bif (he|she) wants\b",
+    ("third-person client", r"\bthe founders?\b|\bfounders? (to|have|haven't|still)\b|\bif (he|she) wants\b"
+     r"|\b(he|she) (publishes|posts|wants|writes|said|approves|decides|prefers)\b|\b(his|her) (own|words|view|call|team)\b",
      "address the client as 'you'"),
     ("working note", r"\bevidence_readiness\b|\bprovisional\b|\bunverified\b|\bour reading\b|\buser clarification\b"
      r"|\bper the brief\b|\bTODO\b|\bTBD\b|\bFIXME\b|\bcaveat\b|\binferred\b|\bplaceholder\b",
