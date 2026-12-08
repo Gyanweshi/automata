@@ -145,3 +145,48 @@ def test_every_role_tag_is_a_known_role(manifest):
     for dep in manifest["dependency"]:
         assert set(dep.get("roles", [])) <= set(deps.ALL_ROLES), dep["id"]
         assert not (dep.get("required") and dep.get("roles")), f"{dep['id']}: required deps need no role"
+
+
+def _strict_manifest():
+    return {"dependency": [
+        {"id": "ffmpeg", "kind": "system", "roles": ["video"], "purpose": "-"},
+        {"id": "earshot", "kind": "mcp-uvx", "roles": ["video"], "purpose": "-", "needs_tools": ["ffmpeg"]},
+        {"id": "raea", "kind": "github-release", "roles": ["video"], "purpose": "-"},
+    ], "releases": {}}
+
+
+def test_strict_check_warns_on_hand_installed_tools_and_their_dependents(monkeypatch, capsys):
+    monkeypatch.setenv("AUTOMATA_ROLES", "video")
+    monkeypatch.setattr(deps, "run_check", lambda dep, **kw: ("ok", "") if dep["id"] == "raea" else ("missing", "x"))
+    assert deps.cmd_check(_strict_manifest(), False, [], strict=True) == 0
+    out = capsys.readouterr().out
+    assert "warn  ffmpeg" in out and "warn  earshot" in out
+
+
+def test_strict_check_fails_on_a_missing_tool_setup_installs_itself(monkeypatch, capsys):
+    monkeypatch.setenv("AUTOMATA_ROLES", "video")
+    monkeypatch.setattr(deps, "run_check", lambda dep, **kw: ("ok", "") if dep["id"] == "ffmpeg" else ("missing", "x"))
+    assert deps.cmd_check(_strict_manifest(), False, [], strict=True) == 1
+    out = capsys.readouterr().out
+    assert "FAIL  earshot" in out and "FAIL  raea" in out
+
+
+def test_install_roles_keeps_going_after_a_crashing_install(monkeypatch):
+    monkeypatch.setattr(deps, "run_check", lambda dep, **kw: ("missing", "x"))
+    tried = []
+
+    def fake_install(manifest, ids, version, skills):
+        tried.append(ids[0])
+        if ids[0] == "earshot":
+            raise OSError("404")
+        return 0
+
+    monkeypatch.setattr(deps, "cmd_install", fake_install)
+    assert deps.cmd_install_roles(_strict_manifest(), {"video"}) == 1
+    assert tried == ["ffmpeg", "earshot", "raea"]
+
+
+def test_needs_tools_name_known_dependencies(manifest):
+    ids = {dep["id"] for dep in manifest["dependency"]}
+    for dep in manifest["dependency"]:
+        assert set(dep.get("needs_tools", [])) <= ids, dep["id"]

@@ -153,6 +153,14 @@ def needed_here(dep: dict, roles: set[str] | None = None) -> bool:
     return bool(set(dep["roles"]) & (machine_roles() if roles is None else roles))
 
 
+# Installed by hand through the OS package manager or an app installer; setup cannot install these itself.
+HAND_INSTALLED_KINDS = ("system", "app")
+
+
+def hand_installed(dep: dict) -> bool:
+    return dep["kind"] in HAND_INSTALLED_KINDS
+
+
 def os_key(system: str | None = None) -> str:
     system = system or platform.system()
     return {"Linux": "linux", "Windows": "windows", "Darwin": "macos"}.get(system, system.lower())
@@ -484,9 +492,22 @@ def cmd_list(manifest: dict) -> int:
 
 
 def cmd_check(manifest: dict, pins_only: bool, only: list[str], strict: bool = False) -> int:
-    """strict: a missing tool this machine's roles need counts as a problem too (the fresh-setup CI uses it)."""
+    """strict: a missing tool this machine's roles need counts as a problem too (the fresh-setup CI uses it).
+    Hand-installed tools (system packages, apps) and tools whose `needs_tools` prerequisite is one of them and
+    is missing stay warnings: setup cannot install them, so a fresh machine without them is not a failure."""
     errors = 0
     roles = machine_roles()
+    by_id = deps_by_id(manifest)
+    releases = manifest.get("releases", {})
+    missing_by_hand: dict[str, bool] = {}
+
+    def prerequisite_missing(dep: dict) -> bool:
+        for need in dep.get("needs_tools", []):
+            if need not in missing_by_hand:
+                missing_by_hand[need] = run_check(by_id[need], release=releases.get(need))[0] not in ("ok", "n/a")
+            if missing_by_hand[need]:
+                return True
+        return False
     for dep in manifest["dependency"]:
         if only and dep["id"] not in only:
             continue
@@ -512,7 +533,8 @@ def cmd_check(manifest: dict, pins_only: bool, only: list[str], strict: bool = F
         elif state == "n/a":
             print(f"-     {dep['id']:22} {detail}")
         else:
-            hard = dep.get("required") or (strict and dep.get("roles"))
+            hard = dep.get("required") or (
+                strict and dep.get("roles") and not hand_installed(dep) and not prerequisite_missing(dep))
             label = "FAIL " if hard else ("warn " if dep.get("roles") else "info ")
             errors += 1 if hard else 0
             hint = install_command(dep) or f"python scripts/deps.py install {dep['id']}"
@@ -569,7 +591,11 @@ def cmd_install_roles(manifest: dict, roles: set[str] | None = None) -> int:
             manual.append(f"{dep['id']} ({install_command(dep) or 'see docs/DEPENDENCIES.md'})")
             continue
         print(f"deps: {dep['id']} is needed for {', '.join(sorted(set(dep['roles']) & roles))}; installing")
-        if cmd_install(manifest, [dep["id"]], None, True):
+        try:
+            if cmd_install(manifest, [dep["id"]], None, True):
+                failed.append(dep["id"])
+        except Exception as error:  # one broken download must not stop the remaining installs
+            print(f"deps: {dep['id']} install failed: {error}")
             failed.append(dep["id"])
     if failed:
         print(f"deps: could not install {', '.join(failed)}; see the messages above (some need admin rights or the app)")
