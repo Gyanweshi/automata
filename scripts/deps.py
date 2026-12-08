@@ -580,7 +580,10 @@ def cmd_install_roles(manifest: dict, roles: set[str] | None = None) -> int:
         print("deps: no machine roles set (AUTOMATA_ROLES); nothing optional to install")
         return 0
     failed, manual = [], []
-    for dep in manifest["dependency"]:
+    # A tool's `needs_tools` prerequisites go first, so its installer can see them (earshot checks for ffmpeg).
+    needed = {need for dep in manifest["dependency"] for need in dep.get("needs_tools", [])}
+    ordered = sorted(manifest["dependency"], key=lambda dep: (dep["id"] not in needed, bool(dep.get("needs_tools"))))
+    for dep in ordered:
         if not dep.get("roles") or not set(dep["roles"]) & roles:
             continue
         state, _ = run_check(dep, release=manifest.get("releases", {}).get(dep["id"]))

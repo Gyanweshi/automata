@@ -183,7 +183,17 @@ def test_install_roles_keeps_going_after_a_crashing_install(monkeypatch):
 
     monkeypatch.setattr(deps, "cmd_install", fake_install)
     assert deps.cmd_install_roles(_strict_manifest(), {"video"}) == 1
-    assert tried == ["ffmpeg", "earshot", "raea"]
+    assert tried == ["ffmpeg", "raea", "earshot"]  # prerequisites first, their dependents last
+
+
+def test_install_roles_installs_prerequisites_before_the_tools_that_need_them(monkeypatch):
+    manifest = _strict_manifest()
+    manifest["dependency"].reverse()  # earshot listed before ffmpeg, as in dependencies.toml
+    monkeypatch.setattr(deps, "run_check", lambda dep, **kw: ("missing", "x"))
+    tried = []
+    monkeypatch.setattr(deps, "cmd_install", lambda m, ids, v, s: tried.append(ids[0]) or 0)
+    deps.cmd_install_roles(manifest, {"video"})
+    assert tried.index("ffmpeg") < tried.index("earshot")
 
 
 def test_needs_tools_name_known_dependencies(manifest):
