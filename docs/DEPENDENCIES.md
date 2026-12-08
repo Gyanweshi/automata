@@ -207,7 +207,7 @@ Review each one whenever the package is upgraded, and remove the ignore once a f
 
 | Dependency | Needed for | Required | Roles | Version | Pinned in |
 |---|---|---|---|---|---|
-| **raea (Render Anything Engine)** (`raea`) | Local GPU renderer for 3D previz (greybox keyframes and camera-move clips). | no | video, 3d | 0.1.0-canary.3 | `dependencies.toml` |
+| **raea (Render Anything Engine)** (`raea`) | Local GPU renderer for 3D previz (greybox keyframes and camera-move clips). | no | video, 3d | 0.1.17 | `dependencies.toml` |
 | **browser-act CLI** (`browser-act`) | Stealth browser extraction for research (--scraper browser-act). | no | research | 1.6.2 | `dependencies.toml` |
 
 ### System tools
