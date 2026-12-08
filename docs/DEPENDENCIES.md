@@ -221,6 +221,8 @@ Review each one whenever the package is upgraded, and remove the ignore once a f
 | **Cairo / Pango libraries** (`cairo-pango`) | Native libraries behind weasyprint and cairosvg (PDF and SVG rendering). | no | slides | OS package manager | - |
 | **Motiscope motion analysis** (`motiscope`) | Optional screen-recording timing analysis for agency-motion-design. | no | - | c0ce3ddedfbe | `dependencies.toml` |
 | **Android platform-tools (adb)** (`adb`) | Mobile-only Instagram search through redroid/BlueStacks. | no | research | OS package manager | - |
+| **Audacity** (`audacity`) | Desktop audio editing and music production; optional external-drive storage. | no | - | 4.0.2 | `dependencies.toml` |
+| **LMMS** (`lmms`) | Desktop audio editing and music production; optional external-drive storage. | no | - | 1.2.2 | `dependencies.toml` |
 
 ### Apps
 
@@ -415,5 +417,15 @@ Review each one whenever the package is upgraded, and remove the ignore once a f
 #### GitHub Actions (`github-actions`)
 - **Update:** Bump the @vN tag in both workflow files together.
 - **If it breaks:** Read the failing job log on GitHub; the Cross-platform job names the OS that broke.
+
+#### Audacity (`audacity`)
+- **Install:** all: `python scripts/audio_apps.py audacity`
+- **Update:** Review the official release, update audio_apps version, URL and SHA-256 with the dependency pin.
+- **If it breaks:** Set AUDIO_APPS_DIR to the desired drive folder. Linux uses a small home runtime for NTFS compatibility.
+
+#### LMMS (`lmms`)
+- **Install:** all: `python scripts/audio_apps.py lmms`
+- **Update:** Review the official release, update audio_apps version, URL and SHA-256 with the dependency pin.
+- **If it breaks:** Set AUDIO_APPS_DIR to the desired drive folder. Linux uses a small home runtime for NTFS compatibility.
 
 <!-- deps:end -->

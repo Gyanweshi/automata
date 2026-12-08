@@ -225,7 +225,23 @@ the actual `/hooks` executions. Native shell checks supplement this live check.
 | Nightly jobs are missing | You answered no, or the setup ran with `--no-schedules` (the vault watchdog is only set up when a vault is configured) | `python scripts/schedule.py install vault-index` (also `housekeeper`, `vault-watchdog`). |
 | A commit is blocked with "pre-commit: FAILED …" | The commit breaks a repo rule (one-OS script, machine path, pins, register out of date) | Fix what it prints; `python scripts/deps.py docs` regenerates the register. |
 
-### Still stuck
+### Audio applications on a separate drive
+
+Run `python scripts/deps.py install audacity lmms` after setting `AUDIO_APPS_DIR`
+to the desired application folder. On Linux x86_64 this verifies pinned AppImage
+checksums, stores the bundles in that folder and adds application-menu launchers.
+Only small executable runtimes live in the home folder; they mount the bundles
+using `TARGET_APPIMAGE`. This supports NTFS drives whose permission masks prevent
+direct execution. Windows uses winget with the requested installation location;
+macOS custom-drive installation is not supported by this helper.
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| An HDD appears read-only inside an agent workspace | The workspace sandbox can expose external mounts as read-only even when the host mount is writable. | Check `findmnt` outside the sandbox with the required permission before diagnosing disk damage or attempting a remount. |
+| An AppImage on NTFS gives permission denied despite chmod | The mount's file mask may remove executable bits. | Use the registered audio-app installer and its home runtime; do not change the whole disk's permissions. |
+
+### Additional diagnostics
+
 Run `python scripts/doctor.py` and send the **Summary** section. `docs/DEPENDENCIES.md` lists every tool, what
 it is for, how to update it and what to do when it breaks.
 
