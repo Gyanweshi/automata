@@ -185,7 +185,7 @@ Review each one whenever the package is upgraded, and remove the ignore once a f
 | Dependency | Needed for | Required | Roles | Version | Pinned in |
 |---|---|---|---|---|---|
 | **Python packages (root project)** (`python-packages`) | All Python libraries for the four agency packages and the root tooling, locked exactly in uv.lock. | yes | all | lockfile | `uv.lock` |
-| **Node packages (root)** (`node-packages`) | playwright (HTML-to-PPTX screenshots), pptxgenjs, animate.css. | no | - | lockfile | `package-lock.json` |
+| **Node packages (root)** (`node-packages`) | playwright (HTML-to-PPTX screenshots), pptxgenjs, jszip (PPTX link repair), animate.css. | no | - | lockfile | `package-lock.json` |
 | **Node packages (ig-research scraper)** (`ig-research-packages`) | puppeteer-core for the CDP Instagram scraper. | no | - | lockfile | `agents/automata_core/ig-research/package-lock.json` |
 | **Playwright Chromium builds** (`playwright-browsers`) | Headless Chromium for the Node playwright (1.61) and the Python playwright (1.59); each version needs its own browser build. | no | - | per playwrig | - |
 

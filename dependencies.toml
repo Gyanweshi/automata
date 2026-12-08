@@ -150,7 +150,7 @@ id = "node-packages"
 name = "Node packages (root)"
 kind = "node-lock"
 category = "Libraries"
-purpose = "playwright (HTML-to-PPTX screenshots), pptxgenjs, animate.css."
+purpose = "playwright (HTML-to-PPTX screenshots), pptxgenjs, jszip (PPTX link repair), animate.css."
 used_by = ["tools/pdf_utils/html_to_pptx.js", "slides"]
 required = false
 pin_files = [{ file = "package-lock.json" }]

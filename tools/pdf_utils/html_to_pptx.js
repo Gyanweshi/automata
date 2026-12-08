@@ -22,12 +22,312 @@
 //                        The check runs before every export; use this only for an internal deck.
 //   --videos             Embed each <video data-pptx="file.mp4" data-cover="poster.jpg"> as a playable
 //                        video in its slide (paths relative to the HTML file)
+//   --editable           Rebuild each slide from its DOM instead of one screenshot: text becomes native
+//                        text boxes (font, size, weight, colour, links), flat backgrounds and borders
+//                        become shapes, and only pictures (img, svg, canvas, video, background-image)
+//                        stay images. Fonts are referenced by name, so the viewer needs them installed
+//                        or embedded (PowerPoint: File > Options > Save > Embed fonts).
+//
+// In both modes a slide's data-presenter-notes attribute becomes its speaker notes.
 
 const fs = require("fs");
 const path = require("path");
 const { spawnSync } = require("child_process");
 const { chromium } = require("playwright");
 const pptxgen = require("pptxgenjs");
+
+const SLIDE_W_IN = 13.333;
+const SLIDE_H_IN = 7.5;
+
+// Runs inside the page. Returns the drawable items of one slide, in paint order, in CSS px
+// relative to the slide's top-left corner.
+function extractSlide({ index, selector }) {
+  const slide = [...document.querySelectorAll(selector)][index];
+  const S = slide.getBoundingClientRect();
+  const items = [];
+
+  const probe = document.createElement("canvas").getContext("2d");
+  const rgba = (value) => {
+    if (!value || value === "transparent") return null;
+    const m = value.match(/^rgba?\(([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)(?:[ ,/]+([\d.]+%?))?\)$/);
+    let r, g, b, a;
+    if (m) {
+      [r, g, b] = [m[1], m[2], m[3]].map(Number);
+      a = m[4] === undefined ? 1 : m[4].endsWith("%") ? parseFloat(m[4]) / 100 : Number(m[4]);
+    } else {
+      probe.clearRect(0, 0, 1, 1);
+      probe.fillStyle = "#000";
+      probe.fillStyle = value;
+      probe.fillRect(0, 0, 1, 1);
+      [r, g, b, a] = probe.getImageData(0, 0, 1, 1).data;
+      a /= 255;
+    }
+    return a < 0.01 ? null : { r, g, b, a };
+  };
+  const hex = (c) => [c.r, c.g, c.b].map((v) => Math.round(v).toString(16).padStart(2, "0")).join("").toUpperCase();
+  // Opaque colour behind an element, used to flatten translucent text colours.
+  const backdrop = (el) => {
+    for (let n = el; n; n = n.parentElement) {
+      const c = rgba(getComputedStyle(n).backgroundColor);
+      if (c && c.a > 0.5) return c;
+    }
+    return { r: 255, g: 255, b: 255, a: 1 };
+  };
+  const flatten = (c, alpha, el) => {
+    const a = c.a * alpha;
+    if (a >= 0.99) return hex(c);
+    const b = backdrop(el);
+    return hex({ r: c.r * a + b.r * (1 - a), g: c.g * a + b.g * (1 - a), b: c.b * a + b.b * (1 - a) });
+  };
+
+  // Visible part of an element: its box cut by every ancestor that clips overflow, and by the slide.
+  const clipRect = (el) => {
+    const r = el.getBoundingClientRect();
+    let [l, t, rr, bb] = [r.left, r.top, r.right, r.bottom];
+    for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
+      const cs = getComputedStyle(n);
+      if (cs.overflowX !== "visible" || cs.overflowY !== "visible" || n === slide) {
+        const p = n.getBoundingClientRect();
+        l = Math.max(l, p.left); t = Math.max(t, p.top); rr = Math.min(rr, p.right); bb = Math.min(bb, p.bottom);
+      }
+      if (n === slide) break;
+    }
+    return rr - l < 1 || bb - t < 1 ? null : { x: l - S.left, y: t - S.top, w: rr - l, h: bb - t };
+  };
+
+  const isInline = (el) => el.tagName === "BR" || getComputedStyle(el).display === "inline";
+  const isPicture = (el) => ["IMG", "SVG", "CANVAS", "VIDEO", "PICTURE", "IFRAME", "OBJECT", "EMBED"]
+    .includes(el.tagName.toUpperCase());
+  const linkOf = (el) => {
+    const a = el.closest("a[href]");
+    return a && /^(https?:|mailto:)/.test(a.href) ? a.href : null;
+  };
+
+  const familyOf = (cs) => {
+    const first = cs.fontFamily.split(",")[0].trim().replace(/^["']|["']$/g, "");
+    return /^(sans-serif|serif|system-ui|ui-sans-serif|-apple-system|monospace)$/i.test(first) ? "Arial" : first;
+  };
+  // Static font installs name each weight as its own family ("Inter SemiBold"); 700 is the base family in bold.
+  const WEIGHT_NAMES = { 100: "Thin", 200: "ExtraLight", 300: "Light", 500: "Medium", 600: "SemiBold", 800: "ExtraBold", 900: "Black" };
+  const faceOf = (cs) => {
+    const w = Math.round(Number(cs.fontWeight) / 100) * 100;
+    const fam = familyOf(cs);
+    if (w === 700 || w === 400 || fam === "Arial") return { fontFace: fam, bold: w >= 600 };
+    return { fontFace: `${fam} ${WEIGHT_NAMES[w]}`, bold: false };
+  };
+
+  const transform = (text, cs) => {
+    if (cs.textTransform === "uppercase") return text.toUpperCase();
+    if (cs.textTransform === "lowercase") return text.toLowerCase();
+    if (cs.textTransform === "capitalize") return text.replace(/\b\w/g, (c) => c.toUpperCase());
+    return text;
+  };
+
+  // Collect the inline runs of a block, stopping at nested blocks (they become their own items).
+  const collectRuns = (block, opacity, runs, textNodes, decorations) => {
+    for (const node of block.childNodes) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        if (!node.textContent.trim() && !runs.length) continue;
+        const el = node.parentElement;
+        const cs = getComputedStyle(el);
+        const c = rgba(cs.webkitTextFillColor) || rgba(cs.color) || { r: 0, g: 0, b: 0, a: 1 };
+        const preserve = /^(pre|pre-wrap|break-spaces)$/.test(cs.whiteSpace);
+        const text = transform(preserve ? node.textContent : node.textContent.replace(/\s+/g, " "), cs);
+        textNodes.push(node);
+        const link = linkOf(el);
+        runs.push({
+          text,
+          options: {
+            ...faceOf(cs),
+            fontSizePx: parseFloat(cs.fontSize),
+            italic: cs.fontStyle === "italic" || undefined,
+            color: flatten(c, opacity, el),
+            charSpacingPx: parseFloat(cs.letterSpacing) || 0,
+            // PowerPoint underlines hyperlinks by default, so say "none" when the page shows none.
+            underline: cs.textDecorationLine.includes("underline")
+              ? { style: "sng", color: flatten(rgba(cs.textDecorationColor) || c, opacity, el) }
+              : link ? { style: "none" } : undefined,
+            strike: cs.textDecorationLine.includes("line-through") ? "sngStrike" : undefined,
+            hyperlink: link ? { url: link } : undefined,
+          },
+        });
+      } else if (node.nodeType === Node.ELEMENT_NODE) {
+        const cs = getComputedStyle(node);
+        if (cs.display === "none" || cs.visibility === "hidden") continue;
+        if (node.tagName === "BR") {
+          if (runs.length) runs[runs.length - 1].options.breakLine = true;
+          continue;
+        }
+        if (!isInline(node) || isPicture(node)) continue;
+        const bg = rgba(cs.backgroundColor);
+        if (bg) {
+          for (const r of node.getClientRects()) {
+            decorations.push({ kind: "rect", x: r.left - S.left, y: r.top - S.top, w: r.width, h: r.height,
+              fill: hex(bg), transparency: Math.round((1 - bg.a * opacity) * 100), radius: parseFloat(cs.borderTopLeftRadius) || 0 });
+          }
+        }
+        collectRuns(node, opacity * Number(cs.opacity), runs, textNodes, decorations);
+      }
+    }
+  };
+
+  const emitText = (el, cs, opacity) => {
+    const runs = [];
+    const textNodes = [];
+    const decorations = [];
+    collectRuns(el, opacity, runs, textNodes, decorations);
+    if (!runs.some((r) => r.text.trim())) return;
+    // Trim the whitespace that collapses away at the edges of the block.
+    runs[0].text = runs[0].text.replace(/^\s+/, "");
+    const last = runs[runs.length - 1];
+    last.text = last.text.replace(/\s+$/, "");
+    runs.forEach((r) => { if (r.options.breakLine) r.text = r.text.replace(/\s+$/, ""); });
+
+    const range = document.createRange();
+    const rects = [];
+    for (const n of textNodes) {
+      range.selectNodeContents(n);
+      rects.push(...[...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0));
+    }
+    if (!rects.length) return;
+    const fontPx = parseFloat(cs.fontSize);
+    const lineH = cs.lineHeight === "normal" ? fontPx * 1.2 : parseFloat(cs.lineHeight);
+    const tops = [];
+    for (const r of rects) if (!tops.some((t) => Math.abs(t - r.top) < lineH * 0.5)) tops.push(r.top);
+    const lines = tops.length;
+    const tl = Math.min(...rects.map((r) => r.left));
+    const tr = Math.max(...rects.map((r) => r.right));
+    const tt = Math.min(...rects.map((r) => r.top));
+    const contentH = Math.max(...rects.filter((r) => Math.abs(r.top - tt) < 1).map((r) => r.height));
+
+    // Wrapped text keeps the block's own width so it breaks where the browser broke it.
+    const box = el.getBoundingClientRect();
+    const padL = parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth);
+    const padR = parseFloat(cs.paddingRight) + parseFloat(cs.borderRightWidth);
+    // In a flex or grid box, loose text is its own anonymous item: measure the text, not the box.
+    const flexy = /flex|grid/.test(cs.display);
+    let x = flexy ? tl : box.left + padL;
+    let w = flexy ? tr - tl : box.width - padL - padR;
+    const align = { center: "center", right: "right", end: "right", justify: "justify" }[cs.textAlign] || "left";
+    // Lines that all end at a <br> never wrap, so the box must not wrap either: it can be as tight as the text.
+    const softWraps = lines > runs.filter((r) => r.options.breakLine).length + 1;
+    if (softWraps) {
+      // A hair of slack so a line that exactly fits in Chromium does not break early in PowerPoint.
+      // More than this lets the last word of a line jump up and changes the wrap.
+      const slack = Math.max(1, w * 0.005);
+      if (align === "center") x -= slack / 2;
+      else if (align === "right") x -= slack;
+      w += slack;
+    } else {
+      x = Math.min(x, tl);
+      w = Math.max(w, tr - x);
+    }
+    items.push(...decorations);
+    items.push({
+      kind: "text",
+      x: x - S.left,
+      y: tt - (lineH - contentH) / 2 - S.top,
+      w,
+      h: lines * lineH,
+      lineHeightPx: lineH,
+      wrap: softWraps,
+      align,
+      runs,
+    });
+  };
+
+  const hasInlineText = (el) => [...el.childNodes].some((n) =>
+    (n.nodeType === Node.TEXT_NODE && n.textContent.trim()) ||
+    (n.nodeType === Node.ELEMENT_NODE && isInline(n) && !isPicture(n) && n.textContent.trim()));
+
+  const walk = (el, opacity) => {
+    const cs = getComputedStyle(el);
+    if (cs.display === "none" || cs.visibility === "hidden") return;
+    const op = opacity * Number(cs.opacity);
+    if (op < 0.01) return;
+    if (cs.display === "contents") {
+      for (const child of el.children) walk(child, op);
+      return;
+    }
+    const r = clipRect(el);
+
+    if (r && el !== slide) {
+      const bg = rgba(cs.backgroundColor);
+      const radius = parseFloat(cs.borderTopLeftRadius) || 0;
+      const sides = ["Top", "Right", "Bottom", "Left"].map((s) => ({
+        side: s, w: parseFloat(cs[`border${s}Width`]) || 0,
+        c: cs[`border${s}Style`] === "none" ? null : rgba(cs[`border${s}Color`]),
+      })).filter((b) => b.w > 0 && b.c);
+      const uniform = sides.length === 4 && sides.every((b) => b.w === sides[0].w && hex(b.c) === hex(sides[0].c));
+      if (bg || uniform) {
+        items.push({
+          kind: "rect", ...r, radius: Math.min(radius, r.w / 2, r.h / 2),
+          fill: bg ? hex(bg) : null, transparency: bg ? Math.round((1 - bg.a * op) * 100) : 100,
+          line: uniform ? { color: hex(sides[0].c), width: sides[0].w, transparency: Math.round((1 - sides[0].c.a * op) * 100) } : null,
+        });
+      }
+      if (!uniform) {
+        const box = el.getBoundingClientRect();
+        for (const b of sides) {
+          const half = b.w / 2;
+          const L = box.left - S.left, T = box.top - S.top, R = box.right - S.left, B = box.bottom - S.top;
+          const seg = {
+            Top: [L, T + half, R, T + half], Bottom: [L, B - half, R, B - half],
+            Left: [L + half, T, L + half, B], Right: [R - half, T, R - half, B],
+          }[b.side];
+          items.push({ kind: "line", x1: seg[0], y1: seg[1], x2: seg[2], y2: seg[3], color: hex(b.c), width: b.w,
+            transparency: Math.round((1 - b.c.a * op) * 100) });
+        }
+      }
+    }
+
+    if (isPicture(el) || (cs.backgroundImage !== "none" && el !== slide)) {
+      if (r) items.push({ kind: "image", ...r, link: linkOf(el), alt: el.getAttribute("alt") || el.getAttribute("aria-label") || "" });
+      if (isPicture(el)) return;
+    }
+
+    if (!isInline(el) && hasInlineText(el)) emitText(el, cs, op);
+    // Inline children were drawn as runs; only descend into them for pictures or blocks inside them.
+    const visit = (parent, o) => {
+      for (const child of parent.children) {
+        if (isInline(child) && !isPicture(child)) visit(child, o * Number(getComputedStyle(child).opacity));
+        else walk(child, o);
+      }
+    };
+    visit(el, op);
+  };
+
+  const slideCs = getComputedStyle(slide);
+  const slideBg = rgba(slideCs.backgroundColor) || backdrop(slide.parentElement || slide);
+  walk(slide, 1);
+  return { background: hex(slideBg), backgroundImage: slideCs.backgroundImage !== "none", items };
+}
+
+// Turn ::before / ::after boxes into real spans so they can be measured and exported.
+function materializePseudo(selector) {
+  const style = document.createElement("style");
+  style.textContent = ".pptx-nobefore::before{display:none!important}.pptx-noafter::after{display:none!important}";
+  const jobs = [];
+  for (const slide of document.querySelectorAll(selector)) {
+    for (const el of [slide, ...slide.querySelectorAll("*")]) {
+      for (const which of ["::before", "::after"]) {
+        const cs = getComputedStyle(el, which);
+        if (!cs.content || cs.content === "none" || cs.content === "normal" || cs.display === "none") continue;
+        const span = document.createElement("span");
+        for (const prop of cs) span.style.setProperty(prop, cs.getPropertyValue(prop));
+        const m = cs.content.match(/^"(.*)"$/);
+        span.textContent = m ? m[1].replace(/\\([0-9a-fA-F]{1,6}) ?/g, (_, h) => String.fromCodePoint(parseInt(h, 16))) : "";
+        jobs.push({ el, which, span });
+      }
+    }
+  }
+  for (const { el, which, span } of jobs) {
+    if (which === "::before") el.prepend(span); else el.append(span);
+    el.classList.add(which === "::before" ? "pptx-nobefore" : "pptx-noafter");
+  }
+  document.head.appendChild(style);
+  return jobs.length;
+}
 
 function parseArgs(argv) {
   const out = {};
@@ -49,6 +349,10 @@ function parseArgs(argv) {
     }
     if (key === "videos") {
       out.videos = true;
+      continue;
+    }
+    if (key === "editable") {
+      out.editable = true;
       continue;
     }
     out[key] = argv[i + 1];
@@ -74,6 +378,31 @@ function clientCopyIsClean(htmlPath) {
   }
   console.warn("Client-copy check skipped: no Python found.");
   return true;
+}
+
+// Register the relationship pptxgenjs leaves out for a text box's own hyperlink (r:id="rIdundefined").
+async function fixBoxLinks(file) {
+  const JSZip = require("jszip");
+  const zip = await JSZip.loadAsync(fs.readFileSync(file));
+  for (const name of Object.keys(zip.files).filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n))) {
+    let xml = await zip.file(name).async("string");
+    if (!xml.includes('r:id="rIdundefined"')) continue;
+    const relsName = name.replace("slides/", "slides/_rels/") + ".rels";
+    let rels = await zip.file(relsName).async("string");
+    let next = Math.max(0, ...[...rels.matchAll(/Id="rId(\d+)"/g)].map((m) => Number(m[1]))) + 1;
+    // pptxgenjs also copies the box link into each run, which brings back PowerPoint's underline. Drop those.
+    xml = xml.replace(/<a:hlinkClick r:id="rIdundefined" invalidUrl="[^>]*?(?:\/>|>[\s\S]*?<\/a:hlinkClick>)/g, "");
+    // The tooltip is already XML-escaped, which is what the Target attribute needs too.
+    xml = xml.replace(/<a:hlinkClick r:id="rIdundefined" tooltip="([^"]*)"/g, (_, tip) => {
+      const id = `rId${next++}`;
+      rels = rels.replace("</Relationships>", `<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${tip}" TargetMode="External"/></Relationships>`);
+      return `<a:hlinkClick r:id="${id}" tooltip="${tip}"`;
+    });
+    if (xml.includes("rIdundefined")) throw new Error(`${name}: a hyperlink is still missing its target`);
+    zip.file(name, xml);
+    zip.file(relsName, rels);
+  }
+  fs.writeFileSync(file, await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }));
 }
 
 async function main() {
@@ -128,7 +457,9 @@ async function main() {
 
   await page.addStyleTag({
     content: `
-      html { scroll-behavior: auto !important; }
+      /* Decks often scroll inside a container with smooth scrolling or snap.
+         Turn both off everywhere so each screenshot starts exactly at its slide. */
+      *, *::before, *::after { scroll-behavior: auto !important; scroll-snap-type: none !important; }
       .nav-dots, .progress-bar, .progress, #editorToolbar, .et-edit-badge { display: none !important; }
       .slide { scroll-snap-align: none !important; }
       .reveal { opacity: 1 !important; transform: none !important; filter: none !important;
@@ -143,11 +474,14 @@ async function main() {
     await browser.close();
     process.exit(1);
   }
-  console.log(`Found ${count} slides — screenshotting at ${SCALE}x (${FORMAT}, q${QUALITY})...`);
+  console.log(`Found ${count} slides — ${args.editable ? "rebuilding as editable shapes" : "screenshotting"} at ${SCALE}x (${FORMAT}, q${QUALITY})...`);
+  if (args.editable) console.log(`  ${await page.evaluate(materializePseudo, SELECTOR)} ::before/::after boxes made measurable`);
 
   const shots = [];
   const slideLinks = [];
   const slideVideos = [];
+  const slideNotes = [];
+  const slideLayouts = [];
   for (let i = 0; i < count; i += 1) {
     await page.evaluate(({ index, selector }) => {
       const slides = [...document.querySelectorAll(selector)];
@@ -157,13 +491,47 @@ async function main() {
     }, { index: i, selector: SELECTOR });
     await page.waitForTimeout(WAIT);
 
+    const fit = await page.evaluate(({ index, selector }) => {
+      const s = [...document.querySelectorAll(selector)][index];
+      return { top: Math.round(s.getBoundingClientRect().top), over: s.scrollHeight - s.clientHeight };
+    }, { index: i, selector: SELECTOR });
+    if (Math.abs(fit.top) > 1) console.warn(`  slide ${i + 1}: starts ${fit.top}px from the top of the frame`);
+    if (fit.over > 1) console.warn(`  slide ${i + 1}: content is ${fit.over}px taller than the slide and will be cut off`);
+
+    slideNotes.push(await page.evaluate(({ index, selector }) =>
+      [...document.querySelectorAll(selector)][index].getAttribute("data-presenter-notes") || "", { index: i, selector: SELECTOR }));
+
     const shot = path.join(SHOT_DIR, `slide-${String(i + 1).padStart(3, "0")}.${FORMAT}`);
     const screenshotOpts = { path: shot, fullPage: false, type: FORMAT };
     if (FORMAT === "jpeg") screenshotOpts.quality = QUALITY;
     await page.screenshot(screenshotOpts);
     shots.push(shot);
 
-    slideLinks.push(args.links ? await page.evaluate(({ index, selector }) => {
+    if (args.editable) {
+      const layout = await page.evaluate(extractSlide, { index: i, selector: SELECTOR });
+      const origin = await page.evaluate(({ index, selector }) => {
+        const r = [...document.querySelectorAll(selector)][index].getBoundingClientRect();
+        return { x: r.left, y: r.top };
+      }, { index: i, selector: SELECTOR });
+      // Pictures are cut from the page with all text hidden, so text exists only as text boxes.
+      const hide = await page.addStyleTag({ content: "*{-webkit-text-fill-color:transparent!important;text-shadow:none!important;text-decoration-color:transparent!important}" });
+      let n = 0;
+      for (const item of layout.items.filter((it) => it.kind === "image")) {
+        n += 1;
+        item.file = path.join(SHOT_DIR, `slide-${String(i + 1).padStart(3, "0")}-img${n}.${FORMAT}`);
+        const clip = {
+          x: Math.max(0, origin.x + item.x), y: Math.max(0, origin.y + item.y),
+          width: Math.min(item.w, WIDTH - origin.x - item.x), height: Math.min(item.h, HEIGHT - origin.y - item.y),
+        };
+        const opts = { path: item.file, clip, type: FORMAT };
+        if (FORMAT === "jpeg") opts.quality = QUALITY;
+        await page.screenshot(opts);
+      }
+      await hide.evaluate((el) => el.remove());
+      slideLayouts.push(layout);
+    }
+
+    slideLinks.push(args.links && !args.editable ? await page.evaluate(({ index, selector }) => {
       const slide = [...document.querySelectorAll(selector)][index];
       const top = slide.getBoundingClientRect();
       return [...slide.querySelectorAll('a[href^="http"]')].map((a) => {
@@ -188,15 +556,75 @@ async function main() {
   console.log(`Screenshots done -> ${SHOT_DIR}`);
 
   const pptx = new pptxgen();
-  pptx.defineLayout({ name: "CUSTOM_WIDE", width: 13.333, height: 7.5 });
+  pptx.defineLayout({ name: "CUSTOM_WIDE", width: SLIDE_W_IN, height: SLIDE_H_IN });
   pptx.layout = "CUSTOM_WIDE";
+  const title = await (async () => {
+    const m = fs.readFileSync(HTML, "utf8").match(/<title>([^<]*)<\/title>/i);
+    return m ? m[1].trim() : "";
+  })();
+  if (title) pptx.title = title;
 
+  const IN = SLIDE_W_IN / WIDTH; // inches per CSS px
+  const PT = IN * 72; // points per CSS px
   let linkCount = 0;
+  let textCount = 0;
   const pptSlides = [];
   shots.forEach((shot, i) => {
     const slide = pptx.addSlide();
     pptSlides.push(slide);
-    slide.addImage({ path: shot, x: 0, y: 0, w: 13.333, h: 7.5 });
+    if (slideNotes[i]) slide.addNotes(slideNotes[i]);
+    if (args.editable) {
+      const layout = slideLayouts[i];
+      slide.background = { color: layout.background };
+      for (const it of layout.items) {
+        if (it.kind === "rect") {
+          const round = it.radius >= 0.5;
+          slide.addShape(round ? pptx.ShapeType.roundRect : pptx.ShapeType.rect, {
+            x: it.x * IN, y: it.y * IN, w: it.w * IN, h: it.h * IN,
+            rectRadius: round ? it.radius * IN : undefined,
+            fill: it.fill ? { color: it.fill, transparency: it.transparency } : { type: "none" },
+            line: it.line ? { color: it.line.color, width: it.line.width * PT, transparency: it.line.transparency } : { type: "none" },
+          });
+        } else if (it.kind === "line") {
+          slide.addShape(pptx.ShapeType.line, {
+            x: Math.min(it.x1, it.x2) * IN, y: Math.min(it.y1, it.y2) * IN,
+            w: Math.abs(it.x2 - it.x1) * IN, h: Math.abs(it.y2 - it.y1) * IN,
+            line: { color: it.color, width: it.width * PT, transparency: it.transparency },
+          });
+        } else if (it.kind === "image") {
+          slide.addImage({
+            path: it.file, x: it.x * IN, y: it.y * IN, w: it.w * IN, h: it.h * IN,
+            altText: it.alt || " ",
+            hyperlink: it.link ? { url: it.link } : undefined,
+          });
+          if (it.link) linkCount += 1;
+        } else if (it.kind === "text") {
+          // PowerPoint always underlines a linked run. When the whole box is one plain link,
+          // link the box instead so the text keeps the page's look.
+          const visible = it.runs.filter((r) => r.text.trim());
+          const url = visible[0].options.hyperlink && visible[0].options.hyperlink.url;
+          const boxLink = url && visible.every((r) => r.options.hyperlink && r.options.hyperlink.url === url
+            && !(r.options.underline && r.options.underline.style === "sng"));
+          const runs = it.runs.map((r) => {
+            const { fontSizePx, charSpacingPx, ...o } = r.options;
+            if (boxLink) { delete o.hyperlink; delete o.underline; }
+            return { text: r.text, options: { ...o, fontSize: +(fontSizePx * PT).toFixed(1), charSpacing: charSpacingPx ? +(charSpacingPx * PT).toFixed(2) : undefined } };
+          });
+          linkCount += boxLink ? 1 : runs.filter((r) => r.options.hyperlink).length;
+          slide.addText(runs, {
+            x: it.x * IN, y: it.y * IN, w: it.w * IN, h: it.h * IN,
+            margin: 0, valign: "top", align: it.align, wrap: it.wrap, fit: "none",
+            lineSpacing: +(it.lineHeightPx * PT).toFixed(1), isTextBox: true,
+            // pptxgenjs writes a box link but never registers its target; fixBoxLinks() does,
+            // reading the URL back from the tooltip.
+            hyperlink: boxLink ? { url, tooltip: url } : undefined,
+          });
+          textCount += 1;
+        }
+      }
+      return;
+    }
+    slide.addImage({ path: shot, x: 0, y: 0, w: SLIDE_W_IN, h: SLIDE_H_IN });
     for (const l of slideLinks[i]) {
       slide.addText(" ", {
         x: (l.x / WIDTH) * 13.333,
@@ -210,7 +638,8 @@ async function main() {
       linkCount += 1;
     }
   });
-  if (args.links) console.log(`Added ${linkCount} link hotspots.`);
+  if (args.editable) console.log(`Editable: ${textCount} text boxes, ${linkCount} links.`);
+  else if (args.links) console.log(`Added ${linkCount} link hotspots.`);
   let videoCount = 0;
   slideVideos.forEach((vids, i) => {
     for (const v of vids) {
@@ -241,6 +670,7 @@ async function main() {
   if (args.videos) console.log(`Embedded ${videoCount} videos.`);
 
   await pptx.writeFile({ fileName: OUT });
+  if (args.editable) await fixBoxLinks(OUT);
 
   if (!args.keepShots) fs.rmSync(SHOT_DIR, { recursive: true, force: true });
 
