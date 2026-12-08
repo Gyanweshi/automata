@@ -245,6 +245,7 @@ check = ["python", "scripts/earshot.py", "check"]
 check_linux = ["python3", "scripts/earshot.py", "check"]
 check_macos = ["python3", "scripts/earshot.py", "check"]
 install = { all = "python scripts/earshot.py install" }
+needs_tools = ["ffmpeg"]  # earshot's own check fails without ffmpeg/ffprobe
 install_note = "Isolated Python 3.12 venv with CPU torch; downloads pinned audio models (~1.1 GB). Requires ffmpeg/ffprobe."
 update = "python scripts/deps.py set-pin earshot COMMIT, then python scripts/deps.py install earshot."
 on_break = "Run python scripts/earshot.py doctor --load; model repair: doctor --fetch. Restart both MCP clients after setup."
