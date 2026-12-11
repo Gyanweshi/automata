@@ -104,14 +104,56 @@ conventions exactly or the editor will not work:
 ```html
 <section class="slide [type]-slide">
   <div class="slide-content">
-    <!-- All content blocks here — flex-direction: column by default -->
-    <div class="module-tag editable">Module 01</div>
-    <h2 class="reveal editable">Slide Heading</h2>
-    <p class="content-lead editable">Supporting text goes here.</p>
-    <!-- … more blocks … -->
+    <!-- All content blocks here — flex-direction: column by default. No label above the title. -->
+    <h2 class="reveal editable">The point of this slide, in one short sentence</h2>
+    <p class="content-lead editable">One line with the reason or the proof.</p>
+    <!-- … the evidence: chart, examples, stat row … -->
   </div>
 </section>
 ```
+
+### Titles and slide furniture (every deck)
+
+The user has corrected these on deck after deck. They are rules, not style options.
+
+**The title says the slide's point, in one short sentence.** Someone who reads only the titles, in order,
+gets the whole argument. A title that names the topic or describes the slide's contents is a label, not a
+title. Test each one: could it sit on any other deck's slide about the same topic? Then it is a label.
+
+| Label (don't) | Point (do) |
+|---|---|
+| Objective | The bakery needs more weekday orders, not more followers |
+| Four tones of voice in bakery video | Behind-the-counter clips get saved; product shots get skipped |
+| We reviewed bakery video across three platforms | Bakeries that show the oven at 6 a.m. get the most saves |
+| Why YouTube: where people look for answers | People go to YouTube to learn a recipe, then buy the bread |
+| How we will know it is working | Saves and weekday orders will show it is working |
+
+(A made-up bakery. The right-hand titles show the form only; write each from the deck's own evidence.)
+
+- One sentence, 14 words at most. No second sentence, no "Label: caption" pattern. The reason goes in one
+  line under the title; talking points go in the presenter notes or the companion note.
+- Don't open with How / What / Why / Who unless it is a real question; don't open with "We reviewed",
+  "Overview of", "Understanding", "This slide". Don't announce a list ("Five ways…", "Four things…"); say
+  what the list proves.
+- Exceptions: the cover, the closing slide and a section slide can carry a name ("Where RankUp stands").
+  Section slides are optional; never number them.
+
+**No slide furniture.** None of these, on any slide:
+- a small label, kicker or eyebrow above the title ("Instagram · Format", "The way forward", "Comp scan · 3 of 8");
+- a running header or footer (deck name, client name, date, "Confidential");
+- source lines, scan dates or caveats in a footer — they go in the companion note (AGENTS.md, Client-Facing
+  Deliverables);
+- slide numbers, section numbers ("01"), series counters ("1 of 8", "3/5"), or an on-screen counter or
+  progress bar;
+- the logo on every slide: the client's and Verve's marks go on the cover and the closing slide only.
+
+Labels that the law or the brand requires on a picture ("Representative image", "Artist's impression") stay.
+A series of slides reads as one idea because the layout repeats, not because a counter says so.
+
+`python scripts/check_deck.py <deck>.html` opens the deck in a browser, measures every slide and flags all of
+the above. Run it as written: it switches to the repo venv Python itself (`make check-deck FILE=...` also works
+where make is installed). "NOT CHECKED" (exit 2) means the deck was not read, not that it passed. `tools/pdf_utils/html_to_pptx.js` runs it before every export and stops on
+a finding (`--allow-furniture` exports anyway).
 
 ### `class="editable"` rules
 
@@ -182,29 +224,12 @@ Keyboard navigation (goes in `<script>` before the inline editor):
     else if (e.key === 'End')  { e.preventDefault(); goTo(slides.length - 1); }
   });
 
-  // Slide counter (optional)
-  const counter = document.getElementById('slideCounter');
-  if (counter && deck) {
-    new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (en.isIntersecting) {
-          current = slides.indexOf(en.target);
-          counter.textContent = (current + 1) + ' / ' + slides.length;
-        }
-      });
-    }, { threshold: 0.5 }).observe === void 0
-      ? null
-      : (function() {
-          var io = new IntersectionObserver(function (entries) {
-            entries.forEach(function (en) {
-              if (en.isIntersecting) {
-                current = slides.indexOf(en.target);
-                counter.textContent = (current + 1) + ' / ' + slides.length;
-              }
-            });
-          }, { threshold: 0.5 });
-          slides.forEach(function (s) { io.observe(s); });
-        })();
+  // Keep `current` in step when the reader scrolls. No on-screen slide counter.
+  if (deck) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) current = slides.indexOf(en.target); });
+    }, { threshold: 0.5 });
+    slides.forEach(function (s) { io.observe(s); });
   }
 })();
 ```
@@ -229,7 +254,7 @@ Output a single, runnable HTML file. Structure:
     /* :root design tokens */
     /* Reset + base */
     /* .deck, .slide, .slide-content layout */
-    /* All component styles (.module-tag, h2, .content-lead, .cards-grid, etc.) */
+    /* All component styles (h2, .content-lead, .cards-grid, etc.) */
     /* Slide-type-specific overrides (.title-slide, .divider-slide, etc.) */
   </style>
 </head>
@@ -247,11 +272,8 @@ Output a single, runnable HTML file. Structure:
 
   </div>
 
-  <!-- Optional UI chrome -->
-  <div id="slideCounter"></div>
-
   <script>
-    /* initDeck — keyboard nav + slide counter */
+    /* initDeck — keyboard nav (no slide counter) */
     (function initDeck() { … })();
   </script>
 
@@ -270,11 +292,15 @@ Output a single, runnable HTML file. Structure:
 - [ ] `initDeck` script is present and checks `contenteditable` before handling arrow keys
 - [ ] Inline editor script is embedded verbatim at the bottom of `<body>`
 - [ ] `<title>` is set — the editor uses it for the download filename and localStorage key
+- [ ] Read the slide titles alone, in order: each says the slide's point in one short sentence, and together
+      they tell the argument (Titles and slide furniture)
+- [ ] No labels above titles, footers, slide or section numbers, counters or repeated logos;
+      `python scripts/check_deck.py <deck>.html` prints "clean" (not "NOT CHECKED")
 - [ ] Design-craft review completed for the affected slides; screenshots inspected using `html-preview`
 - [ ] Navigation and editor behavior checked; reduced motion preserves the same content
 - [ ] Client deck: written to the client as "you", with no version labels, paths, approval status, caveats or
       client people named in the third person (AGENTS.md, Client-Facing Deliverables); sources and caveats live in
-      the companion plan note; `python scripts/check_client_copy.py <deck>.html` is clean
+      the companion plan note; `python scripts/check_client_copy.py <deck>.html` prints "clean" (not "NOT CHECKED")
 
 ---
 

@@ -18,6 +18,8 @@
 //   --keep-shots         Don't delete the intermediate screenshot folder
 //   --links              Overlay each external <a href> as a clickable hotspot on its slide
 //   --allow-internal     Export even when scripts/check_client_copy.py finds internal-note wording
+//   --allow-furniture    Export even when scripts/check_deck.py finds topic-label titles, labels above titles,
+//                        footers, slide numbers or repeated logos
 //                        (version trails, vault paths, approval status, client named in the third person).
 //                        The check runs before every export; use this only for an internal deck.
 //   --videos             Embed each <video data-pptx="file.mp4" data-cover="poster.jpg"> as a playable
@@ -347,6 +349,10 @@ function parseArgs(argv) {
       out.allowInternal = true;
       continue;
     }
+    if (key === "allow-furniture") {
+      out.allowFurniture = true;
+      continue;
+    }
     if (key === "videos") {
       out.videos = true;
       continue;
@@ -361,10 +367,12 @@ function parseArgs(argv) {
   return out;
 }
 
-// Client decks speak to the client. Runs scripts/check_client_copy.py; true when clean or when no Python is found.
-function clientCopyIsClean(htmlPath) {
+// Runs a repo check script (scripts/check_client_copy.py, scripts/check_deck.py) on the deck. Both open the deck
+// in Chromium, so text its scripts write is checked. Returns "clean", "internal" (findings) or "unchecked" (no
+// Python, or the check could not read the deck). Only "clean" lets an export go ahead.
+function checkStatus(script, checkArgs) {
   const root = path.resolve(__dirname, "..", "..");
-  const checker = path.join(root, "scripts", "check_client_copy.py");
+  const checker = path.join(root, "scripts", script);
   const candidates = [
     process.env.PYTHON,
     path.join(root, ".venv", process.platform === "win32" ? "Scripts\\python.exe" : "bin/python"),
@@ -372,12 +380,12 @@ function clientCopyIsClean(htmlPath) {
   ].filter(Boolean);
   for (const py of candidates) {
     if (py.includes(path.sep) && !fs.existsSync(py)) continue;
-    const res = spawnSync(py, [checker, htmlPath], { stdio: "inherit" });
+    const res = spawnSync(py, [checker, ...checkArgs], { stdio: "inherit" });
     if (res.error) continue;
-    return res.status === 0;
+    return res.status === 0 ? "clean" : res.status === 1 ? "internal" : "unchecked";
   }
-  console.warn("Client-copy check skipped: no Python found.");
-  return true;
+  console.error(`${script} could not run: no Python found.`);
+  return "unchecked";
 }
 
 // Register the relationship pptxgenjs leaves out for a text box's own hyperlink (r:id="rIdundefined").
@@ -428,9 +436,25 @@ async function main() {
     process.exit(1);
   }
 
-  if (!clientCopyIsClean(HTML) && !args.allowInternal) {
-    console.error("Export stopped: the deck has internal-note wording (list above). Fix the slides, or pass "
-      + "--allow-internal for an internal deck.");
+  const copyStatus = checkStatus("check_client_copy.py", [HTML]);
+  if (copyStatus !== "clean" && !args.allowInternal) {
+    console.error(copyStatus === "internal"
+      ? "Export stopped: the deck has internal-note wording (list above). Fix the slides, or pass "
+        + "--allow-internal for an internal deck."
+      : "Export stopped: the client-copy check could not run (reason above), so the deck is not known to be "
+        + "clean. Fix that and export again, or pass --allow-internal for an internal deck.");
+    process.exit(1);
+  }
+
+  // Titles say the slide's point; no labels above titles, footers, slide numbers or repeated logos.
+  const deckStatus = checkStatus("check_deck.py", ["--selector", SELECTOR, "--width", String(WIDTH),
+    "--height", String(HEIGHT), HTML]);
+  if (deckStatus !== "clean" && !args.allowFurniture) {
+    console.error(deckStatus === "internal"
+      ? "Export stopped: slide titles or furniture need fixing (list above). Fix the slides, or pass "
+        + "--allow-furniture to export as it is."
+      : "Export stopped: the deck check could not run (reason above). Fix that and export again, or pass "
+        + "--allow-furniture to export without it.");
     process.exit(1);
   }
 
