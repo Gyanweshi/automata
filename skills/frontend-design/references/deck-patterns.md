@@ -10,13 +10,14 @@ Full reference list with client-matched picks: vault `Research/Deck_References/`
 
 ## Headlines
 
-- **Headline = the claim, as a full sentence.** "AI use continues to broaden but remains
-  primarily in pilot phases", not "AI adoption". Pairs with the house rule that every
-  claim needs a proof point on the same slide.
-- **Two-tone headline.** First sentence in the text colour states the point; a second
-  sentence in a muted token adds context. Use on openers and section starts.
-- **Kicker + footer.** Small label above the headline (section or question, e.g.
-  "Key takeaways", "What is X?"); date and deck title in a quiet footer on every slide.
+- **Headline = the claim, in one short sentence.** "AI use is broad but still mostly in
+  pilots", not "AI adoption". Pairs with the house rule that every claim needs a proof
+  point on the same slide. The full rules are in SKILL.md, Titles and slide furniture.
+- **Claim + one line.** The title states the point; one line under it, in a muted token,
+  gives the reason or the proof. Use it on openers and section starts.
+- **No kicker, footer or page number.** The reference decks carry a label above the
+  headline and a footer with date and deck title; the user has rejected both for our
+  decks. Do not copy them (SKILL.md, Titles and slide furniture).
 
 ## Evidence slides
 
@@ -25,15 +26,15 @@ Full reference list with client-matched picks: vault `Research/Deck_References/`
   that proves it fills the rest.
 - **Real evidence over icons.** Product screenshots, customer logo walls, real photos.
   An icon is a placeholder for evidence the deck does not have yet.
-- **Numbered findings summary.** 01–06 in a two-column grid before the close, so a
-  reader who skips to the end still gets the argument.
+- **Findings summary.** Six findings in a two-column grid before the close, so a reader
+  who skips to the end still gets the argument. Each finding is a claim, like a title.
 
 ## Rhythm
 
 - **Breath slide.** One sentence on a full-bleed colour or gradient between dense
   sections. Use 1–3 per deck, never back to back.
-- **Series slides with a counter.** When the same structure repeats (four roles, five
-  pillars), keep the layout identical and add `1/4 … 4/4` so the series reads as one idea.
+- **Series slides.** When the same structure repeats (four roles, five pillars), keep the
+  layout identical so the series reads as one idea. No `1/4 … 4/4` counter.
 - **Three-column problem slide, once.** Icon + title + 2–3 bullets per column works for
   the problem statement; do not let it become the default layout for every slide.
 - **One motif throughout.** A single recurring visual (a gradient, the product UI, an
@@ -41,11 +42,13 @@ Full reference list with client-matched picks: vault `Research/Deck_References/`
 
 ## Covers
 
-- Display type or one full-bleed image, almost nothing else. Title, subtitle, date.
+- Display type or one full-bleed image, almost nothing else. Title, subtitle, date, and
+  the client's and Verve's marks (the only slide with logos, with the closing slide).
 
 ## Implementing within this skill
 
 All of the above fit the skill contract: stat rows and splits are flex/grid inside
-`.slide-content`; the breath slide is a slide-type class with a background token;
-kicker and footer use `--text-sm` and a muted colour token; counters are text in an
-`editable` block. Mark each stat, chart column and logo wall `editable`.
+`.slide-content`; the breath slide is a slide-type class with a background token; the
+line under a claim uses `--text-base` and a muted colour token. Mark each stat, chart
+column and logo wall `editable`. Run `python scripts/check_deck.py <deck>.html` before
+delivery (it switches to the repo venv Python itself; see SKILL.md).

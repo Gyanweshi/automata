@@ -115,7 +115,9 @@ A calendar that goes to the client (Markdown, XLSX or a deck) is a client file: 
 will see and publish. Version history, change logs, vault paths, script names, evidence caveats, agency process and
 optional asks of the client's people go in an internal companion note, never in a cell or a separate tab. Ask the
 client directly ("Would you like to post your own…?"), never about them. Run
-`python scripts/check_client_copy.py <calendar file>` before delivering (AGENTS.md, Client-Facing Deliverables).
+`python scripts/check_client_copy.py <calendar file>` before delivering (AGENTS.md, Client-Facing Deliverables);
+it switches to the repo venv Python itself. "NOT CHECKED" (exit 2) means the file was not read: fix that, never
+deliver on it.
 
 ## Saving in-session work
 
