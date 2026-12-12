@@ -48,10 +48,15 @@ pixel-motion:
 stylize:
 	$(PYTHON) scripts/stylize.py $(ARGS)
 
+.PHONY: animate-still
+animate-still:
+	$(PYTHON) scripts/animate_still.py $(ARGS)
+
 help:
 	@echo "Agency Multi-Agent System"
 	@echo "  make pixel-motion ARGS='--output workspace/pixel-motion/demo.gif'  Render a pixel scene"
 	@echo "  make stylize ARGS='in.jpg -o workspace/stylize/out.png --effect ascii'  Halftone/ASCII/dither/... any image or video"
+	@echo "  make animate-still ARGS='setup in.jpg --out workspace/<project>/animate/<run>'  Bring a still to life (then: render RUN)"
 	@echo ""
 	@echo "Setup:"
 	@echo "  make install        Install all packages in editable mode"

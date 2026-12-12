@@ -30,6 +30,9 @@ not have specified at all.
   default: a still, centered crop with no video motion. Only pick a
   `pan-*`/`zoom-*` motion when the user's wording actually implies video/motion —
   "b-roll", "reel", "Ken Burns", "pan", "zoom", "clip", "animate".
+- **The subject itself should move** (limbs swing, figure jumps out, depth
+  parallax, a poster or album cover comes alive) → this is not a crop-and-pan:
+  use [animate-still](../animate-still/SKILL.md).
 - **No orientation given →** default to landscape `3840x2160`, unless the source
   image itself is portrait, in which case use `2160x3840`.
 - **No crop region given →** centered (`--center-x 0.5 --center-y 0.5`).

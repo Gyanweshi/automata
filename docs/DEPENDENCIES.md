@@ -168,6 +168,7 @@ Review each one whenever the package is upgraded, and remove the ignore once a f
 | Dependency | Needed for | Required | Roles | Version | Pinned in |
 |---|---|---|---|---|---|
 | **Pixel Plays renderer** (`pixel-plays`) | MIT pixel diorama rasteriser for procedural scenes, videos and GIFs; no games or music bundled. | no | - | 0c2a70f68094 | `third_party/pixel-plays/UPSTREAM.txt`, `dependencies.toml` |
+| **animate-still models (ISNet, Depth Anything V2 Small)** (`animate-still-models`) | Subject cut-out and depth for scripts/animate_still.py, so any still can be animated; without them it falls back to GrabCut and a depth ramp. | no | video, images | OS package manager | - |
 
 ### Runtimes
 
@@ -348,6 +349,12 @@ Review each one whenever the package is upgraded, and remove the ignore once a f
 - **Install:** all: `uv tool install --python 3.12 --force browser-act-cli==1.6.2 && uv tool update-shell`
 - **Update:** python scripts/deps.py set-pin browser-act NEW && python scripts/deps.py install browser-act
 - **If it breaks:** Reinstall: `uv tool install --python 3.12 --force browser-act-cli==PIN` (1.x ships only Python 3.12 wheels). Session mode needs the saved browser named in BROWSER_ACT_BROWSER (default instagram-research; `browser-act browser list`). Free for local Chrome browsers, stealth-extract and captcha solving; only BrowserAct proxies and more than 5 stealth browsers cost credits, and the scraper uses a proxy only when BROWSER_ACT_PROXY_REGION is set.
+
+#### animate-still models (ISNet, Depth Anything V2 Small) (`animate-still-models`)
+- **Install:** all: `python scripts/animate_still.py models install`
+  About 280 MB into ~/.cache/automata/animate-still (AUTOMATA_MODEL_DIR overrides). URLs and sha256 are pinned in the script. Both models are Apache-2.0 and run on CPU with onnxruntime from the repo venv.
+- **Update:** Change the URL and sha256 in MODELS in scripts/animate_still.py, run models install, then render a preview of an existing run to compare.
+- **If it breaks:** python scripts/animate_still.py models check (full checksum); models install re-fetches a missing or corrupt file.
 
 #### ffmpeg / ffprobe (`ffmpeg`)
 - **Install:** linux: `sudo apt-get install -y ffmpeg`; windows: `winget install -e --accept-source-agreements --accept-package-agreements --id Gyan.FFmpeg`; macos: `brew install ffmpeg`

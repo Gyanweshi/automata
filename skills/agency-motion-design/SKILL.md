@@ -55,6 +55,10 @@ regions before drawing. For a supplied video edit, the
 
 ## Rendering route
 
+To animate one existing still (poster, cover, illustration or photo) as a
+cut-out parallax scene, with rigged parts, camera moves and an optional exit,
+use [animate-still](../animate-still/SKILL.md) (`scripts/animate_still.py`).
+
 For Pixel Plays-style isometric dioramas, procedural pixel scenes, looping GIFs
 or pixel videos, read [pixel-dioramas.md](references/pixel-dioramas.md)
 (`make pixel-motion`). This route builds a new scene. To pixelate, dither or
