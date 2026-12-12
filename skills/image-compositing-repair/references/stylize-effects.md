@@ -1,5 +1,9 @@
 # Stylize effects (images and video)
 
+Stylize changes how pixels look. To make a still image move (cut-out subject,
+depth parallax, rigged limbs, camera moves, an exit out of frame), use
+[animate-still](../../animate-still/SKILL.md) instead, or after a stylize pass.
+
 `scripts/stylize.py` applies 43 looks to any image or video: print, glyph, paint,
 graphic, retro, photo and video-only time effects. It is
 deterministic and local: Pillow, OpenCV, NumPy and SciPy from the repo `.venv`, and
