@@ -24,10 +24,15 @@ jobs:
         # Accepted advisories (reviewed 2026-11-07; see docs/DEPENDENCIES.md "Accepted security advisories"):
         #   chromadb PYSEC-2026-311/3813/3814/3815: Chroma *server* (auth, tenants, code injection); we only use the
         #            embedded PersistentClient. No fixed release exists yet. Revisit on the next chromadb release.
+        #   orjson PYSEC-2026-4403/4404/4405/4406 (reviewed 2026-12-12): memory bugs in loads()/dumps(). Only chromadb's
+        #            HTTP client/server and unused scrapling spiders call it; embedded Chroma makes no orjson calls. Every
+        #            release up to 3.13.0 is affected and none is fixed. Revisit on the next orjson release.
         env:
           IGNORES: >-
             --ignore-vuln PYSEC-2026-311 --ignore-vuln PYSEC-2026-3813
             --ignore-vuln PYSEC-2026-3814 --ignore-vuln PYSEC-2026-3815
+            --ignore-vuln PYSEC-2026-4403 --ignore-vuln PYSEC-2026-4404
+            --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406
         run: |
           python -m pip_audit $IGNORES
           python -m pip install "uv>=0.11"
