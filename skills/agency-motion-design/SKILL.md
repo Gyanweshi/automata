@@ -1,6 +1,6 @@
 ---
 name: agency-motion-design
-description: Create and render narration-timed motion graphics, animated charts, product walkthroughs and pixel or arcade scenes (including new isometric pixel dioramas and looping pixel GIFs built from code), as standalone videos or exact-size overlays for an edit. Also use to analyze or recreate an animation from a screen recording, match reference motion or timing, or use Motiscope. For code-driven animation and motion assets; not generic AI video prompts, games, or editable slide decks.
+description: Create and render narration-timed motion graphics, animated charts, product walkthroughs, pixel or arcade scenes (including new isometric pixel dioramas and looping pixel GIFs built from code) and free procedural background plates and seamless loops (sky, clouds, fog, light beams, water, terrain, fur, fabric, metal, fire) rendered locally from shader code, as standalone videos or exact-size overlays for an edit. Also use to analyze or recreate an animation from a screen recording, match reference motion or timing, or use Motiscope. For code-driven animation and motion assets; not generic AI video prompts, games, or editable slide decks.
 ---
 
 # Agency motion design
@@ -68,6 +68,12 @@ includes the upstream MIT rasteriser and a seekable scene/export adapter, not th
 games. Use this route for that visual style; the general rendering route below
 remains available for other motion design.
 
+For a background, texture or atmosphere plate (sky, clouds, fog, light beams, water,
+terrain, fur, fabric, metal, fire, smoke, game VFX) as a still or a seamless loop, read
+[shader-plates.md](references/shader-plates.md) and use `scripts/shader_loop.py`
+(`make shader-loop`). It renders 546 MIT shader scenes on the local GPU at no cost: check
+it before paid generation or stock. Plates are invented scenes, never a real place or product.
+
 For sound-effect creation or review of a complete video's soundtrack, read the
 shared [Earshot workflow](../agency-video-editing/references/earshot.md). The video
 editor owns the final mix when delivering overlays for an existing edit.
@@ -115,3 +121,7 @@ The adaptation carries over literal visual actions, recurring cast/worlds, real
 reference material, narration timing, seekable animation and cut-boundary review.
 It replaces the author's personal assets and mandatory HyperFrames/fal stack with
 repo tooling, optional styles and an explicit editor handoff.
+
+## Tool depth
+
+Before saying a request can or cannot be done, split it into parts and map each part to tool parts: `python scripts/capabilities.py search "WORDS"`. Cards for this skill's tools: `docs/capabilities/shader-plates.md`, `docs/capabilities/raea.md`, `docs/capabilities/pixel-motion.md`, `docs/capabilities/motiscope.md`, `docs/capabilities/earshot.md`, `docs/capabilities/stylize.md`. Each lists the tool's parts, what combines, proven results and limits.

@@ -22,6 +22,8 @@ CORE_DIRECTIVE = (
     "\n\nCORE DIRECTIVE: Before planning or executing each new request, call "
     "discover_workflows to check matching skills. "
     "Use read_workflow to read AGENTS.md, the relevant SKILL.md and required references. "
+    "Before saying a request can or cannot be done, split it into parts and call search_capabilities "
+    "for each part; use free tool parts before paid ones. "
     "Follow the smallest applicable workflow without waiting for the user to name it. "
     "Reuse unchanged instructions for follow-ups. Preserve project decisions, references, "
     "constraints, approval scope and budget through retries and handoffs. Name the chosen "

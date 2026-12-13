@@ -44,12 +44,34 @@ def discover_workflows() -> str:
         return f"Workflow discovery unavailable: {exc}"
 
 
+def search_capabilities(request: str, limit: int = 8) -> str:
+    """Tool parts that match a request, from the repo's capability cards (docs/capabilities/)."""
+    try:
+        import importlib.util
+        root = repo_root()
+        spec = importlib.util.spec_from_file_location("automata_capabilities", root / "scripts" / "capabilities.py")
+        if spec is None or spec.loader is None:
+            return "Capability search unavailable: scripts/capabilities.py is missing."
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        index = module.load_index()
+        hits = module.search(request, limit=int(limit), index=index)
+        if not hits:
+            return "No matching tool parts. Try other words, or read docs/capabilities/README.md."
+        cards = sorted({index["cards"][h["card"]]["path"] for h in hits})
+        return (module.format_hits(hits, index) + "\n\nRead a card with read_workflow: " + ", ".join(cards)
+                + "\nMap every part of the request to a tool part before saying it can or cannot be done.")
+    except (OSError, ValueError, KeyError) as exc:
+        return f"Capability search unavailable: {exc}"
+
+
 def read_workflow(path: str) -> str:
     """Read instructions/references, never arbitrary project secrets or binaries."""
     try:
         root = repo_root()
         target = (root / path).resolve()
-        allowed_dirs = [p.resolve() for p in skill_roots(root)] + [(root / "mcp/agents").resolve()]
+        allowed_dirs = [p.resolve() for p in skill_roots(root)] + [(root / "mcp/agents").resolve(),
+                                                                   (root / "docs/capabilities").resolve()]
         allowed_files = {root / "AGENTS.md"}
         if target not in allowed_files and not any(target.is_relative_to(p) for p in allowed_dirs):
             return "Workflow read denied: choose an instruction or reference path from discovery."

@@ -1,0 +1,11 @@
+# {"id": "documents-and-decks", "source": "flags:tools/pdf_utils/html_to_pptx.js+tools/md2docx/md2docx.js", "refreshed": "2026-12-13", "pins": {}}
+--allow-file-access-from-files
+--allow-furniture
+--allow-internal
+--disable-gpu
+--font-render-hinting
+--height
+--input
+--output
+--selector
+--width

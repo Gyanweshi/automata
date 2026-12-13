@@ -1,0 +1,21 @@
+# {"id": "housekeeper", "source": "cli:agency-housekeeper+agency-housekeeper audit+agency-housekeeper apply+agency-housekeeper clear-workspace+agency-housekeeper triage+agency-housekeeper purge+agency-housekeeper-install", "refreshed": "2026-12-13", "pins": {}}
+--advise
+--advise-limit
+--commit-reason
+--commit-vault
+--confirm
+--daily-at
+--dry-run
+--json
+--min-age-days
+--older-than-days
+--plan
+--repo
+--report
+--retention-days
+--vault
+apply
+audit
+clear-workspace
+purge
+triage

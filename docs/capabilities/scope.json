@@ -1,0 +1,30 @@
+{
+  "about": "Repo parts that are not tools an agent chooses for a request: setup, checks, hooks and runtimes. Each needs a reason. Everything else in scripts/, tools/, package CLIs, MCP configs and dependencies.toml needs a capability card (python scripts/capabilities.py check).",
+  "not_tools": {
+    "script:scripts/bootstrap.py": "machine setup",
+    "script:scripts/doctor.py": "machine health check",
+    "script:scripts/deps.py": "dependency register and installer",
+    "script:scripts/deps_update.py": "dependency update job",
+    "script:scripts/setup_state.py": "setup freshness marker",
+    "script:scripts/schedule.py": "scheduled-job installer",
+    "script:scripts/check-cross-platform.py": "repo rule check",
+    "script:scripts/check-hooks.py": "repo rule check",
+    "script:scripts/check-wiring.py": "repo rule check",
+    "script:scripts/codex_hooks.py": "Codex hook trust check",
+    "script:scripts/install-skills.py": "skill registration",
+    "script:scripts/sync-skills.py": "skill registration",
+    "script:scripts/mcp-npx.mjs": "MCP server launcher",
+    "script:scripts/mcp-smoke.py": "MCP version-bump check; also lists MCP tools for capabilities.py refresh",
+    "script:scripts/capabilities.py": "this capability system",
+    "dep:python": "runtime",
+    "dep:uv": "runtime",
+    "dep:node": "runtime",
+    "dep:brew": "package manager",
+    "dep:git": "version control",
+    "dep:gh": "GitHub CLI; used by setup and dependency updates",
+    "dep:github-actions": "CI",
+    "dep:python-packages": "library set installed by bootstrap",
+    "dep:node-packages": "library set installed by bootstrap",
+    "dep:external-skills": "third-party skill files; the skill catalog routes them"
+  }
+}

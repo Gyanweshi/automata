@@ -74,7 +74,7 @@ def test_autonomous_harness_can_discover_then_read_real_skill():
     from agency_common.harness_runner import HarnessRunner, NormalizedToolCall
     runner = HarnessRunner("Example", "System", object())
     advertised = {schema["function"]["name"] for schema in runner.tool_schemas}
-    assert {"discover_workflows", "read_workflow"} <= advertised
+    assert {"discover_workflows", "read_workflow", "search_capabilities"} <= advertised
     result = runner._execute_tool_call(NormalizedToolCall("1", "discover_workflows", "{}"))
     catalog = json.loads(result)
     skill = next(s for s in catalog["skills"] if s["name"] == "visual-video")

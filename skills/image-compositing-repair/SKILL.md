@@ -1,6 +1,6 @@
 ---
 name: image-compositing-repair
-description: Edit, retouch, composite, mask, alpha-key, color-match, crop, enhance, or repair images locally (GIMP MCP for interactive edits, Python/OpenCV/Pillow for scripted ones) while preserving untouched source pixels. Use for any image editing task, GIMP work, layered XCF handoff, OpenCV/Pillow post-processing, face-repair composites, subject replacement from an existing generated plate, chroma-key extraction, and architectural frame construction. Also use to stylize any image or video locally at no cost (halftone, ASCII, risograph, woodcut, oil, watercolour, comic, stained glass, low-poly, LEGO, cross-stitch, pixelate, dither, VHS, CRT, film, thermal, neon, glitch, trails, slit-scan or datamosh looks) with scripts/stylize.py. Do not use for creative generative image editing itself.
+description: Edit, retouch, composite, mask, alpha-key, color-match, crop, enhance, or repair images locally (GIMP MCP for interactive edits, Python/OpenCV/Pillow for scripted ones) while preserving untouched source pixels. Use for any image editing task, GIMP work, layered XCF handoff, OpenCV/Pillow post-processing, face-repair composites, subject replacement from an existing generated plate, chroma-key extraction, and architectural frame construction. Also use to composite free procedural fog, light, smoke, sky or texture plates from scripts/shader_loop.py, and to stylize any image or video locally at no cost (halftone, ASCII, risograph, woodcut, oil, watercolour, comic, stained glass, low-poly, LEGO, cross-stitch, pixelate, dither, VHS, CRT, film, thermal, neon, glitch, trails, slit-scan or datamosh looks) with scripts/stylize.py. Do not use for creative generative image editing itself.
 ---
 
 # Image Compositing Repair
@@ -24,6 +24,7 @@ Use deterministic local pixel operations to integrate an existing edit or repair
 - **GIMP MCP is the default editor for local, non-generative edits** (`gimp` server in `.mcp.json`): retouch/clone/heal, selections and masks, layer compositing, color/tone/curves, transforms and perspective, text and logo placement, filters, and layered XCF handoff. See [GIMP MCP](#gimp-mcp) below. Use the Python recipes instead for batch runs, measured-coordinate scripts, or pixel-exact compositing that must be reproducible from a script.
 - For creative generation or semantic changes that require inventing pixels, use an available image-generation/editing workflow first, then use this skill only for deterministic integration or cleanup.
 - Use `render-upscale-crop` for pure resize, crop, or still-to-motion work that does not require masks or compositing.
+- For a fog, light-beam, smoke, sky, water or texture plate to composite, render one locally with `scripts/shader_loop.py` before generating or buying one. Read [shader-plates](../agency-motion-design/references/shader-plates.md).
 - For print and screen looks on any image or video (43 looks: print, ASCII or symbols, paint, graphic, retro, photo and video time effects), use `scripts/stylize.py`. Read [references/stylize-effects.md](references/stylize-effects.md) first. It filters existing pixels. For a new pixel or isometric diorama scene built from code, use the pixel route in `agency-motion-design`. To make a still image move (cut-out subject, depth parallax, rigged limbs, camera moves, the subject leaving the frame), use [animate-still](../animate-still/SKILL.md).
 
 ## GIMP MCP
@@ -43,3 +44,7 @@ Use deterministic local pixel operations to integrate an existing edit or repair
 - Do not claim architecture, text, or identity is preserved unless unchanged regions were compared against the source at full resolution.
 - Do not install packages outside `.venv`.
 - Do not commit generated images, masks, previews, caches, or workspace outputs.
+
+## Tool depth
+
+Before saying a request can or cannot be done, split it into parts and map each part to tool parts: `python scripts/capabilities.py search "WORDS"`. Cards for this skill's tools: `docs/capabilities/gimp.md`, `docs/capabilities/shader-plates.md`, `docs/capabilities/stylize.md`, `docs/capabilities/media-programs.md`. Each lists the tool's parts, what combines, proven results and limits.

@@ -1,0 +1,20 @@
+# {"id": "vault-tools", "source": "cli:agency-note+agency-note save+agency-note canvas+agency-vault-search+agency-decisions", "refreshed": "2026-12-13", "pins": {"obsidian-vault": ""}}
+--body
+--brand
+--collection
+--db-path
+--no-canvas
+--num-results
+--overwrite
+--tags
+--title
+--topic
+--type
+--workspace
+calibration
+canvas
+list
+review
+save
+show
+verdict

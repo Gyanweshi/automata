@@ -196,3 +196,38 @@ def test_builtin_skill_receipt_is_distinct_from_skipping(monkeypatch, capsys):
     assert gate.evaluate(event("Write")) is None
     gate.reset("test-session")
     assert gate.evaluate(event("Write"))
+
+
+def _route(monkeypatch, *extra):
+    monkeypatch.setattr(sys, "argv", ["routing_gate.py", "--session", "test-session", *extra])
+    return gate.main()
+
+
+def test_production_render_needs_a_parts_map(monkeypatch):
+    """Capability gate: a final render is blocked until the request is mapped to tool parts; previews are not."""
+    assert _route(monkeypatch, "--no-skill", "--reason", "repo maintenance test") == 0
+    final = event("Bash", "python scripts/shader_loop.py render volumes/23 --size 1080x1920 --seconds 9")
+    preview = event("Bash", "python scripts/shader_loop.py render volumes/23 --preview")
+    written = event("Bash", "cat > notes.txt <<'EOF'\npython scripts/shader_loop.py render volumes/23\nEOF")
+    blocked = gate.evaluate(final)
+    assert blocked and "Capability gate" in blocked["hookSpecificOutput"]["permissionDecisionReason"]
+    assert "shader-plates" in blocked["hookSpecificOutput"]["permissionDecisionReason"]
+    assert gate.evaluate(preview) is None
+    assert gate.production_gate(written) is None  # heredoc text is data, not a render
+    assert _route(monkeypatch, "--parts", "fog") == 1  # a map needs request part -> tool part
+    assert _route(monkeypatch, "--parts", "fog backdrop -> shader-plates: volumes 41_sparse_fog_sun_shaft") == 0
+    assert gate.evaluate(final) is None
+
+
+def test_paid_call_needs_a_paid_reason_and_resets_each_prompt(monkeypatch):
+    assert _route(monkeypatch, "--no-skill", "--reason", "repo maintenance test") == 0
+    paid = event("mcp__magnific__images_generate")
+    assert gate.evaluate(paid)  # no parts map
+    assert _route(monkeypatch, "--parts", "hands -> magnific: images_generate (no free part)") == 0
+    reason = gate.evaluate(paid)["hookSpecificOutput"]["permissionDecisionReason"]
+    assert "paid reason" in reason
+    assert _route(monkeypatch, "--paid-reason", "hands: no free card draws people; user approved") == 0
+    assert gate.evaluate(paid) is None
+    assert gate.evaluate(event("mcp__magnific__images_models_list")) is None  # reads are never gated
+    gate.clear_parts("test-session")  # the next prompt is a new request
+    assert gate.evaluate(paid)

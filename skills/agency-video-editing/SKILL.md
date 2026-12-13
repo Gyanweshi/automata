@@ -94,3 +94,7 @@ Methods adapted from Charles Liu's
 The adaptation retains purposeful cuts, accurate short captions, evidence overlays
 and layout-aware motion handoffs. Personal fonts, face framing, music paths, fixed
 platform safe areas and mandatory rapid pacing are replaced with project choices.
+
+## Tool depth
+
+Before saying a request can or cannot be done, split it into parts and map each part to tool parts: `python scripts/capabilities.py search "WORDS"`. Cards for this skill's tools: `docs/capabilities/media-programs.md`, `docs/capabilities/earshot.md`, `docs/capabilities/raea.md`, `docs/capabilities/stylize.md`. Each lists the tool's parts, what combines, proven results and limits.

@@ -34,6 +34,8 @@ jobs:
           python scripts/check-hooks.py
       - name: Skill registrations
         run: python scripts/sync-skills.py --check
+      - name: Every tool has a complete capability card (parts, limits, pins, eval)
+        run: python scripts/capabilities.py check
       - name: Every script has a caller (no built-and-forgotten tools)
         run: python scripts/check-wiring.py
       - uses: actions/setup-node@v4
