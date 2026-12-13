@@ -21,7 +21,8 @@
 #
 # Kinds: runtime, python-lock, node-lock, mcp-npm, mcp-uvx, mcp-remote, github-release, uv-tool, system, app,
 #        browser, external-skills, ci-action, vendored-source (code copied into third_party/, pinned by commit),
-#        model-download (model weights fetched by a repo script, pinned by URL + sha256 in that script)
+#        model-download (model weights fetched by a repo script, pinned by URL + sha256 in that script),
+#        source-download (upstream source files fetched by a repo script, pinned by commit + git hash per file)
 
 # ---------------------------------------------------------------- runtimes
 
@@ -384,6 +385,26 @@ update = "Change the URL and sha256 in MODELS in scripts/animate_still.py, run m
 on_break = "python scripts/animate_still.py models check (full checksum); models install re-fetches a missing or corrupt file."
 
 [[dependency]]
+id = "glsl-studies"
+name = "GLSL Studies (procedural shader plates)"
+kind = "source-download"
+category = "Creative references"
+roles = ["video", "images"]
+purpose = "546 MIT WebGL2 shader scenes (sky, fog, light, water, terrain, fur, fabric, metal, fire) that scripts/shader_loop.py renders to free plates and seamless loops."
+used_by = ["scripts/shader_loop.py", "agency-motion-design", "image-compositing-repair", "agency-storyboard"]
+required = false
+pin = "7ceba53a22c1a285f1c0860cda59af45d3c054f4"
+pin_files = [{ file = "scripts/shader_loop.py", pattern = 'COMMIT = "{version}"' }]
+check = ["python", "scripts/shader_loop.py", "source", "check"]
+check_linux = ["python3", "scripts/shader_loop.py", "source", "check"]
+check_macos = ["python3", "scripts/shader_loop.py", "source", "check"]
+install = { all = "python scripts/shader_loop.py source install" }
+install_note = "About 10 MB of shader files into ~/.cache/automata/glsl-studies (AUTOMATA_CACHE_DIR overrides); each file is checked against its git hash at the pinned commit. Rendering uses the repo venv's Playwright Chromium and FFmpeg."
+update = "`python scripts/deps.py set-pin glsl-studies NEWSHA`, then `python scripts/shader_loop.py source digest` and copy the printed STUDY_COUNT and SET_DIGEST into scripts/shader_loop.py; run `source install` and render a `--preview` of a study you use."
+on_break = "`python scripts/shader_loop.py source check`; `source install` re-fetches missing files. A render that reports SwiftShader is on the CPU: check the GPU driver (Linux uses NVIDIA PRIME offload when nvidia-smi exists). A lost GPU context needs more `--bands` or a smaller `--size`."
+upstream = "github-commit:gokayfem/glsl-studies"
+
+[[dependency]]
 id = "ffmpeg"
 roles = ["video"]
 name = "ffmpeg / ffprobe"
@@ -465,6 +486,7 @@ category = "System tools"
 purpose = "Optional screen-recording timing analysis for agency-motion-design."
 used_by = ["scripts/motiscope.py", "skills/agency-motion-design/SKILL.md"]
 required = false
+roles = ["video"]
 pin = "c0ce3ddedfbe59f445b74372a064e908587a648a"
 upstream = "github-commit:KumarSashank/motiscope"
 check = ["python", "scripts/motiscope.py", "check"]

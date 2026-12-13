@@ -1,0 +1,17 @@
+# {"id": "earshot", "source": "mcp:earshot", "refreshed": "2026-12-13", "pins": {"earshot": "4ac3d2ac2b151e1c23376f9ce7f3047a17050013"}}
+ab
+compare
+critique
+describe
+doctor
+find
+kit_render
+llm_critique
+match
+measure
+rank
+realness
+sfx_list
+sfx_render
+sheet
+timeline

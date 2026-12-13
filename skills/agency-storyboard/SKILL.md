@@ -211,6 +211,12 @@ with `scripts/stylize.py --sheet`. This compares all the looks at no cost. Gener
 only when the treatment needs new pixels. See
 [stylize-effects](../image-compositing-repair/references/stylize-effects.md).
 
+**Free plates before paid generation:** when a frame or shot needs a background, texture or
+atmosphere (sky, clouds, fog, light beams, water, terrain, fur, fabric, metal, fire, smoke)
+and not a real place or product, first check `scripts/shader_loop.py search WORDS` and
+`sheet`. It renders 546 MIT shader scenes as stills or seamless loops on the local GPU at
+no cost. See [shader-plates](../agency-motion-design/references/shader-plates.md).
+
 ## MCP Integrations
 
 Agent-scoped MCP configuration is stored in `mcp/agents/storyboard.json`.
@@ -268,3 +274,7 @@ workspace while selection or revision is active. Generation completing is not fi
 approval. When the user selects/approves the asset or explicitly closes the phase, use
 `--commit-vault --commit-reason "<approval or request>"` to write the note as final,
 promote only the approved asset/provenance, and make one distilled Memory update.
+
+## Tool depth
+
+Before saying a request can or cannot be done, split it into parts and map each part to tool parts: `python scripts/capabilities.py search "WORDS"`. Cards for this skill's tools: `docs/capabilities/shader-plates.md`, `docs/capabilities/stylize.md`, `docs/capabilities/animate-still.md`, `docs/capabilities/raea.md`, `docs/capabilities/magnific.md`, `docs/capabilities/higgsfield.md`. Each lists the tool's parts, what combines, proven results and limits.

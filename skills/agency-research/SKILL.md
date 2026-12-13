@@ -137,3 +137,7 @@ Agent-scoped MCP configuration is stored in `mcp/agents/research.json`. Use thes
 - `--parallel` - run independent platform/source/analyzer jobs concurrently
 - `--max-workers 4` - cap parallel research workers
 - `--notebooklm` - after research, create a NotebookLM notebook and add the report as a source for AI synthesis; requires `notebooklm login` once
+
+## Tool depth
+
+Before saying a request can or cannot be done, split it into parts and map each part to tool parts: `python scripts/capabilities.py search "WORDS"`. Cards for this skill's tools: `docs/capabilities/agency-research.md`, `docs/capabilities/playwright-mcp.md`, `docs/capabilities/browser-act.md`, `docs/capabilities/instagram-mobile.md`, `docs/capabilities/notebooklm.md`, `docs/capabilities/chrome-devtools-mcp.md`. Each lists the tool's parts, what combines, proven results and limits.

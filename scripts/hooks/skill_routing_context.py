@@ -25,6 +25,26 @@ PROMPT_REMINDER = ("AGENTS.md routing check: if this prompt starts new work or c
                    "Name the skill used. Skip only for pure follow-ups inside work already routed.")
 
 
+CAPABILITY_RULE = ("Capability check (AGENTS.md): before saying a request can or cannot be done, split it into parts "
+                   "and map each part to a tool's real parts: `python scripts/capabilities.py search \"WORDS\"` "
+                   "(cards in docs/capabilities/: parts, combinations, proven results, limits). Use free parts first.")
+
+
+def capability_context(prompt: str) -> str:
+    """Matching tool parts for this prompt from docs/capabilities/index.json; empty when nothing fits."""
+    try:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import capabilities
+        index = capabilities.load_index()
+        hits = capabilities.prompt_hits(prompt, index)
+        if not hits:
+            return ""
+        return ("Capability parts that match this prompt (map each part of the request before yes or no; "
+                "cards: docs/capabilities/<id>.md):\n" + capabilities.format_hits(hits, index))
+    except Exception:  # never block a prompt over the capability lookup
+        return ""
+
+
 def catalog_text() -> str:
     try:
         from agency_common.workflow_discovery import workflow_catalog
@@ -59,12 +79,17 @@ def main() -> None:
     session = str(payload.get("session_id", ""))
     if mode == "prompt":
         event, context = "UserPromptSubmit", PROMPT_REMINDER
+        parts = capability_context(str(payload.get("prompt", "")))
+        if parts:
+            context = f"{context}\n\n{parts}"
         if session:
-            from routing_gate import routed, reset
+            from routing_gate import clear_parts, routed, reset
             if not routed(session):
                 reset(session)
+            else:
+                clear_parts(session)
     else:
-        event, context = "SessionStart", f"{FIRST_ACTION}\n\n{catalog_text()}"
+        event, context = "SessionStart", f"{FIRST_ACTION}\n\n{CAPABILITY_RULE}\n\n{catalog_text()}"
         try:
             sys.path.insert(0, str(ROOT / "scripts"))
             from setup_state import stale_message

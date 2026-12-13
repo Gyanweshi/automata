@@ -52,11 +52,24 @@ stylize:
 animate-still:
 	$(PYTHON) scripts/animate_still.py $(ARGS)
 
+.PHONY: shader-loop
+shader-loop:
+	$(PYTHON) scripts/shader_loop.py $(ARGS)
+
+.PHONY: capabilities check-capabilities
+capabilities:
+	$(PYTHON) scripts/capabilities.py search $(Q)
+
+check-capabilities:
+	$(PYTHON) scripts/capabilities.py check
+
 help:
 	@echo "Agency Multi-Agent System"
 	@echo "  make pixel-motion ARGS='--output workspace/pixel-motion/demo.gif'  Render a pixel scene"
 	@echo "  make stylize ARGS='in.jpg -o workspace/stylize/out.png --effect ascii'  Halftone/ASCII/dither/... any image or video"
 	@echo "  make animate-still ARGS='setup in.jpg --out workspace/<project>/animate/<run>'  Bring a still to life (then: render RUN)"
+	@echo "  make shader-loop ARGS='search fog'  Free procedural plates/loops (sky, fog, water, terrain, fur...); then sheet ID / render ID"
+	@echo "  make capabilities Q='engraved steel ball'  Tool parts, combinations and limits that match a request"
 	@echo ""
 	@echo "Setup:"
 	@echo "  make install        Install all packages in editable mode"

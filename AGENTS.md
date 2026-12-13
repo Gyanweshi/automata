@@ -26,7 +26,13 @@ to every domain, project, agent, and workflow, not only brand or visual work.
 5. Briefly name the chosen skill/workflow on first use. If none fits, proceed with
    the best available method and mention the fallback when material. Do not make
    the user choose skills, repeat known context, or approve routine routing.
-6. Before a consequential action, apply the chosen workflow's actual checks to the
+6. Before saying a request can or cannot be done, split it into parts and map each part to a
+   tool's real parts: `python scripts/capabilities.py search "WORDS"` (or `make capabilities Q=...`)
+   and the cards in `docs/capabilities/` (parts, combinations, proven results, limits). Tool names
+   and gallery pages are not the depth of a tool. Use free parts before paid ones. A production
+   render, a generation or a paid call needs a parts map in the routing receipt
+   (`routing_gate.py --parts`; paid calls also `--paid-reason` with the user's approval).
+7. Before a consequential action, apply the chosen workflow's actual checks to the
    exact inputs. Reading a skill or writing a checklist is not proof of compliance,
    output quality, or completed review. Respect user instructions and authorization;
    discovering a skill never grants new permission to spend, publish, or send.
@@ -146,10 +152,12 @@ Each of these replaced something; reaching for the old way costs time and usuall
 | grepping the vault for knowledge | `.venv/bin/agency-vault-search "query"` (cited sections) |
 | hand-writing a vault note or an ad-hoc save script | `agency-note save --brand <slug> --type <Type> --title ... --body f.md` (folder, `brand:`, draft status, canvas) |
 | a one-off `.py` committed to the repo | the session scratchpad or `workspace/`; repo scripts need a caller (`make check-wiring`) |
+| judging a tool by its name, README gallery or memory | `python scripts/capabilities.py search "WORDS"` and the tool's card in `docs/capabilities/` |
+| adding a tool without saying what it can do | a capability card (`docs/capabilities/README.md`); `capabilities.py check` fails without one |
 
 Enforcement: a git **pre-commit** hook (installed by the bootstrap, so it applies to Claude Code, Codex and
 people alike) blocks commits that break the cross-platform rules, pin agreement, the dependency register, skill
-registrations or script wiring; Claude Code also has a guard hook (`scripts/hooks/repo_guard.py`) that stops the clear-cut old-way
+registrations, script wiring or capability cards; Claude Code also has a guard hook (`scripts/hooks/repo_guard.py`) that stops the clear-cut old-way
 commands above before they run and names the replacement.
 
 ## Keeping Machines in Step

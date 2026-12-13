@@ -8,7 +8,7 @@ from typing import Any, Callable
 
 from .obsidian_vector_index import search_second_brain
 from .obsidian_writer import log_agent_session_with_related_notes, update_brand_memory
-from .workflow_discovery import discover_workflows, read_workflow
+from .workflow_discovery import discover_workflows, read_workflow, search_capabilities
 
 log_agent_session = log_agent_session_with_related_notes
 _DEFAULT_LOG_AGENT_SESSION = log_agent_session
@@ -60,6 +60,7 @@ class HarnessRunner:
             "search_second_brain": search_second_brain,
             "discover_workflows": discover_workflows,
             "read_workflow": read_workflow,
+            "search_capabilities": search_capabilities,
         }
         self.tool_schemas = [
             {
@@ -92,6 +93,11 @@ class HarnessRunner:
             ("discover_workflows", "List local skills and the repo routing policy.", {}, []),
             ("read_workflow", "Read a discovered skill, agent instruction, or required text reference.",
              {"path": {"type": "string", "description": "Absolute or repo-relative instruction/reference path."}}, ["path"]),
+            ("search_capabilities",
+             "Find the tool parts (modules, modes, MCP tools), combinations, proven results and limits that match "
+             "a request, from the repo's capability cards. Use it before saying a request can or cannot be done.",
+             {"request": {"type": "string", "description": "The request or one part of it, in plain words."},
+              "limit": {"type": "integer", "description": "How many parts to return.", "default": 8}}, ["request"]),
         ]:
             self.tool_schemas.append({"type": "function", "function": {
                 "name": name, "description": description,

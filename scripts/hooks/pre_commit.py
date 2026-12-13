@@ -21,6 +21,7 @@ CHECKS = [
     ("skill registrations", ["scripts/sync-skills.py", "--check"]),
     ("every script has a caller", ["scripts/check-wiring.py"]),
     ("hooks start on a fresh clone", ["scripts/check-hooks.py"]),
+    ("every tool has a complete capability card", ["scripts/capabilities.py", "check"]),
 ]
 
 

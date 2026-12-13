@@ -1,0 +1,19 @@
+# {"id": "animate-still", "source": "python:scripts/animate_still.py", "refreshed": "2026-12-13", "pins": {"animate-still-models": ""}}
+--end
+--exclude-box
+--force
+--guide
+--mask
+--max-side
+--orient
+--out
+--plate
+--preview
+--quick
+--start
+--stills
+--subject-box
+--workers
+models
+render
+setup

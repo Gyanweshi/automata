@@ -145,3 +145,7 @@ brand Memory while copy is being reviewed. After explicit approval, or when the 
 request explicitly asks for a final deliverable, use
 `--commit-vault --commit-reason "<approval or request>"` to write the note as final and
 add no more than one distilled Memory bullet.
+
+## Tool depth
+
+Before saying a request can or cannot be done, split it into parts and map each part to tool parts: `python scripts/capabilities.py search "WORDS"`. Cards for this skill's tools: `docs/capabilities/agency-content.md`. Each lists the tool's parts, what combines, proven results and limits.

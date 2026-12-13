@@ -1,0 +1,23 @@
+{
+  "about": "Requests with the parts an agent must find. Each case came from a real request or a known miss. python scripts/capabilities.py eval",
+  "cases": [
+    {"request": "realistic steel balls with engraved grooves spinning in his hands, desert sand setting", "cards": ["shader-plates"], "parts": ["engrav", "hands"], "source": "2026-12-13 steel balls miss"},
+    {"request": "slow fog rolling over a valley as a background loop", "cards": ["shader-plates"], "parts": ["fog"], "source": "2026-12-13 valley plate"},
+    {"request": "clouds moving too fast like a time-lapse", "cards": ["shader-plates"], "parts": ["--slow"], "source": "2026-12-13 A/B feedback"},
+    {"request": "engraved brass cylinder with chipped enamel", "cards": ["shader-plates"], "parts": ["cylinder"]},
+    {"request": "sky with a sun disk and atmosphere behind the product", "cards": ["shader-plates"], "parts": ["sun disk"]},
+    {"request": "make this photo look like a risograph print", "cards": ["stylize"], "parts": ["riso"]},
+    {"request": "turn the clip into a VHS tape look", "cards": ["stylize"], "parts": ["vhs"]},
+    {"request": "poster comes alive with parallax and the camera pushes in", "cards": ["animate-still"]},
+    {"request": "measure the easing and timing of this website animation and rebuild it in GSAP", "cards": ["motiscope"]},
+    {"request": "check the loudness LUFS of the reel mix", "cards": ["earshot"], "parts": ["lufs"]},
+    {"request": "find what competitors post on instagram and their engagement", "cards": ["agency-research"]},
+    {"request": "export the html deck to an editable powerpoint", "cards": ["documents-and-decks"], "parts": ["--editable"]},
+    {"request": "lip sync a voice to the video", "cards": ["magnific"], "parts": ["lip-sync"]},
+    {"request": "drone camera move previz with greybox before video generation", "cards": ["raea"]},
+    {"request": "adjust curves and levels on a photo locally", "cards": ["gimp"], "parts": ["curves"]},
+    {"request": "save these research notes to the vault with a canvas board", "cards": ["vault-tools"]},
+    {"request": "pixel art isometric diorama loop gif", "cards": ["pixel-motion"]},
+    {"request": "aerial flythrough of a real place in the city", "cards": ["magnific"], "parts": ["real place"], "source": "real-place aerial miss"}
+  ]
+}

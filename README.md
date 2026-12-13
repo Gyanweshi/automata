@@ -48,48 +48,27 @@ automata/
 ├── 🔌 mcp/                        ← Agent-scoped Model Context Protocol manifests
 ├── 🛠️ scripts/                    ← One cross-platform toolchain: bootstrap, doctor, deps, schedule, run-agent
 ├── 🏷️ brands/                     ← Brand configuration template
-├── 📚 docs/                       ← Dependency register (docs/DEPENDENCIES.md)
+├── 📚 docs/                       ← Dependency register, capability cards (docs/capabilities/)
 └── 📁 workspace/                  ← Disposable run data and scratch files (gitignored)
 ```
 
 ---
 
-## Pixel scenes, videos and GIFs
+## 🎨 Local creative tools
 
-The [pixel diorama workflow](skills/agency-motion-design/references/pixel-dioramas.md)
-uses the MIT renderer from [Pixel Plays](https://github.com/amirmushichge/pixel-plays)
-to build new procedural scenes. It includes an editable scene template and PNG,
-GIF and silent MP4 export. The games and music are not bundled.
+Free tools that run on your own machine, so a draft never has to wait for a paid generation:
 
-```bash
-make pixel-motion ARGS='--output workspace/pixel-motion/studio.gif'
-```
+| Tool | What it makes |
+|---|---|
+| `make shader-loop` | Procedural backgrounds and seamless loops (sky, clouds, fog, light beams, water, terrain, fire), plus combinable modules for materials, engraving and finished 3D scenes |
+| `make stylize` | 43 looks for any image or video: print, ASCII, paint, comic, retro, film, video time effects |
+| `make animate-still` | A still brought to life: cut-out subject, rebuilt background, depth parallax and camera moves |
+| `make pixel-motion` | Pixel-art scenes and isometric dioramas written as code, exported to PNG, GIF or MP4 |
+| `raea` | GPU-rendered motion, 3D previz and video from TypeScript compositions |
 
-On Windows: `.venv/Scripts/python.exe scripts/pixel-motion.py --output workspace/pixel-motion/studio.gif`.
-Copy `tools/pixel-motion/scenes/studio.js` into your project workspace, edit the
-scene, and pass `--scene path/to/scene.js`. Use `.png` for a still or `.mp4` for
-video. Node.js, Pillow and FFmpeg come from the existing repo toolchain.
-[Upstream provenance](third_party/pixel-plays/UPSTREAM.txt) records the pinned engine revision.
-
-## Print and screen effects for any image or video
-
-`scripts/stylize.py` gives any image or video one of 43 looks: print (halftone, CMYK,
-riso, engraving, woodcut, Warhol screenprint), ASCII and symbols, paint (oil, watercolour,
-pointillism, brush), graphic (comic, toon, papercut, stained glass, low-poly, mosaic,
-LEGO, cross-stitch, blueprint, topo), retro (dither, pixel art, VHS, CRT, pixel sort),
-photo (film, infrared, thermal, neon, tilt-shift, kaleidoscope) and video time effects
-(trails, slit-scan, datamosh, long exposure). Video keeps its audio.
-The [effect catalogue](skills/image-compositing-repair/references/stylize-effects.md)
-lists every effect, palette and option.
-
-```bash
-make stylize ARGS='--list'
-make stylize ARGS='photo.jpg -o workspace/stylize/sheet.png --sheet --effects paint,graphic'
-make stylize ARGS='photo.jpg -o workspace/stylize/photo.png --effect ascii --palette blue'
-make stylize ARGS='clip.mp4 -o workspace/stylize/clip.mp4 --effect halftone --start 0 --duration 5'
-```
-
-On Windows: `.venv/Scripts/python.exe scripts/stylize.py ...` with the same arguments.
+Each tool has a capability card in [`docs/capabilities/`](docs/capabilities/) that lists everything it can do,
+what it combines with, and where it falls short. Run `make capabilities Q="what you want to make"` to see which
+tools and parts fit a request.
 
 ---
 
@@ -282,14 +261,36 @@ Run the autonomous agent loop (model -> tool call -> observation, logs the sessi
 
 ---
 
-## 🎓 Skills & Workflow Discovery
+## 🎓 How Agents Find the Right Skill and Tool
 
-Automata includes modular agent skills under `skills/`. Every agent checks available skills **before planning or executing any task**.
+An agent can only do good work with the tools it knows about. Automata gives Claude Code, Codex and its own
+agents the same three layers, so none of them has to guess:
 
-### Discovery & Sync Tools
-- `make list-workflows`: Lists all registered skills and the routing policy.
-- `make check-skills`: Verifies that skill shims are synchronized across Codex (`.agents/skills/`) and Claude Code (`.claude/skills/`).
-- `make install-skills`: Generates or updates missing discovery shims for your local coding assistants.
+1. **Skills: which workflow fits the request.** Each folder in `skills/` holds a `SKILL.md`: when to use it,
+   the steps, and the checks. At the start of every session, a hook lists the skills to the agent. Before the
+   agent changes anything, a routing gate makes it pick a skill (or say why none fits) and read it.
+2. **Capability cards: what each tool can really do.** A tool's name or README rarely shows its full depth.
+   Every script, agent CLI, MCP server and external program has a card in `docs/capabilities/` listing its parts
+   (modes, modules, options, MCP tools), what it combines with, results we have seen, and its limits. For each
+   prompt, a hook adds the parts that match it, so the agent splits the request into parts and checks each part
+   before saying "yes" or "it can't". Repo agents get the same search as a `search_capabilities` tool.
+3. **Gates before spending: map first, then render or pay.** A final render, a generation or a paid model call is
+   blocked until the agent records a parts map (which part of the request goes to which tool). A paid call also
+   needs a reason no free tool covers that part, and your approval. Previews stay free and quick.
+
+These rules are enforced, not only written down. The pre-commit hook and CI fail when a tool has no card, when a
+card leaves out a part of its tool, when a version pin moves after a card was written, or when a past request no
+longer finds its parts (`docs/capabilities/eval.json`). A missed request becomes a new test case.
+
+### Discovery commands
+- `make list-workflows`: lists every registered skill and the routing policy.
+- `make capabilities Q="engraved metal in desert light"`: tools, parts and limits that match a request.
+- `make check-capabilities`: checks that every tool has a complete, current card.
+- `make check-skills`: checks that skill shims are in sync for Codex (`.agents/skills/`) and Claude Code (`.claude/skills/`).
+- `make install-skills`: creates or updates the discovery shims for your local coding assistants.
+
+To add a tool, write its card (format in [`docs/capabilities/README.md`](docs/capabilities/README.md)), then run
+`python scripts/capabilities.py refresh ID` and `python scripts/capabilities.py build`.
 
 ### Available Skill Catalog
 - **`agency-orchestrator`**: Master routing and brand execution coordinator.

@@ -35,6 +35,16 @@ def reset(session: str) -> None:
     save(session, {"routed": False})
 
 
+def clear_parts(session: str) -> None:
+    """A new prompt is a new request: its parts map and any paid approval must be made again."""
+    try:
+        data = json.loads(state_path(session).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    if data.pop("parts", None) is not None or data.pop("paid_reason", None) is not None:
+        save(session, data)
+
+
 def routed(session: str) -> bool:
     try:
         data = json.loads(state_path(session).read_text(encoding="utf-8"))
@@ -255,15 +265,83 @@ def route_block_reason(event: dict) -> str | None:
     return f"tool {tool!r} is not on the read-only discovery allowlist"
 
 
+CAPABILITY_INDEX = ROOT / "docs" / "capabilities" / "index.json"
+
+
+def load_state(session: str) -> dict:
+    try:
+        return json.loads(state_path(session).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def production_gate(event: dict) -> dict | None:
+    """The capability gate entry this tool call matches (a final render, a generation, a paid call), if any."""
+    try:
+        gates = json.loads(CAPABILITY_INDEX.read_text(encoding="utf-8"))["gates"]
+    except (OSError, ValueError, KeyError):
+        return None
+    tool = event.get("tool_name", "")
+    data = event.get("tool_input", {}) or {}
+    if tool in {"Bash", "PowerShell", "exec_command", "shell_command"}:
+        command = str(data.get("command", data.get("cmd", "")))
+        # Text written to a file through a heredoc is data, not a command that runs.
+        command = re.sub(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n.*?^\2\s*$", "", command, flags=re.S | re.M)
+        matches = [g for g in gates if g.get("kind") == "shell" and re.search(g["pattern"], command)]
+    elif tool.startswith("mcp__"):
+        import fnmatch
+        name = tool.rsplit("__", 1)[-1].lower()
+        reads = name.rsplit("_", 1)[-1] in READ_OPERATIONS | {"list", "show", "get", "settings", "status", "metadata"}
+        matches = [] if reads else [g for g in gates if g.get("kind") == "mcp" and fnmatch.fnmatchcase(tool, g["pattern"])]
+    else:
+        return None
+    if not matches:
+        return None
+    return next((g for g in matches if g["paid"]), matches[0])
+
+
+def gate_block_reason(event: dict) -> str | None:
+    gate = production_gate(event)
+    if gate is None:
+        return None
+    session = str(event.get("session_id", ""))
+    state = load_state(session)
+    if state.get("parts") and (not gate["paid"] or state.get("paid_reason")):
+        return None
+    card = {}
+    try:
+        card = json.loads(CAPABILITY_INDEX.read_text(encoding="utf-8"))["cards"].get(gate["card"], {})
+    except (OSError, ValueError, KeyError):
+        pass
+    limits = "".join(f"\n  - {line}" for line in card.get("cannot", []))
+    need = "parts map" + (" or no paid reason" if gate["paid"] else "")
+    record = (f"python scripts/hooks/routing_gate.py --session {json.dumps(session)} --parts "
+              "\"<request part> -> <card: part>; <request part> -> <card: part>\"")
+    if gate["paid"]:
+        record += (" --paid-reason \"<which part no free card can do>; the user approved this spend\"")
+    return (f"Capability gate: this is a {'paid' if gate['paid'] else 'production'} action of "
+            f"{gate['card']} ({card.get('path', 'docs/capabilities/')}), and this request has no {need}. "
+            "Split the request into parts and match each part to tool parts first: "
+            "python scripts/capabilities.py search \"<the request>\". "
+            f"{gate['card']}: {card.get('summary', '')[:400]}\nIts limits:{limits}\n"
+            f"Then record it (repo Python, separate command): {record}")
+
+
 def needs_route(event: dict) -> bool:
     return route_block_reason(event) is not None
 
 
 def evaluate(event: dict) -> dict | None:
     blocked = route_block_reason(event)
-    if blocked is None or routed(str(event.get("session_id", ""))):
+    if blocked is None:
         return None
     session = str(event.get("session_id", ""))
+    if routed(session):
+        gated = gate_block_reason(event)
+        if gated:
+            return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                           "permissionDecisionReason": gated}}
+        return None
     reason = (f"Routing gate: {blocked}. Skill routing is required before this action. Run the repo Python (python, not py) with "
               f"scripts/hooks/routing_gate.py --session {json.dumps(session)} "
               "--skill <path/to/SKILL.md> --reason <why-this-skill>. Read the returned instructions and required references. "
@@ -274,15 +352,50 @@ def evaluate(event: dict) -> dict | None:
                                    "permissionDecisionReason": reason}}
 
 
+def record_parts(args) -> int:
+    """Add a parts map (and a paid reason) to a routed session's receipt."""
+    if not routed(args.session):
+        print("Routing failed: route the session first (--skill, --builtin-skill or --no-skill)", file=sys.stderr)
+        return 1
+    parts = (args.parts or "").strip()
+    if args.parts is not None and ("->" not in parts or len(parts) < 12):
+        print("Routing failed: --parts maps request parts to tool parts, e.g. "
+              "\"engraving -> shader-plates: sculpt 23_profile_engrave; hands -> magnific: images_generate\"",
+              file=sys.stderr)
+        return 1
+    data = load_state(args.session)
+    if parts:
+        data["parts"] = parts
+    if args.paid_reason is not None:
+        if len(args.paid_reason.strip()) < 12:
+            print("Routing failed: --paid-reason names the part no free card can do and the user's approval",
+                  file=sys.stderr)
+            return 1
+        if not data.get("parts"):
+            print("Routing failed: record --parts before --paid-reason", file=sys.stderr)
+            return 1
+        data["paid_reason"] = args.paid_reason.strip()
+    save(args.session, data)
+    print(f"Parts map recorded: {data.get('parts')}" + (f"\nPaid reason: {data['paid_reason']}" if data.get("paid_reason") else ""))
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--session", required=True)
-    parser.add_argument("--reason", required=True)
-    group = parser.add_mutually_exclusive_group(required=True)
+    parser.add_argument("--reason", default="")
+    group = parser.add_mutually_exclusive_group()
     group.add_argument("--skill", action="append")
     group.add_argument("--builtin-skill", action="append")
     group.add_argument("--no-skill", action="store_true")
+    parser.add_argument("--parts", help="parts map for production actions: request part -> card: tool part; ...")
+    parser.add_argument("--paid-reason", help="for paid calls: the part no free card can do, and the user's approval")
     args = parser.parse_args()
+    if args.parts is not None or args.paid_reason is not None:
+        if not (args.skill or args.builtin_skill or args.no_skill):
+            return record_parts(args)
+    if not (args.skill or args.builtin_skill or args.no_skill):
+        parser.error("one of --skill, --builtin-skill, --no-skill (or --parts on a routed session) is required")
     if not args.reason.strip():
         parser.error("--reason must explain the route")
     if any(not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_:/.-]*", name) for name in args.builtin_skill or []):
@@ -311,7 +424,13 @@ def main() -> int:
                 os.dup2(devnull, sys.stdout.fileno())
             except Exception:
                 pass
-        save(args.session, {"routed": True, "reason": args.reason, "skills": items, "builtin_skills": args.builtin_skill or [], "no_skill": args.no_skill})
+        data = {"routed": True, "reason": args.reason, "skills": items, "builtin_skills": args.builtin_skill or [],
+                "no_skill": args.no_skill}
+        if args.parts:
+            data["parts"] = args.parts.strip()
+        if args.paid_reason:
+            data["paid_reason"] = args.paid_reason.strip()
+        save(args.session, data)
     except (OSError, ValueError) as exc:
         print(f"Routing failed: {exc}", file=sys.stderr)
         return 1
