@@ -22,6 +22,10 @@ For a mood board, visual direction or brand image, look at matching examples fir
 the libraries listed in [../frontend-design/references/reference-libraries.md](../frontend-design/references/reference-libraries.md).
 Take structure and patterns from them, never content or imagery.
 
+For reusable footage, archival film, public-domain artwork or a coherent visual
+asset pack, use [footage-curation](../footage-curation/SKILL.md). It finds sources and
+checks item licences; reference imagery alone does not grant production rights.
+
 ## Execution gate
 
 Storyboard is downstream execution, not a substitute for research or strategy. When

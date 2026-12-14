@@ -55,6 +55,7 @@ For natural-language production requests, load the relevant specialist instructi
 | Requested outcome | Skill | Handoff |
 | --- | --- | --- |
 | Cut supplied footage into a reel, caption it, add B-roll or mix sound | [agency-video-editing](../agency-video-editing/SKILL.md) | Source files, selected takes/concept, brand, delivery format, authorized assets |
+| Find and curate B-roll, archival film, public-domain art or visual packs | [footage-curation](../footage-curation/SKILL.md) | Visual brief, shot roles, delivery aspect, intended use, licence/budget constraints |
 | Animate narration, create pixel/arcade scenes, charts, diagrams or a timed overlay | [agency-motion-design](../agency-motion-design/SKILL.md) | Narration or beat timing, style, dimensions, caption zones, asset budget |
 | Plan a campaign's scenes before producing them | [agency-storyboard](../agency-storyboard/SKILL.md) | Research readiness and selected concept when part of the campaign pipeline |
 

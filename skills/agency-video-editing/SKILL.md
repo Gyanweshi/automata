@@ -28,6 +28,11 @@ does not reopen the whole cut, and a finished-video request continues through re
 
 ## Build and finish the edit
 
+When the edit needs footage, archival material or artwork beyond the supplied media,
+use [footage-curation](../footage-curation/SKILL.md). Carry the selected visual brief,
+shot gaps, destination crop and intended use into its search; bring back source
+licences, review status and verified usable ranges before adding assets to the cut.
+
 1. Create a time-aligned transcript from supplied captions or an available transcription
    tool. Check speech, names and numbers by listening. If no transcription tool is
    available, manually time the needed material or identify the specific dependency;
