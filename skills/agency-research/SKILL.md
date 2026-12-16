@@ -107,9 +107,11 @@ Rules:
 4. Watch the ad or video itself, not an article about it. An ad that runs for months shows what they keep
    paying for; many versions of one ad show what they test. The Ad Library shows that a brand pays to run an
    ad and since when, not how much: Meta shows spend only for political and social-issue ads.
-5. Spoken lines in a video: use the captions published with it (YouTube captions) if there are any. Where raea
-   is installed, `raea words` gives a transcript; check its cost first. Otherwise inspect frames and on-screen
-   text, and write "spoken audio not transcribed". Never write voiceover lines from memory or guesswork.
+5. Spoken lines in a video: use the captions published with it (YouTube captions) if there are any.
+   `raea words` transcribes on the machine only on a Mac. On Windows and Linux it sends the audio to a raea
+   cloud box: use it there only after the user says yes, and say what will be sent. Otherwise inspect frames
+   and on-screen text, and write "spoken audio not transcribed". Never write voiceover lines from memory or
+   guesswork.
 6. Say each finding plainly with its example. When a fact is not in the sources, write that it is not there;
    do not estimate it.
 7. Do not report an engagement rate for accounts we do not own (see Steps, item 5).

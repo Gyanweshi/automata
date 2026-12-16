@@ -46,6 +46,8 @@ the web-release bug is in the memory note. `raea gen` and `make refs`/`make gen`
 
 - `make motion` text encoder needs about 18 GB RAM on CPU here (no 18 GB GPU); untested on this machine.
 - `neural` and `voice` parakeet paths are Mac only.
+- `words` transcribes on the machine only on a Mac (parakeet-mlx). On Windows and Linux it uses the farm's
+  Whisper on a raea cloud box, so the audio leaves the machine: ask the user first (raea 0.1.17 help).
 - Canary builds were deleted upstream; stay on the pin.
 
 ## Log
