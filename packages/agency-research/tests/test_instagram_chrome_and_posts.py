@@ -1,0 +1,307 @@
+"""Instagram: the Playwright scraper works in the open, logged-in Chrome window, scrolls each grid to the post
+count asked for, and passes every post it read on to the rest of the research."""
+from __future__ import annotations
+
+import importlib.util
+import re
+from pathlib import Path
+
+import pytest
+
+from agency_common.models import BrandProfile, CompetitorAnalysis, PostData
+from agency_research import cli
+from agency_research.agent import ResearchAgent
+from agency_research.scrapers import playwright_instagram as pw_module
+from agency_research.scrapers.browser_act_instagram import BrowserActInstagramScraper, ExtractedDocument
+from agency_research.scrapers.cdp_instagram import CDPInstagramScraper
+from agency_research.scrapers.playwright_instagram import DEFAULT_CHROME_PORT, PlaywrightInstagramScraper
+
+REPO = Path(__file__).resolve().parents[3]
+
+
+def _posts(n: int, prefix: str = "p") -> list[PostData]:
+    return [PostData(platform="instagram", post_id=f"{prefix}{i}", likes=i, url=f"https://www.instagram.com/p/{prefix}{i}/")
+            for i in range(n)]
+
+
+# ---------------------------------------------------------------------------
+# One port everywhere, and Playwright is the default
+# ---------------------------------------------------------------------------
+
+def test_the_session_opener_the_cli_and_the_scraper_use_the_same_chrome_port():
+    opener = (REPO / "scripts" / "open-instagram-session.py").read_text(encoding="utf-8")
+    opener_port = int(re.search(r'"--cdp-port", type=int, default=(\d+)', opener).group(1))
+    cli_port = cli.build_parser().parse_args(["--brand", "x"]).chrome_port
+
+    assert opener_port == cli_port == DEFAULT_CHROME_PORT == 9224
+
+
+def _run_agent():
+    spec = importlib.util.spec_from_file_location("run_agent", REPO / "scripts" / "run-agent.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_run_agent_passes_the_chrome_port_only_when_given():
+    run_agent = _run_agent()
+    given = run_agent.research_args(run_agent.parser().parse_args(["research", "--chrome-port", "0"]))
+    default = run_agent.research_args(run_agent.parser().parse_args(["research"]))
+
+    assert given[given.index("--chrome-port") + 1] == "0"
+    assert "--chrome-port" not in default  # the research CLI's own default (9224) applies
+
+
+def test_playwright_is_the_default_scraper_everywhere():
+    assert cli.build_parser().parse_args(["--brand", "x"]).scraper == "playwright"
+    assert _run_agent().parser().parse_args(["research"]).scraper == "playwright"
+    makefile = (REPO / "Makefile").read_text(encoding="utf-8")
+    assert re.search(r"^SCRAPER \?= playwright\s*$", makefile, re.M)
+
+    agent = ResearchAgent(dry_run=True)
+    assert isinstance(agent.ig, PlaywrightInstagramScraper)
+    assert agent.ig.chrome_port == DEFAULT_CHROME_PORT
+
+
+def test_the_chrome_port_reaches_both_scrapers_that_use_chrome():
+    assert ResearchAgent(dry_run=True, scraper="playwright", chrome_port=9333).ig.chrome_port == 9333
+    cdp = ResearchAgent(dry_run=True, scraper="cdp", chrome_port=9333).ig
+    assert isinstance(cdp, CDPInstagramScraper) and cdp.chrome_port == 9333
+
+
+# ---------------------------------------------------------------------------
+# Browser: the open Chrome window first, Playwright's own browser only without it
+# ---------------------------------------------------------------------------
+
+class FakeTab:
+    def __init__(self):
+        self.closed = False
+
+    def close(self):
+        self.closed = True
+
+
+class FakeContext:
+    def __init__(self):
+        self.tabs: list[FakeTab] = []
+        self.saved_to: str | None = None
+
+    def new_page(self):
+        self.tabs.append(FakeTab())
+        return self.tabs[-1]
+
+    def storage_state(self, path):
+        self.saved_to = path
+
+
+class FakeBrowser:
+    def __init__(self, contexts):
+        self.contexts = contexts
+        self.closed = False
+
+    def new_context(self, **_kwargs):
+        self.contexts.append(FakeContext())
+        return self.contexts[-1]
+
+    def close(self):
+        self.closed = True
+
+
+class FakeChromium:
+    def __init__(self):
+        self.users_chrome = FakeBrowser([FakeContext()])  # the window with the user's login
+        self.connected_to: str | None = None
+        self.launched: FakeBrowser | None = None
+
+    def connect_over_cdp(self, url):
+        self.connected_to = url
+        return self.users_chrome
+
+    def launch(self, **_kwargs):
+        self.launched = FakeBrowser([])
+        return self.launched
+
+
+class FakePlaywright:
+    def __init__(self):
+        self.chromium = FakeChromium()
+        self.stopped = False
+
+    def start(self):
+        return self
+
+    def stop(self):
+        self.stopped = True
+
+
+@pytest.fixture
+def fake_playwright(monkeypatch, tmp_path):
+    fake = FakePlaywright()
+    monkeypatch.setattr("playwright.sync_api.sync_playwright", lambda: fake)
+    monkeypatch.setattr(pw_module, "SESSION_PATH", tmp_path / "ig_session.json")
+    return fake
+
+
+def test_works_in_a_new_tab_of_the_open_chrome_and_leaves_the_window_and_login_alone(fake_playwright, monkeypatch):
+    monkeypatch.setattr(pw_module, "chrome_reachable", lambda port: port == 9224)
+    scraper = PlaywrightInstagramScraper()
+
+    scraper._start()
+    users_context = fake_playwright.chromium.users_chrome.contexts[0]
+    assert scraper.attached
+    assert fake_playwright.chromium.connected_to == "http://127.0.0.1:9224"
+    assert fake_playwright.chromium.launched is None
+    assert scraper._page is users_context.tabs[0]
+
+    scraper._stop()
+    assert users_context.tabs[0].closed  # only the research tab is closed
+    assert not fake_playwright.chromium.users_chrome.closed
+    assert users_context.saved_to is None  # the login is never copied out of Chrome
+    assert not pw_module.SESSION_PATH.exists()
+    assert fake_playwright.stopped and not scraper.attached
+
+
+def test_without_the_chrome_window_it_starts_its_own_browser_and_says_so(fake_playwright, monkeypatch, caplog):
+    monkeypatch.setattr(pw_module, "chrome_reachable", lambda port: False)
+    scraper = PlaywrightInstagramScraper()
+
+    with caplog.at_level("WARNING"):
+        scraper._start()
+
+    assert not scraper.attached
+    assert fake_playwright.chromium.launched is not None
+    assert fake_playwright.chromium.connected_to is None
+    assert "open-instagram-session.py" in caplog.text
+
+
+def test_port_zero_never_looks_for_chrome(fake_playwright, monkeypatch):
+    def must_not_be_called(port):
+        raise AssertionError("port 0 must not look for Chrome")
+
+    monkeypatch.setattr(pw_module, "chrome_reachable", must_not_be_called)
+    scraper = PlaywrightInstagramScraper(chrome_port=0)
+    scraper._start()
+
+    assert fake_playwright.chromium.launched is not None and not scraper.attached
+
+
+# ---------------------------------------------------------------------------
+# Grid: scroll until the requested number of posts, stop when nothing new loads
+# ---------------------------------------------------------------------------
+
+class FakeGrid:
+    """A profile grid that shows `per_screen` more posts after each scroll, up to `total`."""
+
+    def __init__(self, total: int, per_screen: int = 12, profile_style_links: bool = False):
+        self.total = total
+        self.per_screen = per_screen
+        self.shown = min(per_screen, total)
+        self.scrolls = 0
+        self.profile_style_links = profile_style_links
+
+    def wait_for_selector(self, selector, timeout):
+        assert "/p/" in selector and "/reel/" in selector
+
+    def eval_on_selector_all(self, selector, script):
+        links = [f"https://www.instagram.com/{'reel' if i % 3 == 0 else 'p'}/code{i}/" for i in range(self.shown)]
+        if self.profile_style_links:  # the same posts again, linked through the account's own path
+            links += [f"https://www.instagram.com/acme/p/code{i}/" for i in range(self.shown)]
+        return links
+
+    def evaluate(self, script):
+        assert "scrollTo" in script
+        self.scrolls += 1
+        self.shown = min(self.shown + self.per_screen, self.total)
+
+
+def _grid_scraper(grid: FakeGrid) -> PlaywrightInstagramScraper:
+    scraper = PlaywrightInstagramScraper(scroll_pause_seconds=0)
+    scraper._page = grid
+    return scraper
+
+
+def test_scrolls_the_grid_until_it_has_the_posts_asked_for():
+    grid = FakeGrid(total=60)
+    links = _grid_scraper(grid)._collect_post_links(20)
+
+    assert len(links) == 20
+    assert grid.scrolls == 1  # 12 on the first screen, 24 after one scroll
+    assert links[0].endswith("/reel/code0/") and links[19].endswith("/p/code19/")
+
+
+def test_no_scroll_when_the_first_screen_is_enough():
+    grid = FakeGrid(total=60)
+    assert len(_grid_scraper(grid)._collect_post_links(5)) == 5
+    assert grid.scrolls == 0
+
+
+def test_stops_when_the_grid_runs_out():
+    grid = FakeGrid(total=7)
+    links = _grid_scraper(grid)._collect_post_links(20)
+
+    assert len(links) == 7
+    assert grid.scrolls == 3  # three scrolls in a row with nothing new, then it stops
+
+
+def test_a_post_linked_twice_counts_once():
+    links = _grid_scraper(FakeGrid(total=12, profile_style_links=True))._collect_post_links(20)
+
+    assert len(links) == 12
+    assert len({re.search(r"code\d+", link).group(0) for link in links}) == 12
+
+
+# ---------------------------------------------------------------------------
+# Every post read is passed on, not the first five
+# ---------------------------------------------------------------------------
+
+def test_playwright_passes_every_post_it_read(monkeypatch):
+    scraper = PlaywrightInstagramScraper()
+    monkeypatch.setattr(scraper, "_start", lambda: None)
+    monkeypatch.setattr(scraper, "_stop", lambda: None)
+    monkeypatch.setattr(scraper, "_ensure_logged_in", lambda: True)
+    monkeypatch.setattr(scraper, "_read_profile", lambda handle: CompetitorAnalysis(handle=handle, platform="instagram"))
+    monkeypatch.setattr(scraper, "_extract_posts_from_page", lambda handle, count: _posts(12))
+
+    class Page:
+        def goto(self, *args, **kwargs):
+            pass
+
+    scraper._page = Page()
+    monkeypatch.setattr(pw_module.time, "sleep", lambda s: None)
+
+    competitors, _ = scraper.research_brand(["acme"], hashtags=[], post_count=20)
+
+    assert len(competitors[0].top_posts) == 12
+    assert competitors[0].avg_likes == sum(range(12)) / 12
+
+
+def test_browser_act_passes_every_post_it_read(monkeypatch):
+    scraper = BrowserActInstagramScraper()
+    monkeypatch.setattr(scraper, "_fetch_document", lambda url: ExtractedDocument("doc", "markdown", "ok"))
+    monkeypatch.setattr(scraper, "_document_to_analysis",
+                        lambda handle, text, kind: CompetitorAnalysis(handle=handle, platform="instagram"))
+    monkeypatch.setattr(scraper, "_document_to_posts", lambda *args, **kwargs: _posts(12))
+
+    analysis = scraper.build_competitor_analysis("acme", post_count=20)
+
+    assert len(analysis.top_posts) == 12
+
+
+def test_instagram_keeps_every_post_so_hashtag_posts_are_not_pushed_out():
+    agent = ResearchAgent(dry_run=True)
+    competitors = []
+    for c in range(6):  # six competitors at 20 posts each: 120 posts before the hashtag posts
+        analysis = CompetitorAnalysis(handle=f"c{c}", platform="instagram")
+        analysis.top_posts = _posts(20, prefix=f"c{c}-")
+        competitors.append(analysis)
+    hashtag_posts = _posts(10, prefix="tag-")
+
+    class FakeInstagram:
+        def research_brand(self, competitor_handles, hashtags, post_count):
+            return competitors, hashtag_posts
+
+    agent.ig = FakeInstagram()
+    research = agent._research_instagram(BrandProfile(slug="maple", name="Maple"), post_count=20)
+
+    assert len(research.raw_posts) == 130
+    assert {p.post_id for p in hashtag_posts} <= {p.post_id for p in research.raw_posts}

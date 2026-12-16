@@ -233,7 +233,7 @@ Make equivalents: `make bootstrap`, `make deps`, `make dry-run BRAND=x`, `make r
 Login/session helpers (Instagram by default; `--site linkedin|facebook|x` for the other research sites):
 
 ```bash
-python3 scripts/open-instagram-session.py --cdp-port 9224 --wait          # CDP: persistent Chrome/Edge profile
+python3 scripts/open-instagram-session.py --wait                         # Chrome on port 9224: Instagram research works in it
 python3 scripts/open-instagram-session.py --mode browser-act --wait       # browser-act session
 python3 scripts/open-instagram-session.py --mode playwright --site linkedin   # Playwright: one visible login, saved
 python3 scripts/open-instagram-session.py --mode browser-act --site facebook --wait
@@ -243,9 +243,10 @@ LinkedIn, Facebook, Reddit, X and the Meta Ad Library website are read through a
 browser-act (`--social-backend`; default follows `--scraper`). Both are free. LinkedIn company pages, Reddit
 and the Ad Library work logged out; Facebook shows only a preview and X nothing until you log in once.
 
-Use the CDP helper when rendered Instagram post pages hit a login wall. It opens the persistent profile
-`~/.agency/chrome-instagram-cdp` (the same profile the Playwright MCP uses); log in once and keep the browser
-open while CDP research runs. Use browser-act session mode with `--browser-act-mode session --browser-act-browser instagram-research`
+Instagram research (default `--scraper playwright`) works in a new tab of the Chrome window this helper opens
+(port 9224, profile `~/.agency/chrome-instagram-cdp`, the same profile the Playwright MCP uses): log in there
+once and keep the window open. Without it Playwright starts its own browser, which Instagram often shows logged
+out and stops at login with a "not a robot" check. Use browser-act session mode with `--browser-act-mode session --browser-act-browser instagram-research`
 after logging in once with `python3 scripts/open-instagram-session.py --mode browser-act --wait` (free; no proxy
 unless `BROWSER_ACT_PROXY_REGION` is set, which costs BrowserAct credits).
 

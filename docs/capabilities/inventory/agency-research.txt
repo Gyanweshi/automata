@@ -1,4 +1,4 @@
-# {"id": "agency-research", "source": "cli:agency-research", "refreshed": "2026-12-13", "pins": {}}
+# {"id": "agency-research", "source": "cli:agency-research", "refreshed": "2026-12-16", "pins": {}}
 --adjacencies
 --all-intel
 --audit-ads
@@ -8,10 +8,12 @@
 --browser-act-mode
 --browser-act-proxy-region
 --browser-act-session-name
+--chrome-port
 --commit
 --commit-reason
 --commit-vault
 --dry-run
+--evidence-screenshots
 --format
 --instagram-login-mode
 --latest
@@ -35,9 +37,11 @@
 --social-backend
 --social-login-mode
 --workspace
+all
 auto
 browser-act
 cdp
+failures
 json
 manual
 playwright

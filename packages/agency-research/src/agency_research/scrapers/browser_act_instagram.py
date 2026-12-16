@@ -164,7 +164,7 @@ class BrowserActInstagramScraper:
         posts = self._document_to_posts(extracted.text, extracted.content_type, default_caption="", limit=post_count)
 
         if posts:
-            analysis.top_posts = posts[:5]
+            analysis.top_posts = posts  # every post read, not a sample
             all_tags = [tag for post in posts for tag in post.hashtags]
             analysis.top_hashtags = [tag for tag, _ in Counter(all_tags).most_common(10)]
             type_counts: dict[str, int] = defaultdict(int)

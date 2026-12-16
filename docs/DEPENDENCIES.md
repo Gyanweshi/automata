@@ -231,7 +231,7 @@ Review each one whenever the package is upgraded, and remove the ignore once a f
 
 | Dependency | Needed for | Required | Roles | Version | Pinned in |
 |---|---|---|---|---|---|
-| **Google Chrome or Microsoft Edge** (`chrome`) | Persistent logged-in Instagram profile for CDP research. | no | research | OS package manager | - |
+| **Google Chrome or Microsoft Edge** (`chrome`) | The logged-in Chrome window Instagram research works in (debugging port 9224, persistent profile). | no | research | OS package manager | - |
 | **GIMP 3.2** (`gimp`) | Host app for the GIMP MCP. | no | images | OS package manager | - |
 | **Inkscape** (`inkscape`) | Vector editor; its CLI renders hand-written SVG layers (cards, bubbles, props) to PNG for GIMP compositing. | no | images | OS package manager | - |
 | **Blender** (`blender`) | Host app for the Blender MCP. | no | 3d | OS package manager | - |
@@ -403,7 +403,7 @@ Review each one whenever the package is upgraded, and remove the ignore once a f
 #### Google Chrome or Microsoft Edge (`chrome`)
 - **Install:** linux: `manual: install google-chrome or chromium`; windows: `winget install -e --accept-source-agreements --accept-package-agreements --id Google.Chrome`; macos: `brew install --cask google-chrome`
 - **Update:** Updates itself.
-- **If it breaks:** CDP not reachable: run `python scripts/open-instagram-session.py` and keep that window open.
+- **If it breaks:** Chrome not reachable on port 9224: run `python scripts/open-instagram-session.py`, log in and keep that window open.
 
 #### GIMP 3.2 (`gimp`)
 - **Install:** linux: `flatpak install flathub org.gimp.GIMP`; windows: `winget install -e --accept-source-agreements --accept-package-agreements --id GIMP.GIMP.3`; macos: `brew install --cask gimp`

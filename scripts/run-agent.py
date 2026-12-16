@@ -54,6 +54,8 @@ def research_args(a: argparse.Namespace) -> list[str]:
         args += ["--browser-act-browser", a.browser_act_browser]
     if a.social_backend:
         args += ["--social-backend", a.social_backend]
+    if a.chrome_port is not None:
+        args += ["--chrome-port", str(a.chrome_port)]
     if a.social_login_mode != "auto":
         args += ["--social-login-mode", a.social_login_mode]
     if a.platforms:
@@ -95,7 +97,9 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--workspace", default=os.environ.get("AGENCY_WORKSPACE", "./workspace"))
     p.add_argument("--brands-dir", default=os.environ.get("AGENCY_BRANDS_DIR", "./brands"))
     p.add_argument("--platforms", default="")
-    p.add_argument("--scraper", default="cdp", choices=["playwright", "browser-act", "cdp"])
+    p.add_argument("--scraper", default="playwright", choices=["playwright", "browser-act", "cdp"])
+    p.add_argument("--chrome-port", type=int, default=None,
+                   help="port of the Chrome window from open-instagram-session.py (research default 9224; 0: own browser)")
     p.add_argument("--social-backend", default="", choices=["", "playwright", "browser-act"],
                    help="how LinkedIn/Facebook/Reddit/X are read (default: follows --scraper)")
     p.add_argument("--social-login-mode", default="auto", choices=["auto", "manual"])

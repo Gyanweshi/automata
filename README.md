@@ -240,11 +240,11 @@ py scripts\run-agent.py pipeline --brand example-brand --type carousel --topic "
 
 **Persistent Instagram Login Helper (Windows):**
 ```powershell
-# Open persistent CDP Chrome profile for one-time login:
-py scripts\open-instagram-session.py --cdp-port 9224 --wait
+# Open the Chrome window Instagram research works in; log in there once and keep it open:
+py scripts\open-instagram-session.py --wait
 
-# Run CDP-backed research:
-py scripts\run-agent.py research --brand example-brand --scraper cdp --platforms ig
+# Run Instagram research (default scraper: playwright, in that window):
+py scripts\run-agent.py research --brand example-brand --platforms ig
 ```
 
 </details>

@@ -81,7 +81,7 @@ agent-led gate between them; it is not currently a Python CLI stage.
 
 1. Read `$OBSIDIAN_VAULT_PATH/Brands/<brand-slug>.md`, especially `## Memory`, before deciding whether to reuse prior outputs.
 2. `agency-research --brand <brand-slug> --workspace ./workspace` (skip if already run today unless the user asks for fresh research).
-   - For Instagram login walls, use `python scripts/open-instagram-session.py` and rerun with `--scraper cdp` or browser-act session mode instead of repeatedly retrying blocked public pages.
+   - For Instagram login walls, have the user log in once in the Chrome window from `python scripts/open-instagram-session.py` and keep it open, then rerun (the default `playwright` scraper works in that window), or use browser-act session mode; do not keep retrying blocked public pages.
 3. Read the research `evidence_readiness` object before downstream work. If it is
    `blocked`, surface missing, stale, irrelevant, or unreliable inputs and stop the
    dependent storyboard/content path. Ask for the smallest next action. If it is

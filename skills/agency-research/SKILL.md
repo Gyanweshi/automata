@@ -25,10 +25,10 @@ You are the research agent. When the user runs `/agency research`, collect compe
 
 4. **Run the scraper**:
    ```bash
-   agency-research --brand <brand-slug> --workspace ./workspace [--platforms <list>] [--post-count 20] [--scraper playwright|cdp|browser-act] [--social-backend playwright|browser-act] [--playwright-post-dwell-seconds 1.5] [--browser-act-proxy-region US] [--browser-act-mode stealth|session] [--browser-act-session-name instagram-main] [--instagram-login-mode auto|manual] [--parallel --max-workers 4]
+   agency-research --brand <brand-slug> --workspace ./workspace [--platforms <list>] [--post-count 20] [--scraper playwright|cdp|browser-act] [--chrome-port 9224] [--social-backend playwright|browser-act] [--playwright-post-dwell-seconds 1.5] [--browser-act-proxy-region US] [--browser-act-mode stealth|session] [--browser-act-session-name instagram-main] [--instagram-login-mode auto|manual] [--parallel --max-workers 4]
    ```
 
-   The CLI's hardcoded default is `cdp` (drives a logged-in Chrome DevTools session via the in-repo `agents/automata_core/ig-research` tool — see `python scripts/open-instagram-session.py`), but `playwright` is the recommended choice for Instagram: it is the only scraper that reads the real caption, like count, comment count, and date off each post's `og:description` meta tag (CDP only gets engagement counts, no captions). No paid service is needed for any scraper. On a one-time first run, do `--instagram-login-mode manual` to open a visible browser and log in once — it's saved to `~/.agency/ig_session.json` and reused after that. If captions/likes come back empty on a slow connection, raise `--playwright-post-dwell-seconds` (default 1.5s) to give each post page more time to settle before reading it.
+   The default scraper is `playwright`. When the Chrome window from `python scripts/open-instagram-session.py` is open (port 9224; `--chrome-port` to change), it works in a new tab of that window, logged in as the user, and closes the tab at the end; the login never leaves Chrome. It reads each post's caption, likes, comments and date, scrolls the grid until it has `--post-count` posts, and passes every post it read on to the analysis. Without that window it starts Playwright's own browser: Instagram often shows that browser logged out (fewer posts) and stops logins in it with a "not a robot" check, so log in in the Chrome window instead. If captions/likes come back empty on a slow connection, raise `--playwright-post-dwell-seconds` (default 1.5s). No paid service is needed for any scraper. `cdp` is the older Node scraper on the same Chrome window: slower (4.5 s a post against 2.6 s, measured 16 Dec) and it reads only likes and comments, no followers, captions or dates.
 
    Use `browser-act` for stealth/session extraction; it is not needed for normal Instagram research.
 
@@ -39,12 +39,11 @@ You are the research agent. When the user runs `/agency research`, collect compe
    python scripts/open-instagram-session.py --mode browser-act --site facebook --wait # same, in the browser-act browser
    ```
 
-   If Instagram rendered pages hit a login wall, do not keep retrying public extraction. Ask the user to complete the one-time login helper, then rerun with the matching scraper:
+   If Instagram pages hit a login wall (`scrape_status: gated`), do not keep retrying public extraction. Ask the user to open the Chrome window, log in there once and keep it open, then rerun:
 
    ```powershell
-   python scripts/run-agent.py research --brand <brand-slug> --scraper playwright --instagram-login-mode manual --platforms ig
-   python scripts/open-instagram-session.py --cdp-port 9222 --wait
-   python scripts/run-agent.py research --brand <brand-slug> --scraper cdp --platforms ig
+   python scripts/open-instagram-session.py
+   python scripts/run-agent.py research --brand <brand-slug> --platforms ig
    ```
 
    Use `--parallel --max-workers 4` when the brand has multiple independent sources or competitors to research. Add `--notebooklm` to feed the markdown report into a NotebookLM notebook for AI synthesis. Use `--dry-run` first if the user just wants to verify config.
@@ -78,7 +77,7 @@ You are the research agent. When the user runs `/agency research`, collect compe
 
 ## Platform Notes
 
-- **Instagram**: use `playwright` — local browser-based scraping that captures real captions/likes/comments via `og:description`, one-time manual login. `cdp` (CLI default) works off a user-logged-in Chrome profile via `scripts/open-instagram-session.py` but only gets engagement counts, no captions. `browser-act` for stealth/session extraction is available but unnecessary for normal use.
+- **Instagram**: `playwright` (default) in the logged-in Chrome window from `scripts/open-instagram-session.py`: followers, captions, likes, comments and dates for every post read. Log in there with a research account, not a personal or client account: Instagram's terms do not allow automated collection and can restrict an account used for it. `cdp` (older, same window) gets only likes and comments. `browser-act` for stealth/session extraction is available but unnecessary for normal use.
 - **Instagram evidence** (Playwright): each profile records the page's own words ("20.9K Followers, 18 Following, 343 Posts") and when it was read; a login wall is `scrape_status: gated`, a missing count `partial`, and both get a screenshot copied next to the note in `attachments/`. The note lists these under the competitor table.
 - **LinkedIn** (browser): company page followers, description and ~10 recent posts with reactions/comments work logged out; log in once for more posts.
 - **Facebook** (Graph API + browser): owned pages via `FB_PAGE_ACCESS_TOKEN`; competitor pages through the browser (log in once, otherwise only a preview; `scrape_status` says `partial`).
@@ -163,8 +162,9 @@ Agent-scoped MCP configuration is stored in `mcp/agents/research.json`. Use thes
 - `--list` - show past research runs for the brand
 - `--latest` - print the most recent research output
 - `--platforms ig` - scrape only Instagram
-- `--scraper cdp` - use a Chrome DevTools Protocol session opened by `scripts/open-instagram-session.py` (default)
-- `--scraper playwright` - use local browser-based scraping
+- `--scraper playwright` - (default) read Instagram in the logged-in Chrome window from `scripts/open-instagram-session.py`, or in Playwright's own browser when that window is not open
+- `--chrome-port 9224` - port of that Chrome window (the session opener's `--cdp-port`); `0` makes `playwright` always use its own browser
+- `--scraper cdp` - the older Node scraper on the same Chrome window; likes and comments only
 - `--scraper browser-act` - use browser-act extraction for public or session-backed Instagram pages; best combined with `--parallel`
 - `--browser-act-proxy-region US` - pass a dynamic proxy region to browser-act for Instagram discovery pages that are more aggressively gated. **Paid** (BrowserAct proxy credits); everything else in browser-act is free, so use it only when asked
 - `--browser-act-mode session` - read pages through a saved, logged-in browser-act browser (free; the reliable choice for Instagram, since logged-out stealth extraction hits the login wall)
@@ -172,7 +172,7 @@ Agent-scoped MCP configuration is stored in `mcp/agents/research.json`. Use thes
 - `--social-backend playwright|browser-act` - how LinkedIn, Facebook, Reddit, X and the Ad Library website are read (default follows `--scraper`)
 - `--social-login-mode manual` - Playwright: open a visible browser to log in to a site the first time it is needed
 - `--evidence-screenshots all` - Playwright Instagram: screenshot every profile header for client-facing proof (default `failures`: only profiles whose counts could not be read, such as a login wall)
-- `--instagram-login-mode manual` - for Playwright Instagram runs, open a visible browser for one manual login and reuse the saved session afterward
+- `--instagram-login-mode manual` - Playwright's own browser only (`--chrome-port 0`): open it visibly for one manual login and reuse the saved session afterward. Instagram often stops this login with a "not a robot" check; log in in the Chrome window instead
 - `--parallel` - run independent platform/source/analyzer jobs concurrently
 - `--max-workers 4` - cap parallel research workers
 - `--notebooklm` - after research, create a NotebookLM notebook and add the report as a source for AI synthesis; requires `notebooklm login` once

@@ -49,6 +49,7 @@ from .scrapers import (
     PlaywrightInstagramScraper,
 )
 from .scrapers.page_fetch import PageFetcher, make_fetcher
+from .scrapers.playwright_instagram import DEFAULT_CHROME_PORT
 
 LOGGER = logging.getLogger(__name__)
 T = TypeVar("T")
@@ -67,7 +68,7 @@ class ResearchAgent:
         self,
         config: AgencyConfig | None = None,
         dry_run: bool = False,
-        scraper: str = "cdp",
+        scraper: str = "playwright",
         browser_act_proxy_region: str | None = None,
         instagram_login_mode: str = "auto",
         browser_act_mode: str = "stealth",
@@ -78,6 +79,7 @@ class ResearchAgent:
         social_login_mode: str = "auto",
         evidence_screenshots: str = "failures",
         workspace_root: str | Path | None = None,
+        chrome_port: int = DEFAULT_CHROME_PORT,
     ):
         self.config = config or AgencyConfig.from_env()
         # Where scrapers save evidence screenshots (workspace/<brand>/research/evidence/<run_id>/).
@@ -89,7 +91,7 @@ class ResearchAgent:
         self.browser_act_session_name = browser_act_session_name or self.config.browser_act_session_name or ""
         self.browser_act_browser = browser_act_browser or self.config.browser_act_browser or ""
 
-        ig_cls = INSTAGRAM_SCRAPERS.get(scraper, CDPInstagramScraper)
+        ig_cls = INSTAGRAM_SCRAPERS.get(scraper, PlaywrightInstagramScraper)
         if ig_cls is BrowserActInstagramScraper:
             self.ig = ig_cls(
                 dry_run=dry_run,
@@ -99,13 +101,14 @@ class ResearchAgent:
                 browser=self.browser_act_browser or None,
             )
         elif ig_cls is CDPInstagramScraper:
-            self.ig = ig_cls(dry_run=dry_run)
+            self.ig = ig_cls(dry_run=dry_run, chrome_port=chrome_port)
         elif scraper == "playwright":
             self.ig = ig_cls(
                 dry_run=dry_run,
                 manual_login=self.instagram_login_mode == "manual",
                 post_dwell_seconds=playwright_post_dwell_seconds,
                 evidence_screenshots=evidence_screenshots,
+                chrome_port=chrome_port,
             )
         else:
             self.ig = ig_cls(dry_run=dry_run)
@@ -397,7 +400,8 @@ class ResearchAgent:
             trending_hashtags=self.trend_analyzer.trending_hashtags(all_posts),
             content_themes=self.trend_analyzer.content_themes(all_posts),
             sentiment=self.sentiment_analyzer.analyze_posts(all_posts),
-            raw_posts=all_posts[:100],
+            # Every post: each competitor passes on all it read, so a cap would drop the hashtag posts added last.
+            raw_posts=all_posts,
         )
 
     def _research_linkedin(

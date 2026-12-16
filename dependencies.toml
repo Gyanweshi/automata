@@ -516,12 +516,12 @@ roles = ["research"]
 name = "Google Chrome or Microsoft Edge"
 kind = "app"
 category = "Apps"
-purpose = "Persistent logged-in Instagram profile for CDP research."
-used_by = ["scripts/open-instagram-session.py", "agency-research --scraper cdp"]
+purpose = "The logged-in Chrome window Instagram research works in (debugging port 9224, persistent profile)."
+used_by = ["scripts/open-instagram-session.py", "agency-research --scraper playwright (default) and cdp"]
 required = false
 install = { linux = "manual: install google-chrome or chromium", windows = "winget install -e --accept-source-agreements --accept-package-agreements --id Google.Chrome", macos = "brew install --cask google-chrome" }
 update = "Updates itself."
-on_break = "CDP not reachable: run `python scripts/open-instagram-session.py` and keep that window open."
+on_break = "Chrome not reachable on port 9224: run `python scripts/open-instagram-session.py`, log in and keep that window open."
 
 [[dependency]]
 id = "gimp"
