@@ -170,6 +170,7 @@ Review each one whenever the package is upgraded, and remove the ignore once a f
 |---|---|---|---|---|---|
 | **Pixel Plays renderer** (`pixel-plays`) | MIT pixel diorama rasteriser for procedural scenes, videos and GIFs; no games or music bundled. | no | - | 0c2a70f68094 | `third_party/pixel-plays/UPSTREAM.txt`, `dependencies.toml` |
 | **animate-still models (ISNet, Depth Anything V2 Small)** (`animate-still-models`) | Subject cut-out and depth for scripts/animate_still.py, so any still can be animated; without them it falls back to GrabCut and a depth ramp. | no | video, images | OS package manager | - |
+| **Whisper medium for local transcription (faster-whisper)** (`transcribe-models`) | Speech to text on the machine for scripts/transcribe.py: ad voiceovers for research, take selection and captions for video edits. Nothing is uploaded. | no | research, video | OS package manager | - |
 | **GLSL Studies (procedural shader plates)** (`glsl-studies`) | 546 MIT WebGL2 shader scenes (sky, fog, light, water, terrain, fur, fabric, metal, fire) that scripts/shader_loop.py renders to free plates and seamless loops. | no | video, images | 7ceba53a22c1 | `scripts/shader_loop.py`, `dependencies.toml` |
 
 ### Runtimes
@@ -351,6 +352,12 @@ Review each one whenever the package is upgraded, and remove the ignore once a f
   About 280 MB into ~/.cache/automata/animate-still (AUTOMATA_MODEL_DIR overrides). URLs and sha256 are pinned in the script. Both models are Apache-2.0 and run on CPU with onnxruntime from the repo venv.
 - **Update:** Change the URL and sha256 in MODELS in scripts/animate_still.py, run models install, then render a preview of an existing run to compare.
 - **If it breaks:** python scripts/animate_still.py models check (full checksum); models install re-fetches a missing or corrupt file.
+
+#### Whisper medium for local transcription (faster-whisper) (`transcribe-models`)
+- **Install:** all: `python scripts/transcribe.py models install`
+  About 1.5 GB into ~/.cache/automata/transcribe (AUTOMATA_MODEL_DIR replaces ~/.cache/automata). Systran/faster-whisper-medium, MIT; the Hugging Face revision and every file's sha256 are pinned in the script. Runs on CPU with faster-whisper from the repo venv.
+- **Update:** Change revision and sha256 in MODEL in scripts/transcribe.py, run models install, then transcribe a known ad and compare it with the last transcript.
+- **If it breaks:** python scripts/transcribe.py models check (full checksum); models install re-fetches a missing or corrupt file.
 
 #### GLSL Studies (procedural shader plates) (`glsl-studies`)
 - **Install:** all: `python scripts/shader_loop.py source install`

@@ -372,6 +372,23 @@ update = "Change the URL and sha256 in MODELS in scripts/animate_still.py, run m
 on_break = "python scripts/animate_still.py models check (full checksum); models install re-fetches a missing or corrupt file."
 
 [[dependency]]
+id = "transcribe-models"
+name = "Whisper medium for local transcription (faster-whisper)"
+kind = "model-download"
+category = "Creative references"
+roles = ["research", "video"]
+purpose = "Speech to text on the machine for scripts/transcribe.py: ad voiceovers for research, take selection and captions for video edits. Nothing is uploaded."
+used_by = ["scripts/transcribe.py", "agency-research", "agency-video-editing"]
+required = false
+check = ["python", "scripts/transcribe.py", "models", "check", "--quick"]
+check_linux = ["python3", "scripts/transcribe.py", "models", "check", "--quick"]
+check_macos = ["python3", "scripts/transcribe.py", "models", "check", "--quick"]
+install = { all = "python scripts/transcribe.py models install" }
+install_note = "About 1.5 GB into ~/.cache/automata/transcribe (AUTOMATA_MODEL_DIR replaces ~/.cache/automata). Systran/faster-whisper-medium, MIT; the Hugging Face revision and every file's sha256 are pinned in the script. Runs on CPU with faster-whisper from the repo venv."
+update = "Change revision and sha256 in MODEL in scripts/transcribe.py, run models install, then transcribe a known ad and compare it with the last transcript."
+on_break = "python scripts/transcribe.py models check (full checksum); models install re-fetches a missing or corrupt file."
+
+[[dependency]]
 id = "glsl-studies"
 name = "GLSL Studies (procedural shader plates)"
 kind = "source-download"

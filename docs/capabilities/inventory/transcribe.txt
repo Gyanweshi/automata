@@ -1,0 +1,4 @@
+# {"id": "transcribe", "source": "python:scripts/transcribe.py", "refreshed": "2026-12-16", "pins": {"transcribe-models": ""}}
+--language
+--out
+--quick

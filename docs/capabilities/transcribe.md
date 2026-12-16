@@ -1,0 +1,46 @@
+---
+id: transcribe
+name: transcribe (local speech to text, Whisper medium)
+kind: script
+cost: free
+covers: ["script:scripts/transcribe.py", "dep:transcribe-models"]
+deps: ["transcribe-models"]
+audited: 2026-12-16
+sources_read: ["scripts/transcribe.py docstring and options", "test on a 63 s Hinglish ad (House of Malhotra, 16 Dec)"]
+inventory: python:scripts/transcribe.py
+entry: python scripts/transcribe.py
+guide: skills/agency-research/SKILL.md
+summary: Free local speech to text - transcribe a video or audio file word by word on the CPU with Whisper medium (faster-whisper), into a words.json with timed segments and words and an .srt; Hindi words kept as spoken; nothing is uploaded.
+---
+
+# transcribe (local speech to text, Whisper medium)
+
+## Parts
+
+- `models` install or check the Whisper medium files (about 1.5 GB once; `--quick` skips checksums).
+- FILE ...: transcribe each file to FILE.words.json (segments, words with times and probability, language)
+  and FILE.srt beside it; `--out` DIR, `--language` hi or en (default: detect).
+- Guards against made-up lines: skips long silences, does not carry earlier text forward, drops segments past
+  the end of the audio or shorter than 0.15 s.
+
+## Combines with
+
+- agency-research: voiceovers of competitor ads, after published captions (Research beyond scraping, rule 5).
+- agency-video-editing: time-aligned transcript for take selection and captions.
+- ffmpeg frame sheets: what is said next to what is shown.
+
+## Proven
+
+- 2026-12-16: 63 s Hinglish ad on the CPU in about 26 s after loading. One word misheard ("racer's" for
+  razor's); the Hindi line "sab kismat ka khel hai" kept as spoken. Silence gives no lines.
+
+## Cannot or untested
+
+- A machine transcript: names, numbers and every quoted line still need a listen.
+- Ads spoken mostly in Hindi are untested; with `--language` unset Hindi may come out in Devanagari.
+- CPU only; no GPU route is set up.
+
+## Log
+
+- 2026-12-16: Card written with the script. medium chosen over small (two words misheard) and large-v3-turbo
+  (turned a Hindi line into English, made up lines after the end).
