@@ -56,13 +56,23 @@ def _bullets(items, limit: int = 10) -> str:
     return "\n".join(f"- {item}" for item in list(items)[:limit])
 
 
+def _followers_and_rate(c) -> tuple[str, str]:
+    """
+    A count or rate of 0 means the scrape did not get it (no follower count, or no posts read),
+    so show n/a rather than a fake 0 or 0.00%.
+    """
+    followers = f"{c.follower_count:,}" if c.follower_count > 0 else "n/a"
+    rate = f"{c.avg_engagement_rate:.2f}%" if c.follower_count > 0 and c.avg_engagement_rate > 0 else "n/a"
+    return followers, rate
+
+
 def _research_sections(output: ResearchOutput) -> list[tuple[str, list[str]]]:
     sections: list[tuple[str, list[str]]] = []
     for platform, research in output.platforms.items():
         cards = []
         if research.competitors:
             rows = ["| Handle | Followers | Avg ER% |", "|---|---|---|"]
-            rows += [f"| {c.handle} | {c.follower_count:,} | {c.avg_engagement_rate:.2f}% |"
+            rows += ["| {} | {} | {} |".format(c.handle, *_followers_and_rate(c))
                      for c in research.competitors[:10]]
             cards.append("**Competitors**\n\n" + "\n".join(rows))
         if research.trending_hashtags:
@@ -129,10 +139,8 @@ def _render_markdown(output: ResearchOutput) -> str:
             lines.append("| Handle | Followers | Avg Likes | Avg ER% |")
             lines.append("|--------|-----------|-----------|---------|")
             for c in research.competitors:
-                lines.append(
-                    f"| {c.handle} | {c.follower_count:,} | "
-                    f"{c.avg_likes:.0f} | {c.avg_engagement_rate:.2f}% |"
-                )
+                followers, rate = _followers_and_rate(c)
+                lines.append(f"| {c.handle} | {followers} | {c.avg_likes:.0f} | {rate} |")
             lines.append("")
 
         if research.trending_hashtags:

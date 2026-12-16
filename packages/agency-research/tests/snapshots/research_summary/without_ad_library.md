@@ -2,7 +2,7 @@
 
 ## Instagram (3 competitors, 4 posts)
 
-**Highest engagement**: @beta (587.00% avg) — 8,800 followers, posting unknown frequency.
+**Highest engagement**: @beta (5.87% avg) — 8,800 followers, posting unknown frequency.
 **Format distribution**: reel (15), carousel (14), image (2).
 **Competitor content themes**: Theme 0, Theme 1, Theme 2, Theme 3, Theme 4, Theme 5.
 **Rising tags**: #rising0, #rising1, #rising2, #rising3, #rising4.

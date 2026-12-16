@@ -502,12 +502,14 @@ class ResearchAgent:
             post_count = len(research.raw_posts)
             parts.append(f"## {platform.capitalize()} ({comp_count} competitors, {post_count} posts)\n")
 
-            active = [c for c in research.competitors if c.avg_engagement_rate > 0]
+            # avg_engagement_rate is already a percentage (scrapers multiply by 100), so print it as-is.
+            # Without a follower count there is no rate to report.
+            active = [c for c in research.competitors if c.avg_engagement_rate > 0 and c.follower_count > 0]
             if active:
                 top = max(active, key=lambda c: c.avg_engagement_rate)
                 parts.append(
                     f"**Highest engagement**: {top.handle} "
-                    f"({top.avg_engagement_rate:.2%} avg) — "
+                    f"({top.avg_engagement_rate:.2f}% avg) — "
                     f"{top.follower_count:,} followers, "
                     f"posting {top.posting_frequency or 'unknown frequency'}."
                 )

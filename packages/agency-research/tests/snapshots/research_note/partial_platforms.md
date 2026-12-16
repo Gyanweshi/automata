@@ -6,7 +6,7 @@
 
 | Handle | Followers | Avg Likes | Avg ER% |
 |--------|-----------|-----------|---------|
-| delta-co | 4,200 | 0 | 0.00% |
+| delta-co | 4,200 | 0 | n/a |
 
 ## Tiktok
 ---

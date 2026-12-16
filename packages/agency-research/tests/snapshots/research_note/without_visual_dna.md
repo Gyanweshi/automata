@@ -8,7 +8,7 @@
 |--------|-----------|-----------|---------|
 | @alpha | 125,000 | 3400 | 3.12% |
 | @beta | 8,800 | 411 | 5.87% |
-| @gamma | 0 | 0 | 0.00% |
+| @gamma | n/a | 0 | n/a |
 
 ### Trending Hashtags
 
@@ -36,7 +36,7 @@
 
 | Handle | Followers | Avg Likes | Avg ER% |
 |--------|-----------|-----------|---------|
-| delta-co | 4,200 | 0 | 0.00% |
+| delta-co | 4,200 | 0 | n/a |
 
 ## Community Listening Node (reddit, quora)
 
