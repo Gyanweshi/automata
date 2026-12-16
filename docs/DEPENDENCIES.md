@@ -178,7 +178,7 @@ Review each one whenever the package is upgraded, and remove the ignore once a f
 |---|---|---|---|---|---|
 | **Python** (`python`) | Runs every agent package, script and test. | yes | all | >= 3.12 | - |
 | **uv** (`uv`) | Installs the locked Python environment (uv sync) and runs uvx MCP servers and uv tools. | yes | all | OS package manager | - |
-| **Node.js** (`node`) | Runs npm MCP servers through scripts/mcp-npx.mjs, the HTML-to-PPTX tool and the ig-research scraper. | yes | all | >= 22.12 | - |
+| **Node.js** (`node`) | Runs npm MCP servers through scripts/mcp-npx.mjs and the HTML-to-PPTX tool. | yes | all | >= 22.12 | - |
 | **Homebrew (macOS)** (`brew`) | macOS package manager: installs Node.js, gh and the optional tools (ffmpeg, LibreOffice, ...). | yes | all | OS package manager | - |
 | **Git** (`git`) | Repo sync between the two machines; the cross-platform checker lists files with it. | yes | all | OS package manager | - |
 | **GitHub CLI (gh)** (`gh`) | Browser login to GitHub for cloning and pushing the private repo; lets agents read CI results. | no | - | OS package manager | - |
@@ -189,7 +189,6 @@ Review each one whenever the package is upgraded, and remove the ignore once a f
 |---|---|---|---|---|---|
 | **Python packages (root project)** (`python-packages`) | All Python libraries for the four agency packages and the root tooling, locked exactly in uv.lock. | yes | all | lockfile | `uv.lock` |
 | **Node packages (root)** (`node-packages`) | playwright (HTML-to-PPTX screenshots), pptxgenjs, jszip (PPTX link repair), animate.css. | no | - | lockfile | `package-lock.json` |
-| **Node packages (ig-research scraper)** (`ig-research-packages`) | puppeteer-core for the CDP Instagram scraper. | no | - | lockfile | `agents/automata_core/ig-research/package-lock.json` |
 | **Playwright Chromium builds** (`playwright-browsers`) | Headless Chromium for the Node playwright (1.61) and the Python playwright (1.59); each version needs its own browser build. | no | - | per playwrig | - |
 
 ### MCP servers
@@ -290,11 +289,6 @@ Review each one whenever the package is upgraded, and remove the ignore once a f
 - **Install:** all: `npm ci`
 - **Update:** npm install PKG@VERSION (updates package-lock.json), run the tool once, commit both files. After a playwright bump also run `npx playwright install chromium`.
 - **If it breaks:** npm ci restores node_modules exactly from package-lock.json.
-
-#### Node packages (ig-research scraper) (`ig-research-packages`)
-- **Install:** all: `npm ci --prefix agents/automata_core/ig-research`
-- **Update:** npm install puppeteer-core@VERSION --prefix agents/automata_core/ig-research
-- **If it breaks:** npm ci --prefix agents/automata_core/ig-research
 
 #### Playwright Chromium builds (`playwright-browsers`)
 - **Install:** all: `npx playwright install chromium && .venv python -m playwright install chromium`

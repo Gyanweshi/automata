@@ -543,7 +543,7 @@
 "category": 1,
 "caustic": 2,
 "cavity": 1,
-"cdp": 4,
+"cdp": 2,
 "cell": 2,
 "centreline": 1,
 "ceramic": 1,
@@ -2404,7 +2404,7 @@
 {
 "card": "agency-research",
 "section": "Parts",
-"text": "Scrapers: `--scraper` playwright (default; works in the logged-in Chrome window on `--chrome-port`, default 9224, else its own browser), browser-act or cdp; `--social-backend` playwright or browser-act; `--browser-act-mode` stealth or session; `--browser-act-session-name`, `--browser-act-browser`, `--browser-act-proxy-region` (paid proxy); `--instagram-login-mode` and `--social-login-mode` auto or manual; `--playwright-post-dwell-seconds`; `--evidence-screenshots` failures or all; `--site`; `--mode`.",
+"text": "Scrapers: `--scraper` playwright (default; works in the logged-in Chrome window on `--chrome-port`, default 9224, else its own browser) or browser-act; `--social-backend` playwright or browser-act; `--browser-act-mode` stealth or session; `--browser-act-session-name`, `--browser-act-browser`, `--browser-act-proxy-region` (paid proxy); `--instagram-login-mode` and `--social-login-mode` auto or manual; `--playwright-post-dwell-seconds`; `--evidence-screenshots` failures or all; `--site`; `--mode`.",
 "tokens": [
 "scraping",
 "scrap",
@@ -2424,7 +2424,6 @@
 "browser",
 "browser",
 "act",
-"cdp",
 "social",
 "backend",
 "playwright",
@@ -2829,7 +2828,7 @@
 {
 "card": "agent-runners",
 "section": "Parts",
-"text": "run-agent.py actions research, storyboard, content, pipeline, week, dry-run, status, with `--brand`, `--type`, `--topic`, `--platforms`, `--scraper` playwright, browser-act or cdp, `--chrome-port`, `--social-backend`, `--social-login-mode` and `--instagram-login-mode` auto or manual, `--browser-act-mode` stealth or session, `--browser-act-session-name`, `--browser-act-browser`, `--parallel`, `--max-workers`, `--workspace`, `--brands-dir`, `--commit-vault`, `--commit-reason`.",
+"text": "run-agent.py actions research, storyboard, content, pipeline, week, dry-run, status, with `--brand`, `--type`, `--topic`, `--platforms`, `--scraper` playwright or browser-act, `--chrome-port`, `--social-backend`, `--social-login-mode` and `--instagram-login-mode` auto or manual, `--browser-act-mode` stealth or session, `--browser-act-session-name`, `--browser-act-browser`, `--parallel`, `--max-workers`, `--workspace`, `--brands-dir`, `--commit-vault`, `--commit-reason`.",
 "tokens": [
 "run",
 "agent",
@@ -2851,7 +2850,6 @@
 "playwright",
 "browser",
 "act",
-"cdp",
 "chrome",
 "port",
 "social",

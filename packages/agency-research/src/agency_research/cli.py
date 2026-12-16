@@ -49,7 +49,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--commit-reason", help="Required approval/finalization reason for --commit-vault.")
     p.add_argument(
         "--scraper",
-        choices=["playwright", "browser-act", "cdp"],
+        choices=["playwright", "browser-act"],
         default="playwright",
         help="Instagram scraper backend (default: playwright, which works in the open Chrome window when there is one)",
     )
@@ -59,7 +59,7 @@ def build_parser() -> argparse.ArgumentParser:
         default=9224,  # = playwright_instagram.DEFAULT_CHROME_PORT and the session opener's --cdp-port (tested)
         help=(
             "Port of the logged-in Chrome window that scripts/open-instagram-session.py opens "
-            "(default 9224). The playwright and cdp scrapers work in it; "
+            "(default 9224). The playwright scraper works in it; "
             "0 makes playwright always start its own browser."
         ),
     )

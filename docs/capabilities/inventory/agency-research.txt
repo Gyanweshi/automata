@@ -40,7 +40,6 @@
 all
 auto
 browser-act
-cdp
 failures
 json
 manual

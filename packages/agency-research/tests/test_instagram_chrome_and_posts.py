@@ -13,7 +13,6 @@ from agency_research import cli
 from agency_research.agent import ResearchAgent
 from agency_research.scrapers import playwright_instagram as pw_module
 from agency_research.scrapers.browser_act_instagram import BrowserActInstagramScraper, ExtractedDocument
-from agency_research.scrapers.cdp_instagram import CDPInstagramScraper
 from agency_research.scrapers.playwright_instagram import DEFAULT_CHROME_PORT, PlaywrightInstagramScraper
 
 REPO = Path(__file__).resolve().parents[3]
@@ -63,10 +62,15 @@ def test_playwright_is_the_default_scraper_everywhere():
     assert agent.ig.chrome_port == DEFAULT_CHROME_PORT
 
 
-def test_the_chrome_port_reaches_both_scrapers_that_use_chrome():
+def test_the_chrome_port_reaches_the_scraper():
     assert ResearchAgent(dry_run=True, scraper="playwright", chrome_port=9333).ig.chrome_port == 9333
-    cdp = ResearchAgent(dry_run=True, scraper="cdp", chrome_port=9333).ig
-    assert isinstance(cdp, CDPInstagramScraper) and cdp.chrome_port == 9333
+
+
+def test_the_removed_cdp_scraper_is_refused_with_the_valid_choices(capsys):
+    with pytest.raises(SystemExit):
+        cli.build_parser().parse_args(["--brand", "x", "--scraper", "cdp"])
+    error = capsys.readouterr().err  # quoting of the choices differs between Python versions
+    assert "invalid choice: 'cdp'" in error and "playwright" in error and "browser-act" in error
 
 
 # ---------------------------------------------------------------------------

@@ -174,7 +174,7 @@ def main(argv: list[str] | None = None) -> int:
     ok("agency packages installed from uv.lock")
 
     step("Node packages")
-    for prefix in (".", "agents/automata_core/ig-research"):
+    for prefix in (".",):
         if (ROOT / prefix / "package-lock.json").exists():
             result = run(["npm", "ci", "--no-audit", "--no-fund", "--prefix", prefix])
             (ok if result.returncode == 0 else warn)(f"npm ci in {prefix}")

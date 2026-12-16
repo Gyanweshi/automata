@@ -44,7 +44,7 @@ automata/
 │   ├── agency-housekeeper/        ← Workspace & vault retention hygiene
 │   └── [image, video, design...]  ← Image editing, generation, upscaling, slides
 │
-├── 🤖 agents/automata_core/       ← ig-research (CDP Instagram scraper used by agency-research)
+├── 🤖 agents/automata_core/       ← extract-pdf-images.js (same file as in tools/pdf_utils/)
 ├── 🔌 mcp/                        ← Agent-scoped Model Context Protocol manifests
 ├── 🛠️ scripts/                    ← One cross-platform toolchain: bootstrap, doctor, deps, schedule, run-agent
 ├── 🏷️ brands/                     ← Brand configuration template

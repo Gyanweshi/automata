@@ -97,7 +97,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--workspace", default=os.environ.get("AGENCY_WORKSPACE", "./workspace"))
     p.add_argument("--brands-dir", default=os.environ.get("AGENCY_BRANDS_DIR", "./brands"))
     p.add_argument("--platforms", default="")
-    p.add_argument("--scraper", default="playwright", choices=["playwright", "browser-act", "cdp"])
+    p.add_argument("--scraper", default="playwright", choices=["playwright", "browser-act"])
     p.add_argument("--chrome-port", type=int, default=None,
                    help="port of the Chrome window from open-instagram-session.py (research default 9224; 0: own browser)")
     p.add_argument("--social-backend", default="", choices=["", "playwright", "browser-act"],

@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
-NODE_PACKAGES = (".", "agents/automata_core/ig-research")
+NODE_PACKAGES = (".",)
 REPORT_ONLY = {"gimp-mcp", "blender-mcp", "raea"}  # need GIMP / Blender / a GPU to verify
 
 

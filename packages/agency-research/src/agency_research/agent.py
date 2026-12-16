@@ -41,7 +41,6 @@ from .analyzers import (
 )
 from .scrapers import (
     BrowserActInstagramScraper,
-    CDPInstagramScraper,
     CommunityListener,
     FacebookScraper,
     LinkedInScraper,
@@ -57,7 +56,6 @@ T = TypeVar("T")
 INSTAGRAM_SCRAPERS = {
     "playwright": PlaywrightInstagramScraper,
     "browser-act": BrowserActInstagramScraper,
-    "cdp": CDPInstagramScraper,
 }
 
 
@@ -100,8 +98,6 @@ class ResearchAgent:
                 session_name=self.browser_act_session_name or None,
                 browser=self.browser_act_browser or None,
             )
-        elif ig_cls is CDPInstagramScraper:
-            self.ig = ig_cls(dry_run=dry_run, chrome_port=chrome_port)
         elif scraper == "playwright":
             self.ig = ig_cls(
                 dry_run=dry_run,

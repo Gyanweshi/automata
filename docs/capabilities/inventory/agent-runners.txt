@@ -24,7 +24,6 @@
 --workspace
 auto
 browser-act
-cdp
 content
 dry-run
 manual
