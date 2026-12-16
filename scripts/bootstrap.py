@@ -52,8 +52,9 @@ def run(command: list[str], **kwargs) -> subprocess.CompletedProcess:
     return subprocess.run([exe, *command[1:]], cwd=ROOT, **kwargs)  # nosec B603
 
 
-# Untracked leftovers git cannot remove when a tracked folder is deleted (OpenSwarm was removed 2026-11-07).
-LEGACY_DIRS = ("agents/openedswarm_core",)
+# Untracked leftovers git cannot remove when a tracked folder is deleted (OpenSwarm was removed 2026-11-07;
+# the CDP Instagram scraper's Node tool and the rest of agents/automata_core on 2026-12-16). Inner folders first.
+LEGACY_DIRS = ("agents/openedswarm_core", "agents/automata_core/ig-research", "agents/automata_core")
 LEGACY_JUNK = (".venv", "node_modules", "server_background.log", "__pycache__", ".pytest_cache")
 KEEP_FOR_USER = (".env",)  # may hold API keys: report, never delete
 

@@ -70,6 +70,18 @@ def test_hooks_install_and_keep_foreign_hooks(repo):
     assert b"\r\n" not in (hooks / "post-merge").read_bytes()  # sh needs LF even on Windows
 
 
+def test_legacy_cleanup_removes_the_cdp_scrapers_leftover_node_modules(repo):
+    # After the pull, git has removed the tracked files; the ignored node_modules is what stays behind.
+    leftover = repo / "agents" / "automata_core" / "ig-research" / "node_modules" / "puppeteer-core"
+    leftover.mkdir(parents=True)
+    (leftover / "package.json").write_text("{}", encoding="utf-8")
+
+    notes = bootstrap.clean_legacy(repo)
+
+    assert not (repo / "agents" / "automata_core").exists()
+    assert "removed leftover folder agents/automata_core/ig-research" in notes
+
+
 def test_legacy_cleanup_removes_junk_and_keeps_env(repo):
     legacy = repo / "agents" / "openedswarm_core"
     (legacy / ".venv" / "lib").mkdir(parents=True)
