@@ -13,8 +13,11 @@ import re
 import time
 from pathlib import Path
 from collections import Counter, defaultdict
+from datetime import datetime, timezone
 
 from agency_common.models import CompetitorAnalysis, PostData
+
+from .social_parsers import parse_labelled_count
 
 logger = logging.getLogger(__name__)
 
@@ -77,6 +80,7 @@ class PlaywrightInstagramScraper:
         headless: bool = True,
         manual_login: bool = False,
         post_dwell_seconds: float = 1.5,
+        evidence_screenshots: str = "failures",
     ):
         self.username = username
         self.password = password
@@ -87,6 +91,10 @@ class PlaywrightInstagramScraper:
         # og:description meta tag. Bump this if captions/likes come back
         # empty on a slow connection.
         self.post_dwell_seconds = post_dwell_seconds
+        # "failures": screenshot a profile only when its counts could not be read (login wall, count missing);
+        # "all": every profile. The agent sets evidence_dir per run; None means no screenshots.
+        self.evidence_screenshots = evidence_screenshots
+        self.evidence_dir: Path | None = None
         self._browser = None
         self._context = None
         self._page = None
@@ -240,8 +248,7 @@ class PlaywrightInstagramScraper:
             time.sleep(2)
 
             # Extract from meta tags / page JSON
-            data = self._extract_profile_json(handle)
-            return data
+            return self._read_profile(handle)
         except Exception as exc:
             logger.error(f"Playwright profile scrape failed for @{handle}: {exc}")
             return CompetitorAnalysis(handle=handle, platform="instagram", bio=f"Error: {exc}")
@@ -328,7 +335,7 @@ class PlaywrightInstagramScraper:
                     url = f"https://www.instagram.com/{handle}/"
                     self._page.goto(url, wait_until="domcontentloaded", timeout=30000)
                     time.sleep(2)
-                    analysis = self._extract_profile_json(handle)
+                    analysis = self._read_profile(handle)
                     posts = self._extract_posts_from_page(handle, post_count)
                     if posts:
                         analysis.top_posts = posts[:5]
@@ -382,7 +389,7 @@ class PlaywrightInstagramScraper:
             url = f"https://www.instagram.com/{handle}/"
             self._page.goto(url, wait_until="domcontentloaded", timeout=30000)
             time.sleep(2)
-            analysis = self._extract_profile_json(handle)
+            analysis = self._read_profile(handle)
 
             # Posts
             posts = self._extract_posts_from_page(handle, post_count)
@@ -407,6 +414,32 @@ class PlaywrightInstagramScraper:
     # ------------------------------------------------------------------
     # Internal extraction helpers
     # ------------------------------------------------------------------
+
+    def _read_profile(self, handle: str) -> CompetitorAnalysis:
+        """Read the open profile page: record what it said and when, and screenshot it when the read failed."""
+        seen_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        analysis = self._extract_profile_json(handle)
+        if analysis.follower_count > 0:
+            analysis.scrape_status = "ok"  # a login pop-up over a profile that still shows its counts is fine
+        else:
+            analysis.scrape_status = "partial" if self._is_logged_in(self._page) else "gated"
+        analysis.profile_seen_at = seen_at
+        if analysis.scrape_status != "ok" or self.evidence_screenshots == "all":
+            analysis.evidence_screenshot = self._save_evidence(handle)
+        return analysis
+
+    def _save_evidence(self, handle: str) -> str:
+        """Save a JPEG of the visible page to evidence_dir; return its path, or "" when not saving or it failed."""
+        if self.evidence_dir is None:
+            return ""
+        path = Path(self.evidence_dir) / f"instagram-{re.sub(r'[^A-Za-z0-9._-]', '_', handle)}.jpg"
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            self._page.screenshot(path=str(path), type="jpeg", quality=60)
+        except Exception as exc:
+            logger.warning(f"Evidence screenshot failed for @{handle}: {exc}")
+            return ""
+        return str(path)
 
     def _extract_profile_json(self, handle: str) -> CompetitorAnalysis:
         """Try to pull profile stats from the page's inline JSON or meta tags."""
@@ -451,27 +484,34 @@ class PlaywrightInstagramScraper:
             if os.environ.get("AGENCY_DEBUG") == "1":
                 logging.getLogger(__name__).error(e, exc_info=True)
 
-        # Fallback: meta description often has "X Followers, Y Following, Z Posts"
-        if followers == 0:
-            try:
-                desc = page.evaluate(
-                    "() => document.querySelector('meta[name=\"description\"]')?.content || ''"
-                )
-                import re
-                m = re.search(r"([\d,]+)\s+Followers", desc or "")
-                if m:
-                    followers = int(m.group(1).replace(",", ""))
-                m2 = re.search(r"([\d,]+)\s+Following", desc or "")
-                if m2:
-                    following = int(m2.group(1).replace(",", ""))
-                m3 = re.search(r"([\d,]+)\s+Posts", desc or "")
-                if m3:
-                    post_count = int(m3.group(1).replace(",", ""))
-            except Exception as e:
-                import os
-                import logging
-                if os.environ.get("AGENCY_DEBUG") == "1":
-                    logging.getLogger(__name__).error(e, exc_info=True)
+        # Counts come abbreviated (133K, 1.2M), so read them with the shared reader. Prefer the visible header
+        # ("133K followers\n17 following"): the meta description ("134K Followers, 20 Following, 2,924 Posts - ...")
+        # can be an older copy that nobody sees, so it is only the fallback and its evidence says so.
+        source_text = ""
+        try:
+            desc = page.evaluate(
+                "() => document.querySelector('meta[name=\"description\"]')?.content || ''"
+            ) or ""
+            head = desc.split(" - ")[0].strip()[:200]
+            if re.search(r"followers", head, re.I):
+                source_text = f"page metadata: {head}"
+            if followers == 0:
+                followers = parse_labelled_count(desc, "followers")
+                following = parse_labelled_count(desc, "following")
+                post_count = parse_labelled_count(desc, "posts")
+            header = page.evaluate("() => document.querySelector('header')?.innerText || ''") or ""
+            if parse_labelled_count(header, "followers"):
+                followers = parse_labelled_count(header, "followers")
+                following = parse_labelled_count(header, "following") or following
+                post_count = parse_labelled_count(header, "posts") or post_count
+                count_lines = [line.strip() for line in header.splitlines()
+                               if re.search(r"\d.*\b(followers|following|posts)\b", line, re.I)]
+                source_text = " · ".join(count_lines)[:200]
+        except Exception as e:
+            import os
+            import logging
+            if os.environ.get("AGENCY_DEBUG") == "1":
+                logging.getLogger(__name__).error(e, exc_info=True)
 
         return CompetitorAnalysis(
             handle=handle,
@@ -480,6 +520,7 @@ class PlaywrightInstagramScraper:
             following_count=following,
             post_count=post_count,
             bio=bio,
+            profile_source_text=source_text,
         )
 
     def _dig(self, obj, key: str):

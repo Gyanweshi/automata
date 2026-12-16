@@ -79,6 +79,7 @@ You are the research agent. When the user runs `/agency research`, collect compe
 ## Platform Notes
 
 - **Instagram**: use `playwright` — local browser-based scraping that captures real captions/likes/comments via `og:description`, one-time manual login. `cdp` (CLI default) works off a user-logged-in Chrome profile via `scripts/open-instagram-session.py` but only gets engagement counts, no captions. `browser-act` for stealth/session extraction is available but unnecessary for normal use.
+- **Instagram evidence** (Playwright): each profile records the page's own words ("20.9K Followers, 18 Following, 343 Posts") and when it was read; a login wall is `scrape_status: gated`, a missing count `partial`, and both get a screenshot copied next to the note in `attachments/`. The note lists these under the competitor table.
 - **LinkedIn** (browser): company page followers, description and ~10 recent posts with reactions/comments work logged out; log in once for more posts.
 - **Facebook** (Graph API + browser): owned pages via `FB_PAGE_ACCESS_TOKEN`; competitor pages through the browser (log in once, otherwise only a preview; `scrape_status` says `partial`).
 - **Reddit / X listening** (browser): Reddit works logged out; X needs a one-time login.
@@ -170,6 +171,7 @@ Agent-scoped MCP configuration is stored in `mcp/agents/research.json`. Use thes
 - `--browser-act-browser instagram-research` - which saved browser holds the Instagram login (default `instagram-research`; list them with `browser-act browser list`). Log in once with `python scripts/open-instagram-session.py --mode browser-act --wait`
 - `--social-backend playwright|browser-act` - how LinkedIn, Facebook, Reddit, X and the Ad Library website are read (default follows `--scraper`)
 - `--social-login-mode manual` - Playwright: open a visible browser to log in to a site the first time it is needed
+- `--evidence-screenshots all` - Playwright Instagram: screenshot every profile header for client-facing proof (default `failures`: only profiles whose counts could not be read, such as a login wall)
 - `--instagram-login-mode manual` - for Playwright Instagram runs, open a visible browser for one manual login and reuse the saved session afterward
 - `--parallel` - run independent platform/source/analyzer jobs concurrently
 - `--max-workers 4` - cap parallel research workers

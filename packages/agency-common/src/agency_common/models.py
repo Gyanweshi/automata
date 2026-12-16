@@ -170,6 +170,11 @@ class CompetitorAnalysis(BaseModel):
         default="",
         description="Scrape outcome for the source: ok, partial, gated, empty, error.",
     )
+    # Evidence for the counts: the profile page's own words, when it was read (UTC, ISO), and a screenshot
+    # saved when the read failed or every profile was asked for. Empty for scrapers that do not record them.
+    profile_source_text: str = ""
+    profile_seen_at: str = ""
+    evidence_screenshot: str = ""
 
 
 class HashtagTrend(BaseModel):

@@ -13,6 +13,11 @@ Short summary line.
 | @beta | 8,800 | 411 |
 | @gamma | n/a | n/a |
 
+Counts as the profile page showed them:
+- @alpha: "125K followers · 300 following" (seen 2026-01-01 09:30 UTC)
+- @beta: "page metadata: 8,800 Followers, 120 Following, 410 Posts" (seen 2026-01-01 09:31 UTC)
+- @gamma: login wall, counts not read (seen 2026-01-01 09:33 UTC)
+
 ### Trending Hashtags
 
 | Hashtag | Posts | Avg Likes | Direction |

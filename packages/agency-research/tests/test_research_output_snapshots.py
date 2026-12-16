@@ -67,13 +67,19 @@ def _instagram_full() -> PlatformResearch:
                 handle="@alpha", platform="instagram", follower_count=125000, avg_likes=3400.4,
                 content_types={"reel": 12, "carousel": 5, "image": 2},
                 posting_frequency="4x per week",
+                scrape_status="ok", profile_source_text="125K followers · 300 following",
+                profile_seen_at="2026-01-01T09:30:05Z",
             ),
             CompetitorAnalysis(
                 handle="@beta", platform="instagram", follower_count=8800, avg_likes=410.6,
                 content_types={"carousel": 9, "reel": 3, "story": 1},
+                scrape_status="ok", profile_source_text="page metadata: 8,800 Followers, 120 Following, 410 Posts",
+                profile_seen_at="2026-01-01T09:31:40Z",
             ),
             # No follower count or likes read: the tables must show n/a, not 0.
-            CompetitorAnalysis(handle="@gamma", platform="instagram", follower_count=0),
+            CompetitorAnalysis(handle="@gamma", platform="instagram", follower_count=0, scrape_status="gated",
+                               profile_seen_at="2026-01-01T09:33:12Z",
+                               evidence_screenshot="workspace/snapshot-brand/research/evidence/run/instagram-gamma.jpg"),
         ],
         trending_hashtags=[
             *[HashtagTrend(tag=f"#rising{i}", post_count=40 - i, avg_likes=120.5 + i,

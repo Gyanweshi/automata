@@ -13,6 +13,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import logging
 from collections import Counter
 from datetime import datetime
+from pathlib import Path
 from typing import Callable, TypeVar
 
 from agency_common.config import AgencyConfig
@@ -75,8 +76,12 @@ class ResearchAgent:
         browser_act_browser: str | None = None,
         social_backend: str | None = None,
         social_login_mode: str = "auto",
+        evidence_screenshots: str = "failures",
+        workspace_root: str | Path | None = None,
     ):
         self.config = config or AgencyConfig.from_env()
+        # Where scrapers save evidence screenshots (workspace/<brand>/research/evidence/<run_id>/).
+        self.workspace_root = workspace_root
         self.dry_run = dry_run
         self.browser_act_proxy_region = browser_act_proxy_region or self.config.browser_act_proxy_region or ""
         self.instagram_login_mode = instagram_login_mode
@@ -100,6 +105,7 @@ class ResearchAgent:
                 dry_run=dry_run,
                 manual_login=self.instagram_login_mode == "manual",
                 post_dwell_seconds=playwright_post_dwell_seconds,
+                evidence_screenshots=evidence_screenshots,
             )
         else:
             self.ig = ig_cls(dry_run=dry_run)
@@ -220,6 +226,7 @@ class ResearchAgent:
         platform_results: dict[str, PlatformResearch] = {}
         all_posts: list[PostData] = []
         self._current_max_workers = max_workers
+        self._current_run_id = run_id
 
         # ---- Platform scraping (existing pipeline) ----
         platform_tasks: dict[str, Callable[[], PlatformResearch]] = {}
@@ -369,6 +376,9 @@ class ResearchAgent:
 
         if hasattr(self.ig, "max_workers"):
             self.ig.max_workers = max(1, getattr(self, "_current_max_workers", 4))
+        if hasattr(self.ig, "evidence_dir"):
+            root = Path(self.workspace_root or self.config.workspace)
+            self.ig.evidence_dir = root / brand.slug / "research" / "evidence" / getattr(self, "_current_run_id", "run")
 
         competitors, hashtag_posts = self.ig.research_brand(
             competitor_handles=brand.competitors.instagram,

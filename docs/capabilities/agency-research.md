@@ -17,7 +17,7 @@ summary: Competitor and audience research for a brand - scrapes competitor socia
 ## Parts
 
 - Scope: `--brand`, `--platforms`, `--post-count`, `--all-intel`, `--listen` or `--no-listen` (comments and sentiment), `--audit-ads` or `--no-audit-ads` (ad library), `--no-visual-dna`, `--no-comments`, `--adjacencies` or `--no-adjacencies` (related accounts), `--notebooklm`.
-- Scrapers: `--scraper` playwright, browser-act or cdp; `--social-backend` playwright or browser-act; `--browser-act-mode` stealth or session; `--browser-act-session-name`, `--browser-act-browser`, `--browser-act-proxy-region` (paid proxy); `--instagram-login-mode` and `--social-login-mode` auto or manual; `--playwright-post-dwell-seconds`; `--site`; `--mode`.
+- Scrapers: `--scraper` playwright, browser-act or cdp; `--social-backend` playwright or browser-act; `--browser-act-mode` stealth or session; `--browser-act-session-name`, `--browser-act-browser`, `--browser-act-proxy-region` (paid proxy); `--instagram-login-mode` and `--social-login-mode` auto or manual; `--playwright-post-dwell-seconds`; `--evidence-screenshots` failures or all; `--site`; `--mode`.
 - Run control: `--parallel`, `--max-workers`, `--dry-run`, `--latest`, `--list`, `--format` json or summary, `--no-markdown`, `--workspace`, `--brands-dir`, `--commit-vault` with `--commit-reason` (vault writes stay draft otherwise).
 
 ## Combines with

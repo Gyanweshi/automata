@@ -82,6 +82,14 @@ def build_parser() -> argparse.ArgumentParser:
         "(Playwright scraper only). Increase if captions come back empty on a slow connection.",
     )
     p.add_argument(
+        "--evidence-screenshots",
+        choices=["failures", "all"],
+        default="failures",
+        help="Playwright Instagram: screenshot a profile only when its counts could not be read (login wall or "
+        "count missing), or every profile with 'all' (for client-facing proof). Copied next to the vault note "
+        "in attachments/.",
+    )
+    p.add_argument(
         "--instagram-login-mode",
         choices=["auto", "manual"],
         default="auto",
@@ -278,6 +286,8 @@ def main():
         browser_act_browser=args.browser_act_browser or None,
         social_backend=args.social_backend,
         social_login_mode=args.social_login_mode,
+        evidence_screenshots=args.evidence_screenshots,
+        workspace_root=args.workspace,
     )
     parallel_note = f", parallel: {args.max_workers} workers" if args.parallel else ""
     print(f"Running research for '{brand.name}' (scraper: {args.scraper}{parallel_note})...")

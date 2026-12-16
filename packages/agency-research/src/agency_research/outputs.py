@@ -1,6 +1,8 @@
 """Write research output as workspace JSON and a human-readable Markdown note."""
 from __future__ import annotations
 
+import re
+import shutil
 from pathlib import Path
 
 from agency_common.canvas import CARD_WIDTH, CYAN, PURPLE, Canvas, card_height, section_grid, vault_relative
@@ -26,7 +28,8 @@ def write_research_output(
     md_path = None
     if markdown_dir:
         md_path = markdown_dir / f"{output.run_id}-research.md"
-        md_content = _render_markdown(output)
+        links = _copy_evidence(output, markdown_dir / "attachments")
+        md_content = _render_markdown(output, evidence_links=links)
         frontmatter = OutputWriter.standard_frontmatter(
             "research", output.brand_slug, output.run_id,
             tags=["competitor-analysis"] + list(output.platforms.keys()),
@@ -64,6 +67,42 @@ def _followers_and_likes(c) -> tuple[str, str]:
     followers = f"{c.follower_count:,}" if c.follower_count > 0 else "n/a"
     likes = f"{c.avg_likes:.0f}" if c.avg_likes > 0 else "n/a"
     return followers, likes
+
+
+def _copy_evidence(output: ResearchOutput, attachments_dir: Path) -> dict[tuple[str, str], str]:
+    """Copy evidence screenshots from the workspace next to the note; return vault links keyed by (platform, handle)."""
+    links: dict[tuple[str, str], str] = {}
+    for platform, research in output.platforms.items():
+        for c in research.competitors:
+            source = Path(c.evidence_screenshot) if c.evidence_screenshot else None
+            if source is None or not source.is_file():
+                continue
+            name = f"{output.run_id}-{platform}-{re.sub(r'[^A-Za-z0-9._-]', '_', c.handle.lstrip('@'))}{source.suffix}"
+            attachments_dir.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, attachments_dir / name)
+            links[(platform, c.handle)] = vault_relative(attachments_dir / name)
+    return links
+
+
+def _evidence_lines(platform: str, competitors, links: dict[tuple[str, str], str]) -> list[str]:
+    """Per competitor read by a scraper that records evidence: the page's own words, or why there are none."""
+    lines = []
+    for c in competitors:
+        if not c.profile_seen_at:
+            continue
+        seen = f"seen {c.profile_seen_at[:10]} {c.profile_seen_at[11:16]} UTC"
+        if c.scrape_status == "gated":
+            what = "login wall, counts not read"
+        elif c.profile_source_text:
+            what = f'"{c.profile_source_text}"'
+        else:
+            what = "follower count not found on the page"
+        link = links.get((platform, c.handle))
+        if link:
+            label = "screenshot of the login wall" if c.scrape_status == "gated" else "screenshot"
+            what += f" ([[{link}|{label}]])"
+        lines.append(f"- {c.handle}: {what} ({seen})")
+    return lines
 
 
 def _research_sections(output: ResearchOutput) -> list[tuple[str, list[str]]]:
@@ -126,7 +165,7 @@ def _research_sections(output: ResearchOutput) -> list[tuple[str, list[str]]]:
     return sections
 
 
-def _render_markdown(output: ResearchOutput) -> str:
+def _render_markdown(output: ResearchOutput, evidence_links: dict[tuple[str, str], str] | None = None) -> str:
     lines = [f"# Research Report: {output.brand_slug}", f"**Run ID**: {output.run_id}\n"]
 
     if output.summary:
@@ -142,6 +181,11 @@ def _render_markdown(output: ResearchOutput) -> str:
                 followers, likes = _followers_and_likes(c)
                 lines.append(f"| {c.handle} | {followers} | {likes} |")
             lines.append("")
+            evidence = _evidence_lines(platform, research.competitors, evidence_links or {})
+            if evidence:
+                lines.append("Counts as the profile page showed them:")
+                lines += evidence
+                lines.append("")
 
         if research.trending_hashtags:
             lines.append("### Trending Hashtags\n")
