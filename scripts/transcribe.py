@@ -6,6 +6,7 @@ Nothing leaves the machine: the model runs on the CPU and only the model files a
     python scripts/transcribe.py FILE [FILE ...]        # -> FILE.words.json and FILE.srt beside each file
     python scripts/transcribe.py FILE --language hi     # set the language (default: detect it)
     python scripts/transcribe.py FILE --out DIR         # write the outputs into DIR
+    python scripts/transcribe.py FILE --no-hinglish     # leave out the Hinglish example sentence
 The result is a machine transcript: check names, numbers and every line you quote by listening first.
 Guides: skills/agency-research/SKILL.md (Research beyond scraping), skills/agency-video-editing/SKILL.md
 
@@ -13,6 +14,12 @@ Why medium (tested 16 Dec on a 63 s Hinglish ad, CPU): it kept the Hindi line as
 hai") and misheard one word. large-v3-turbo turned that line into English and made up text after the end;
 small misheard two words. Lines in silence or music are the known Whisper fault, so the transcription skips
 long silences, does not carry earlier text forward, and drops segments past the end or too short to be speech.
+
+Why the Hinglish example sentence (tested 16 Dec on a 54 s reel that opens in Hindi): without it, Whisper
+detected Hindi and wrote every line in Devanagari, English words garbled; with --language en it translated
+the Hindi line into English. Given a short Hinglish example first, it wrote the Hindi as spoken in Latin letters
+and left the English alone; the English-first ad and silence came out the same as before. If Devanagari still
+appears, the tool says so: try --language en, then listen.
 """
 from __future__ import annotations
 
@@ -20,6 +27,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess  # nosec B404 - ffmpeg only, argument lists
 import sys
@@ -31,6 +39,12 @@ ROOT = Path(__file__).resolve().parents[1]
 SAMPLE_RATE = 16_000
 MIN_SEGMENT_SECONDS = 0.15  # shorter than any spoken word: a stray "Thank you." at the very end is this
 NOTE = "Machine transcript (Whisper medium, run locally). Check names, numbers and quoted lines by listening."
+# Shown to Whisper before the audio so Hindi comes out in Latin letters as spoken, not in Devanagari and not
+# translated. No topic words: a prompt about one subject pulls every transcript towards that subject's words.
+# The wording is fragile: two longer sentences brought the Devanagari back on the Hindi-first reel, so change it
+# only after running both test reels, and keep the Devanagari warning below.
+HINGLISH_PROMPT = "Haan toh doston. Aaj hum ye try kar rahe hain. It is really good. Chalo shuru karte hain."
+DEVANAGARI = re.compile(r"[ऀ-ॿ]")
 
 MODEL = {
     "name": "faster-whisper-medium",
@@ -153,11 +167,11 @@ def keep_segments(segments, duration: float) -> list[dict]:
     return kept
 
 
-def transcribe(model, audio, language: str | None) -> tuple[list[dict], object]:
+def transcribe(model, audio, language: str | None, prompt: str | None = HINGLISH_PROMPT) -> tuple[list[dict], object]:
     duration = len(audio) / SAMPLE_RATE
     segments, info = model.transcribe(
         audio, language=language, beam_size=5, vad_filter=True, condition_on_previous_text=False,
-        word_timestamps=True, hallucination_silence_threshold=2.0)
+        word_timestamps=True, hallucination_silence_threshold=2.0, initial_prompt=prompt)
     return keep_segments(segments, duration), info
 
 
@@ -174,7 +188,8 @@ def to_srt(segments: list[dict]) -> str:
     return "\n".join(blocks)
 
 
-def write_outputs(media: Path, out_dir: Path, segments: list[dict], info, duration: float) -> tuple[Path, Path]:
+def write_outputs(media: Path, out_dir: Path, segments: list[dict], info, duration: float,
+                  prompt: str | None = None) -> tuple[Path, Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     words_json = out_dir / f"{media.stem}.words.json"
     srt = out_dir / f"{media.stem}.srt"
@@ -183,6 +198,7 @@ def write_outputs(media: Path, out_dir: Path, segments: list[dict], info, durati
         "model": f"{MODEL['repo']}@{MODEL['revision'][:7]}",
         "language": info.language,
         "language_probability": round(info.language_probability, 2),
+        "prompt": prompt,
         "duration": round(duration, 2),
         "transcribed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "note": NOTE,
@@ -202,19 +218,29 @@ def cmd_transcribe(args) -> int:
     if absent:
         print(f"not found: {', '.join(absent)}", file=sys.stderr)
         return 2
+    targets = [((args.out or f.parent).resolve() / f.stem) for f in args.files]
+    clashes = sorted({str(t) for t in targets if targets.count(t) > 1})
+    if clashes:
+        print(f"two files would write the same transcript ({', '.join(clashes)}.words.json): "
+              "rename one or transcribe them into different --out folders", file=sys.stderr)
+        return 2
     if missing_files(quick=True):
         print("The model is not installed: python scripts/transcribe.py models install", file=sys.stderr)
         return 1
+    prompt = None if args.no_hinglish else HINGLISH_PROMPT
     model = load_model()
     for media in args.files:
         audio = decode(media)
-        segments, info = transcribe(model, audio, args.language)
+        segments, info = transcribe(model, audio, args.language, prompt)
         duration = len(audio) / SAMPLE_RATE
-        words_json, srt = write_outputs(media, args.out or media.parent, segments, info, duration)
+        words_json, srt = write_outputs(media, args.out or media.parent, segments, info, duration, prompt)
         print(f"== {media.name}: {info.language} ({info.language_probability:.2f}), {duration:.0f} s, "
               f"{len(segments)} segments -> {words_json.name}, {srt.name}")
         for s in segments:
             print(f"  [{_clock(s['start'], '.')[3:8]}] {s['text']}")
+        if any(DEVANAGARI.search(s["text"]) for s in segments):
+            print(f"WARNING {media.name}: lines came out in Devanagari script, likely garbled. Try --language en "
+                  "and check that Hindi lines were not translated into English.", file=sys.stderr)
     print(NOTE)
     return 0
 
@@ -230,6 +256,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("files", nargs="+", type=Path, help="video or audio files")
     p.add_argument("--language", default=None, help="language code such as hi or en (default: detect)")
     p.add_argument("--out", type=Path, default=None, help="folder for the outputs (default: beside each file)")
+    p.add_argument("--no-hinglish", action="store_true",
+                   help="leave out the Hinglish example sentence (default: Hindi in Latin letters, as spoken)")
     return cmd_transcribe(p.parse_args(argv))
 
 

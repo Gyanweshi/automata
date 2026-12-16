@@ -22,6 +22,10 @@ summary: Free local speech to text - transcribe a video or audio file word by wo
   and FILE.srt beside it; `--out` DIR, `--language` hi or en (default: detect).
 - Guards against made-up lines: skips long silences, does not carry earlier text forward, drops segments past
   the end of the audio or shorter than 0.15 s.
+- Hinglish: a short Hinglish example sentence goes to Whisper first, so Hindi comes out in Latin letters as
+  spoken, not in Devanagari and not translated (`--no-hinglish` leaves it out). A warning names any file whose
+  lines still come out in Devanagari.
+- Refuses two input files that would write the same transcript (same name, same output folder).
 
 ## Combines with
 
@@ -33,14 +37,21 @@ summary: Free local speech to text - transcribe a video or audio file word by wo
 
 - 2026-12-16: 63 s Hinglish ad on the CPU in about 26 s after loading. One word misheard ("racer's" for
   razor's); the Hindi line "sab kismat ka khel hai" kept as spoken. Silence gives no lines.
+- 2026-12-16: 54 s creator reel that opens in Hindi (@samael_shots). Without the Hinglish example every line
+  came out in Devanagari; with `--language en` the Hindi opener was translated into English. With the example:
+  "Aaj mera birthday toh chalo thode cakes khaa lete hain", English lines intact.
 
 ## Cannot or untested
 
 - A machine transcript: names, numbers and every quoted line still need a listen.
-- Ads spoken mostly in Hindi are untested; with `--language` unset Hindi may come out in Devanagari.
+- Ads spoken mostly in Hindi are untested.
+- The Hinglish example is sensitive to its wording: a two-sentence version brought the Devanagari back. Test
+  both reels before changing it; the warning catches a failure.
+- Brand names get misheard: "Forever Oshar" for (probably) Ferrero Rocher in the 54 s reel.
 - CPU only; no GPU route is set up.
 
 ## Log
 
 - 2026-12-16: Card written with the script. medium chosen over small (two words misheard) and large-v3-turbo
   (turned a Hindi line into English, made up lines after the end).
+- 2026-12-16: Hinglish example sentence, Devanagari warning and same-name refusal added after the second reel.
