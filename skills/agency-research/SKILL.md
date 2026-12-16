@@ -84,6 +84,40 @@ You are the research agent. When the user runs `/agency research`, collect compe
 - **Reddit / X listening** (browser): Reddit works logged out; X needs a one-time login.
 - **Meta Ad Library**: `META_AD_LIBRARY_TOKEN` if set, otherwise the public Ad Library website through the browser.
 
+## Research beyond scraping
+
+The scraper collects public counts and posts. It cannot tell what a competitor believes, which campaign it is
+running or how it talks. Answer those questions in the session, from sources, and save the result with
+`agency-note save` (see Saving in-session work). Do not build a pipeline step that writes these conclusions
+without sources.
+
+| Question | Where to look |
+|---|---|
+| What they believe and promise | Website (home, about, product pages); founder interviews and podcasts; press releases; annual reports or investor decks; job ads (what they hire for shows priorities); app-store text; the Wayback Machine (web.archive.org) for how the homepage message changed over time |
+| The campaign they run now | Meta Ad Library (active ads, start dates, how many versions they test); Google Ads Transparency Center (adstransparency.google.com: search, YouTube and display ads); LinkedIn Ad Library; the brand's YouTube channel; the pages the ads link to; trade press (afaqs!, exchange4media, Social Samosa, Campaign India) |
+| How they communicate | 20-30 real captions, ads, emails and website lines side by side: who they address, "we" or "you", sentence length, jargon, humour, kinds of claims, call to action, visual habits. Give a quoted example for each point and compare competitors in one table |
+| What customers think | Google Maps, Amazon, Flipkart and app-store reviews; MouthShut; Reddit; Quora; comments |
+| Market facts | Google Trends, Keyword Planner, company filings, funding databases, news |
+
+Rules:
+
+1. Every finding carries a quote or example, a link and the date it was read.
+2. A firm claim needs two independent sources. A figure from one system only is a labelled record, not a fact.
+3. Build a premise from buyers' words in context across several sources, never from one quote.
+4. Watch the ad or video itself, not an article about it. An ad that runs for months shows what they keep
+   paying for; many versions of one ad show what they test. The Ad Library shows that a brand pays to run an
+   ad and since when, not how much: Meta shows spend only for political and social-issue ads.
+5. Spoken lines in a video: use the captions published with it (YouTube captions) if there are any. Where raea
+   is installed, `raea words` gives a transcript; check its cost first. Otherwise inspect frames and on-screen
+   text, and write "spoken audio not transcribed". Never write voiceover lines from memory or guesswork.
+6. Say each finding plainly with its example. When a fact is not in the sources, write that it is not there;
+   do not estimate it.
+7. Do not report an engagement rate for accounts we do not own (see Steps, item 5).
+
+Tools: Playwright or Chrome DevTools MCP to read pages (saved logged-in profile); NotebookLM to hold many
+sources and ask questions with citations; ffmpeg frame sheets to watch video ads; `agency-research --audit-ads`
+for the Meta Ad Library.
+
 ## Standalone Use
 
 This agent can be used without any other agents. It only needs a brand config and API credentials.
