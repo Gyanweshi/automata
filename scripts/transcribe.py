@@ -20,6 +20,8 @@ detected Hindi and wrote every line in Devanagari, English words garbled; with -
 the Hindi line into English. Given a short Hinglish example first, it wrote the Hindi as spoken in Latin letters
 and left the English alone; the English-first ad and silence came out the same as before. If Devanagari still
 appears, the tool says so: try --language en, then listen.
+The example goes in as hotwords, which faster-whisper adds to every 30 s piece. As initial_prompt it reached
+only the first piece (the earlier text is dropped after each piece here): a 36 s ad turned to Devanagari at 23 s.
 """
 from __future__ import annotations
 
@@ -39,7 +41,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SAMPLE_RATE = 16_000
 MIN_SEGMENT_SECONDS = 0.15  # shorter than any spoken word: a stray "Thank you." at the very end is this
 NOTE = "Machine transcript (Whisper medium, run locally). Check names, numbers and quoted lines by listening."
-# Shown to Whisper before the audio so Hindi comes out in Latin letters as spoken, not in Devanagari and not
+# Shown to Whisper before each 30 s piece so Hindi comes out in Latin letters as spoken, not in Devanagari and not
 # translated. No topic words: a prompt about one subject pulls every transcript towards that subject's words.
 # The wording is fragile: two longer sentences brought the Devanagari back on the Hindi-first reel, so change it
 # only after running both test reels, and keep the Devanagari warning below.
@@ -171,7 +173,7 @@ def transcribe(model, audio, language: str | None, prompt: str | None = HINGLISH
     duration = len(audio) / SAMPLE_RATE
     segments, info = model.transcribe(
         audio, language=language, beam_size=5, vad_filter=True, condition_on_previous_text=False,
-        word_timestamps=True, hallucination_silence_threshold=2.0, initial_prompt=prompt)
+        word_timestamps=True, hallucination_silence_threshold=2.0, hotwords=prompt)  # every piece, not only the first
     return keep_segments(segments, duration), info
 
 

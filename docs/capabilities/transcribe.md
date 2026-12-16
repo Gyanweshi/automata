@@ -22,8 +22,8 @@ summary: Free local speech to text - transcribe a video or audio file word by wo
   and FILE.srt beside it; `--out` DIR, `--language` hi or en (default: detect).
 - Guards against made-up lines: skips long silences, does not carry earlier text forward, drops segments past
   the end of the audio or shorter than 0.15 s.
-- Hinglish: a short Hinglish example sentence goes to Whisper first, so Hindi comes out in Latin letters as
-  spoken, not in Devanagari and not translated (`--no-hinglish` leaves it out). A warning names any file whose
+- Hinglish: a short Hinglish example sentence goes to Whisper before every 30 s piece, so Hindi comes out in
+  Latin letters as spoken, not in Devanagari and not translated (`--no-hinglish` leaves it out). A warning names any file whose
   lines still come out in Devanagari.
 - Refuses two input files that would write the same transcript (same name, same output folder).
 
@@ -40,6 +40,9 @@ summary: Free local speech to text - transcribe a video or audio file word by wo
 - 2026-12-16: 54 s creator reel that opens in Hindi (@samael_shots). Without the Hinglish example every line
   came out in Devanagari; with `--language en` the Hindi opener was translated into English. With the example:
   "Aaj mera birthday toh chalo thode cakes khaa lete hain", English lines intact.
+- 2026-12-16: 36 s Grest ad, Hinglish throughout. With the example given only before the first piece, the last
+  13 s came out in Devanagari; with it before every piece, the whole ad came out in Latin letters, the spoken
+  prices included. `--language en` dropped the opening 5 s.
 
 ## Cannot or untested
 
@@ -48,6 +51,8 @@ summary: Free local speech to text - transcribe a video or audio file word by wo
 - The Hinglish example is sensitive to its wording: a two-sentence version brought the Devanagari back. Test
   both reels before changing it; the warning catches a failure.
 - Brand names get misheard: "Forever Oshar" for (probably) Ferrero Rocher in the 54 s reel.
+- Hindi words are spelled by ear and often wrong ("Mirko" for mujhko, "kaan se" for kahan se): read them for
+  the sense and listen before quoting. Spoken prices can come out impossible ("Rs. 1,8,000").
 - CPU only; no GPU route is set up.
 
 ## Log
@@ -55,3 +60,5 @@ summary: Free local speech to text - transcribe a video or audio file word by wo
 - 2026-12-16: Card written with the script. medium chosen over small (two words misheard) and large-v3-turbo
   (turned a Hindi line into English, made up lines after the end).
 - 2026-12-16: Hinglish example sentence, Devanagari warning and same-name refusal added after the second reel.
+- 2026-12-16: Example moved from initial_prompt to hotwords after the Grest ad (initial_prompt reaches only the
+  first 30 s).

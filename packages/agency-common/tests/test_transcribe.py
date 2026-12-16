@@ -109,7 +109,8 @@ def test_whisper_runs_with_the_guards_against_made_up_lines():
 
     assert kept[0]["text"] == "hello"
     assert calls["language"] == "hi"
-    assert calls["initial_prompt"] == transcribe.HINGLISH_PROMPT  # Hindi in Latin letters, not translated
+    # Hindi in Latin letters, not translated, in every 30 s piece: initial_prompt reaches only the first one
+    assert calls["hotwords"] == transcribe.HINGLISH_PROMPT and calls.get("initial_prompt") is None
     assert calls["vad_filter"] is True and calls["condition_on_previous_text"] is False
     assert calls["word_timestamps"] is True and calls["hallucination_silence_threshold"] == 2.0
 
@@ -167,12 +168,12 @@ def test_the_hinglish_example_is_used_unless_switched_off(tmp_path, monkeypatch)
     _fake_run(monkeypatch, [" Aaj mera birthday hai"], calls)
 
     assert transcribe.main([str(media)]) == 0
-    assert calls[-1]["initial_prompt"] == transcribe.HINGLISH_PROMPT
+    assert calls[-1]["hotwords"] == transcribe.HINGLISH_PROMPT
     data = json.loads((tmp_path / "ad.words.json").read_text(encoding="utf-8"))
     assert data["prompt"] == transcribe.HINGLISH_PROMPT
 
     assert transcribe.main([str(media), "--no-hinglish"]) == 0
-    assert calls[-1]["initial_prompt"] is None
+    assert calls[-1]["hotwords"] is None
     assert json.loads((tmp_path / "ad.words.json").read_text(encoding="utf-8"))["prompt"] is None
 
 
