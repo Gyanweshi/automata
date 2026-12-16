@@ -1,7 +1,7 @@
 # Research Methodology Guide
 ## What No AI Can Reliably Do — A 16-Week Skill-Building Progression
 
-Your `agency-research` pipeline reliably answers **"what is happening"** (structural data: format mix, posting frequency, engagement benchmarks, hashtag presence). What fills the gap — **"why it is happening"** and **"what to do about it"** — is a human skill set that no scraper or LLM can replace.
+Your `agency-research` pipeline reliably answers **"what is happening"** (structural data: format mix, posting frequency, public like and comment counts, hashtag presence). What fills the gap — **"why it is happening"** and **"what to do about it"** — is a human skill set that no scraper or LLM can replace.
 
 This guide builds that skill set in seven levels over 16 weeks.
 
@@ -11,7 +11,6 @@ This guide builds that skill set in seven levels over 16 weeks.
 
 The automated research pipeline was built to handle the structural layer:
 - Content audit matrix — format/frequency counting
-- Engagement benchmarking — relative ER comparison
 - Hashtag landscape — sample-relative discovery
 
 Five frameworks were removed from automation because they are unreliable without primary qualitative research:
@@ -233,7 +232,7 @@ Your research confirmed 9–20%+ of social media activity is automated. For your
 1. Pull the top 50 commenters on a competitor's recent posts
 2. Manually check 20 of them: real accounts? genuine activity?
 3. What percentage appear to be bots or engagement pods?
-4. Recalculate engagement rate excluding suspected bots
+4. Recount likes and comments excluding suspected bots
 5. Does the conclusion change?
 
 **Level-up marker:** You can assess whether any finding requires primary validation or can be trusted as-is. You have developed an intuition for "this number feels wrong."
@@ -341,9 +340,9 @@ Most variation in social media metrics is noise. A post that gets 2x the average
 **Exercise 5.1a — The Baseline Variance Test**
 
 For any client or competitor, pull 90 days of posting data:
-1. Calculate mean and standard deviation of engagement rate
+1. Calculate mean and standard deviation of likes per post (within one account, so no follower count is needed)
 2. A post is a genuine outlier only if it exceeds mean + 2 standard deviations
-3. How many "top performing" posts from your last report are actually within normal variance?
+3. How many "most liked" posts from your last report are actually within normal variance?
 4. Only true outliers deserve investigation into "why"
 
 **Exercise 5.1b — The Confirmation Bias Trap**
@@ -515,7 +514,7 @@ Review quarterly to calibrate — to get better at knowing when your confidence 
 AUTOMATED (agency-research)      →  HUMAN LAYER (this guide)
 ──────────────────────────────────────────────────────────────
 Content audit matrix              →  "Why do these formats work?" (interviews)
-Engagement benchmarking           →  "Is this real or bot-inflated?" (Level 3)
+Public like/comment counts        →  "Is this real, boosted or bot-inflated?" (Level 3)
 Hashtag landscape                 →  "Do people actually discover via these?" (observation)
 Posting frequency data            →  "Is frequency the driver or a confound?" (triangulation)
 Competitor format mix             →  "What job does this content do?" (JTBD interviews)

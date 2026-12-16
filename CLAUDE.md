@@ -159,7 +159,7 @@ This repo runs on a Linux machine and a Windows machine. Follow the **Cross-Plat
 
 `skills/agency-research/METHODOLOGY.md` — practitioner guide for the human research layer. Covers what no scraper or LLM can reliably do: hypothesis formation, customer interviews, data quality judgment, triangulation, pattern recognition, and the feedback loop. Structured as a 16-week skill-building progression. Read this before designing research strategy for any client.
 
-The automated pipeline (scraping, engagement benchmarking, content audit, hashtag landscape) handles structural facts. The methodology guide handles interpretation and strategy.
+The automated pipeline (scraping, content audit, hashtag landscape) handles structural facts. The methodology guide handles interpretation and strategy.
 
 ## Skills
 

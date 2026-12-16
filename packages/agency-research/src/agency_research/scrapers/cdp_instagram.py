@@ -258,7 +258,6 @@ class CDPInstagramScraper:
             handle=handle,
             platform="instagram",
             follower_count=0,  # not available without profile scrape
-            avg_engagement_rate=0.0,  # no follower count to normalise against
             avg_likes=sum(p.likes for p in posts) / len(posts),
             avg_comments=sum(p.comments for p in posts) / len(posts),
             top_posts=top_posts,

@@ -11,7 +11,6 @@ from datetime import datetime, timedelta, timezone
 
 from agency_common.models import BrandProfile, FrameworksOutput, ResearchOutput
 from .base import FrameworkBase
-from .engagement_benchmarking import EngagementBenchmarkingFramework
 from .content_audit import ContentAuditFramework
 from .hashtag_landscape import HashtagLandscapeFramework
 
@@ -30,7 +29,6 @@ class FrameworkOrchestrator:
     def __init__(self, dry_run: bool = False):
         self.dry_run = dry_run
         self._frameworks: list[FrameworkBase] = [
-            EngagementBenchmarkingFramework(),
             ContentAuditFramework(),
             HashtagLandscapeFramework(),
         ]

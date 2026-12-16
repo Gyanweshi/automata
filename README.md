@@ -77,7 +77,7 @@ tools and parts fit a request.
 | Agent / skill | 🎯 Role | What It Delivers |
 |---|---|---|
 | 🎛️ **Orchestrator** | Router | Onboards brands and routes research, storyboard, content, calendar and full-pipeline requests. |
-| 🔬 **Research** | Evidence Researcher | Competitor audits, social trends, audience sentiment, engagement benchmarks. |
+| 🔬 **Research** | Evidence Researcher | Competitor audits, social trends, audience sentiment, ad library audits. |
 | 💡 **Ideation** | Strategist | Problem framing, propositions and campaign concepts from sourced frameworks. |
 | 🎬 **Storyboard** | Visual Director | Scene plans, visual direction, image/video prompts, and 3D previz. |
 | ✍️ **Content** | Copywriter | Brand-voice captions, carousels, posts, articles and weekly calendars. |

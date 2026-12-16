@@ -151,7 +151,6 @@ class PostData(BaseModel):
     timestamp: Optional[str] = None
     hashtags: list[str] = Field(default_factory=list)
     media_type: str = ""
-    engagement_rate: float = 0.0
 
 
 class CompetitorAnalysis(BaseModel):
@@ -162,7 +161,6 @@ class CompetitorAnalysis(BaseModel):
     post_count: int = 0
     avg_likes: float = 0.0
     avg_comments: float = 0.0
-    avg_engagement_rate: float = 0.0
     top_posts: list[PostData] = Field(default_factory=list)
     top_hashtags: list[str] = Field(default_factory=list)
     content_types: dict[str, int] = Field(default_factory=dict)
@@ -321,23 +319,6 @@ class AdjacencyReport(BaseModel):
 # Framework Analysis Layer (Step 6)
 # ---------------------------------------------------------------------------
 
-class CompetitorEngagementRow(BaseModel):
-    handle: str
-    platform: str
-    follower_count: int = 0
-    avg_engagement_rate: float = 0.0
-    er_vs_industry_avg: float = 0.0
-    primary_format: str = ""
-
-
-class EngagementBenchmark(BaseModel):
-    computed_at: str = ""
-    industry_avg_er: float = 0.0
-    rows: list[CompetitorEngagementRow] = Field(default_factory=list)
-    top_format_by_er: str = ""
-    summary: str = ""
-
-
 class ContentAuditRow(BaseModel):
     handle: str
     platform: str
@@ -345,14 +326,12 @@ class ContentAuditRow(BaseModel):
     format_mix: dict[str, int] = Field(default_factory=dict)
     posting_frequency: str = ""
     primary_themes: list[str] = Field(default_factory=list)
-    engagement_leader: bool = False
 
 
 class ContentAuditResult(BaseModel):
     computed_at: str = ""
     rows: list[ContentAuditRow] = Field(default_factory=list)
     coverage_gaps: list[str] = Field(default_factory=list)
-    opportunity_formats: list[str] = Field(default_factory=list)
     summary: str = ""
 
 
@@ -373,7 +352,6 @@ class HashtagLandscapeResult(BaseModel):
 
 class FrameworksOutput(BaseModel):
     brand_slug: str
-    engagement_benchmark: Optional[EngagementBenchmark] = None
     content_audit: Optional[ContentAuditResult] = None
     hashtag_landscape: Optional[HashtagLandscapeResult] = None
 

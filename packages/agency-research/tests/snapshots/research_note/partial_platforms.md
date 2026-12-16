@@ -4,9 +4,9 @@
 ## Linkedin
 ### Competitors
 
-| Handle | Followers | Avg Likes | Avg ER% |
-|--------|-----------|-----------|---------|
-| delta-co | 4,200 | 0 | n/a |
+| Handle | Followers | Avg Likes |
+|--------|-----------|-----------|
+| delta-co | 4,200 | n/a |
 
 ## Tiktok
 ---

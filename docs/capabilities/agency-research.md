@@ -9,7 +9,7 @@ sources_read: ["agency-research --help", "skills/agency-research/SKILL.md", "ski
 inventory: cli:agency-research
 entry: agency-research --brand SLUG
 guide: skills/agency-research/SKILL.md
-summary: Competitor and audience research for a brand - scrapes competitor social accounts (Instagram and other platforms), engagement benchmarks, content audit, comments and sentiment listening, ad library audit, visual DNA of feeds, adjacent accounts, hashtag landscape, optional NotebookLM synthesis; writes JSON for the other agents and a vault draft.
+summary: Competitor and audience research for a brand - scrapes competitor social accounts (Instagram and other platforms), content audit, comments and sentiment listening, ad library audit, visual DNA of feeds, adjacent accounts, hashtag landscape, optional NotebookLM synthesis; writes JSON for the other agents and a vault draft.
 ---
 
 # agency-research (research agent CLI)

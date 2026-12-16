@@ -502,18 +502,6 @@ class ResearchAgent:
             post_count = len(research.raw_posts)
             parts.append(f"## {platform.capitalize()} ({comp_count} competitors, {post_count} posts)\n")
 
-            # avg_engagement_rate is already a percentage (scrapers multiply by 100), so print it as-is.
-            # Without a follower count there is no rate to report.
-            active = [c for c in research.competitors if c.avg_engagement_rate > 0 and c.follower_count > 0]
-            if active:
-                top = max(active, key=lambda c: c.avg_engagement_rate)
-                parts.append(
-                    f"**Highest engagement**: {top.handle} "
-                    f"({top.avg_engagement_rate:.2f}% avg) — "
-                    f"{top.follower_count:,} followers, "
-                    f"posting {top.posting_frequency or 'unknown frequency'}."
-                )
-
             format_counter: Counter = Counter()
             for c in research.competitors:
                 for fmt, cnt in c.content_types.items():
@@ -535,9 +523,10 @@ class ResearchAgent:
                 if stable:
                     parts.append(f"**Established tags**: {', '.join(h.tag for h in stable[:5])}.")
 
-            top_posts = sorted(research.raw_posts, key=lambda p: p.likes + p.comments * 3, reverse=True)[:3]
+            # Ranked by likes as the page shows them; a boosted post ranks here too, so this is not "best performing".
+            top_posts = sorted(research.raw_posts, key=lambda p: (p.likes, p.comments), reverse=True)[:3]
             if top_posts:
-                parts.append("\n**Top performing posts:**")
+                parts.append("\n**Most liked posts:**")
                 for post in top_posts:
                     snippet = post.caption[:120].replace("\n", " ").strip()
                     if len(post.caption) > 120:

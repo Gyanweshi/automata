@@ -58,7 +58,6 @@ def _brand() -> BrandProfile:
 
 
 def _instagram_full() -> PlatformResearch:
-    # Engagement rates use the scrapers' unit: percent already (3.12 means 3.12%).
     long_caption = "Morning routine for busy parents.\nStep one: " + "plan the week ahead, " * 8
     return PlatformResearch(
         platform="instagram",
@@ -66,14 +65,14 @@ def _instagram_full() -> PlatformResearch:
         competitors=[
             CompetitorAnalysis(
                 handle="@alpha", platform="instagram", follower_count=125000, avg_likes=3400.4,
-                avg_engagement_rate=3.12, content_types={"reel": 12, "carousel": 5, "image": 2},
+                content_types={"reel": 12, "carousel": 5, "image": 2},
                 posting_frequency="4x per week",
             ),
             CompetitorAnalysis(
                 handle="@beta", platform="instagram", follower_count=8800, avg_likes=410.6,
-                avg_engagement_rate=5.87, content_types={"carousel": 9, "reel": 3, "story": 1},
+                content_types={"carousel": 9, "reel": 3, "story": 1},
             ),
-            # Zero engagement: must not be picked as "highest engagement".
+            # No follower count or likes read: the tables must show n/a, not 0.
             CompetitorAnalysis(handle="@gamma", platform="instagram", follower_count=0),
         ],
         trending_hashtags=[

@@ -4,11 +4,11 @@
 ## Instagram
 ### Competitors
 
-| Handle | Followers | Avg Likes | Avg ER% |
-|--------|-----------|-----------|---------|
-| @alpha | 125,000 | 3400 | 3.12% |
-| @beta | 8,800 | 411 | 5.87% |
-| @gamma | n/a | 0 | n/a |
+| Handle | Followers | Avg Likes |
+|--------|-----------|-----------|
+| @alpha | 125,000 | 3400 |
+| @beta | 8,800 | 411 |
+| @gamma | n/a | n/a |
 
 ### Trending Hashtags
 
@@ -34,9 +34,9 @@
 ## Linkedin
 ### Competitors
 
-| Handle | Followers | Avg Likes | Avg ER% |
-|--------|-----------|-----------|---------|
-| delta-co | 4,200 | 0 | n/a |
+| Handle | Followers | Avg Likes |
+|--------|-----------|-----------|
+| delta-co | 4,200 | n/a |
 
 ## Community Listening Node (reddit, quora)
 

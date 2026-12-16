@@ -52,8 +52,6 @@ def summarize(analysis: CompetitorAnalysis, posts: list[PostData]) -> Competitor
         analysis.top_posts = sorted(posts, key=lambda p: p.likes + p.comments + p.shares, reverse=True)[:5]
         analysis.avg_likes = sum(p.likes for p in posts) / len(posts)
         analysis.avg_comments = sum(p.comments for p in posts) / len(posts)
-        if analysis.follower_count:
-            analysis.avg_engagement_rate = round((analysis.avg_likes + analysis.avg_comments) / analysis.follower_count * 100, 4)
         analysis.top_hashtags = [t for t, _ in Counter(t for p in posts for t in p.hashtags).most_common(10)]
         analysis.content_types = dict(Counter(p.media_type or "post" for p in posts))
     return analysis

@@ -54,7 +54,10 @@ You are the research agent. When the user runs `/agency research`, collect compe
    agency-research --brand <brand-slug> --latest --format json
    ```
    Then synthesize a concise research brief covering:
-   - Top competitor insights (followers, engagement rate, content types)
+   - Top competitor insights (followers, likes and comments as the page shows them, content types)
+   - Never calculate or report an engagement rate for an account we do not own: public counts mix
+     paid boosts with organic reach, and nothing on the page tells them apart. Call a list "most liked",
+     not "best performing". For a client's own account, use its Insights instead.
    - Top trending hashtags with trend direction
    - Key content themes
    - Audience sentiment breakdown

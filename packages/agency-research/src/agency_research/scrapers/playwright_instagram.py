@@ -334,11 +334,6 @@ class PlaywrightInstagramScraper:
                         analysis.top_posts = posts[:5]
                         analysis.avg_likes = sum(p.likes for p in posts) / len(posts)
                         analysis.avg_comments = sum(p.comments for p in posts) / len(posts)
-                        if analysis.follower_count and analysis.follower_count > 0:
-                            analysis.avg_engagement_rate = (
-                                (analysis.avg_likes + analysis.avg_comments)
-                                / analysis.follower_count * 100
-                            )
                         all_tags = [t for p in posts for t in p.hashtags]
                         analysis.top_hashtags = [t for t, _ in Counter(all_tags).most_common(10)]
                         type_counts: dict = defaultdict(int)
@@ -395,11 +390,6 @@ class PlaywrightInstagramScraper:
                 analysis.top_posts = posts[:5]
                 analysis.avg_likes = sum(p.likes for p in posts) / len(posts)
                 analysis.avg_comments = sum(p.comments for p in posts) / len(posts)
-                if analysis.follower_count and analysis.follower_count > 0:
-                    analysis.avg_engagement_rate = (
-                        (analysis.avg_likes + analysis.avg_comments)
-                        / analysis.follower_count * 100
-                    )
                 all_tags = [t for p in posts for t in p.hashtags]
                 analysis.top_hashtags = [t for t, _ in Counter(all_tags).most_common(10)]
                 type_counts: dict = defaultdict(int)

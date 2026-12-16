@@ -56,14 +56,14 @@ def _bullets(items, limit: int = 10) -> str:
     return "\n".join(f"- {item}" for item in list(items)[:limit])
 
 
-def _followers_and_rate(c) -> tuple[str, str]:
+def _followers_and_likes(c) -> tuple[str, str]:
     """
-    A count or rate of 0 means the scrape did not get it (no follower count, or no posts read),
-    so show n/a rather than a fake 0 or 0.00%.
+    Raw public counts only; no engagement rate, since public counts mix in paid boosts.
+    A 0 means the scrape did not get the count (or likes are hidden), so show n/a rather than a fake 0.
     """
     followers = f"{c.follower_count:,}" if c.follower_count > 0 else "n/a"
-    rate = f"{c.avg_engagement_rate:.2f}%" if c.follower_count > 0 and c.avg_engagement_rate > 0 else "n/a"
-    return followers, rate
+    likes = f"{c.avg_likes:.0f}" if c.avg_likes > 0 else "n/a"
+    return followers, likes
 
 
 def _research_sections(output: ResearchOutput) -> list[tuple[str, list[str]]]:
@@ -71,8 +71,8 @@ def _research_sections(output: ResearchOutput) -> list[tuple[str, list[str]]]:
     for platform, research in output.platforms.items():
         cards = []
         if research.competitors:
-            rows = ["| Handle | Followers | Avg ER% |", "|---|---|---|"]
-            rows += ["| {} | {} | {} |".format(c.handle, *_followers_and_rate(c))
+            rows = ["| Handle | Followers | Avg likes |", "|---|---|---|"]
+            rows += ["| {} | {} | {} |".format(c.handle, *_followers_and_likes(c))
                      for c in research.competitors[:10]]
             cards.append("**Competitors**\n\n" + "\n".join(rows))
         if research.trending_hashtags:
@@ -136,11 +136,11 @@ def _render_markdown(output: ResearchOutput) -> str:
         lines.append(f"## {platform.capitalize()}")
         if research.competitors:
             lines.append("### Competitors\n")
-            lines.append("| Handle | Followers | Avg Likes | Avg ER% |")
-            lines.append("|--------|-----------|-----------|---------|")
+            lines.append("| Handle | Followers | Avg Likes |")
+            lines.append("|--------|-----------|-----------|")
             for c in research.competitors:
-                followers, rate = _followers_and_rate(c)
-                lines.append(f"| {c.handle} | {followers} | {c.avg_likes:.0f} | {rate} |")
+                followers, likes = _followers_and_likes(c)
+                lines.append(f"| {c.handle} | {followers} | {likes} |")
             lines.append("")
 
         if research.trending_hashtags:

@@ -2,13 +2,12 @@
 
 ## Instagram (3 competitors, 4 posts)
 
-**Highest engagement**: @beta (5.87% avg) — 8,800 followers, posting unknown frequency.
 **Format distribution**: reel (15), carousel (14), image (2).
 **Competitor content themes**: Theme 0, Theme 1, Theme 2, Theme 3, Theme 4, Theme 5.
 **Rising tags**: #rising0, #rising1, #rising2, #rising3, #rising4.
 **Established tags**: #stable0, #stable1, #stable2, #stable3, #stable4.
 
-**Top performing posts:**
+**Most liked posts:**
 - 5,400 likes / 310 comments [reel]: "Morning routine for busy parents. Step one: plan the week ahead, plan the week ahead, plan the week ahead, plan the week..."
 - 1,500 likes / 40 comments [carousel]: "Exactly 120 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 - 900 likes / 12 comments [post]: "Short one"

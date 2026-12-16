@@ -28,7 +28,7 @@
 "cost": "free",
 "name": "agency-research (research agent CLI)",
 "path": "docs/capabilities/agency-research.md",
-"summary": "Competitor and audience research for a brand - scrapes competitor social accounts (Instagram and other platforms), engagement benchmarks, content audit, comments and sentiment listening, ad library audit, visual DNA of feeds, adjacent accounts, hashtag landscape, optional NotebookLM synthesis; writes JSON for the other agents and a vault draft."
+"summary": "Competitor and audience research for a brand - scrapes competitor social accounts (Instagram and other platforms), content audit, comments and sentiment listening, ad library audit, visual DNA of feeds, adjacent accounts, hashtag landscape, optional NotebookLM synthesis; writes JSON for the other agents and a vault draft."
 },
 "agency-storyboard": {
 "audited": "2026-12-13",
@@ -467,7 +467,6 @@
 "behind": 2,
 "bell": 1,
 "bench": 1,
-"benchmark": 1,
 "bend": 1,
 "best": 1,
 "between": 5,
@@ -805,7 +804,6 @@
 "end": 2,
 "endgrain": 1,
 "energy": 1,
-"engagement": 1,
 "engine": 19,
 "engrav": 5,
 "engrave": 2,
@@ -2315,7 +2313,7 @@
 {
 "card": "agency-research",
 "section": "summary",
-"text": "Competitor and audience research for a brand - scrapes competitor social accounts (Instagram and other platforms), engagement benchmarks, content audit, comments and sentiment listening, ad library audit, visual DNA of feeds, adjacent accounts, hashtag landscape, optional NotebookLM synthesis; writes JSON for the other agents and a vault draft.",
+"text": "Competitor and audience research for a brand - scrapes competitor social accounts (Instagram and other platforms), content audit, comments and sentiment listening, ad library audit, visual DNA of feeds, adjacent accounts, hashtag landscape, optional NotebookLM synthesis; writes JSON for the other agents and a vault draft.",
 "tokens": [
 "agency",
 "research",
@@ -2335,8 +2333,6 @@
 "instagram",
 "other",
 "platform",
-"engagement",
-"benchmark",
 "content",
 "audit",
 "comment",
