@@ -67,7 +67,8 @@ locally and needs no generation credits.
 - Max 2200 characters including hashtags
 - Hook on line 1 - no context, no preamble, just the hook
 - Short paragraphs (1-3 lines) with line breaks between
-- Put most hashtags in first comment (mention inline: max 2-3)
+- At most 5 hashtags (Instagram's cap); they are labels, not reach. Put the words people search for in the caption itself
+- Never use a competitor's brand tag, even when research lists it among the competitors' tags
 - End with a clear CTA
 
 **Instagram carousels:**

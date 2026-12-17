@@ -5,6 +5,7 @@ from agency_common.models import BrandProfile, ContentPiece, ResearchOutput
 
 from ..voice import BrandVoiceEngine
 
+MAX_HASHTAGS = 5
 CAPTION_LIMIT = 2200
 REEL_CAPTION_LIMIT = 2200
 SCRIPT_FRAMEWORKS = ("timeline", "retention")
@@ -36,7 +37,8 @@ class InstagramWriter:
             broad = ig.hashtag_groups.broad[:5]
             hashtag_guidance = f"Niche: {', '.join(niche)}; Broad: {', '.join(broad)}"
 
-        # Pull trending hashtags from research if available
+        # The competitors' own tags from research: context only, never added to the brand's tags (they include
+        # the competitors' brand names).
         trending_tags: list[str] = []
         if research and "instagram" in research.platforms:
             ig_research = research.platforms["instagram"]
@@ -141,8 +143,11 @@ class InstagramWriter:
             lines += ["", "**Rules:**"] + [f"- {d}" for d in vc["dos"][:3]]
         if hashtag_guidance:
             lines += ["", f"**Hashtag pool**: {hashtag_guidance}"]
+        lines.append(f"**Hashtags**: at most {MAX_HASHTAGS}. Put the words people search for in the caption itself: "
+                     "Instagram search reads caption words.")
         if trending:
-            lines.append(f"**Trending tags to consider**: {', '.join(trending)}")
+            lines.append(f"**Tags competitors put on their own posts** (context; never use their brand tags): "
+                         f"{', '.join(trending)}")
         lines += [
             "",
             "---",
@@ -291,13 +296,13 @@ class InstagramWriter:
         ig = self.brand.platforms.instagram
         if not ig:
             return []
-        tags = (ig.hashtag_groups.niche[:3]
-                + ig.hashtag_groups.broad[:3]
-                + ig.hashtag_groups.branded[:1])
-        if research and "instagram" in research.platforms:
-            trending = [h.tag for h in research.platforms["instagram"].trending_hashtags[:3]]
-            tags += [t for t in trending if t not in tags]
-        return tags[:12]
+        # Instagram caps posts at 5 hashtags, and they are labels, not reach. The brand's own groups only:
+        # research's "trending" tags are the competitors' own, brand names included.
+        tags: list[str] = []
+        for tag in (ig.hashtag_groups.branded[:1] + ig.hashtag_groups.niche[:3] + ig.hashtag_groups.broad[:1]):
+            if tag not in tags:
+                tags.append(tag)
+        return tags[:MAX_HASHTAGS]
 
     def _cta_options(self) -> list[str]:
         return [
