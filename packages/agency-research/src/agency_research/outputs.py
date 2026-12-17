@@ -142,23 +142,6 @@ def _research_sections(output: ResearchOutput) -> list[tuple[str, list[str]]]:
         if al.top_ctas:
             cards.append("**Dominant CTAs**\n" + _bullets(al.top_ctas, 5))
         sections.append(("Ad library", cards))
-    vd = output.visual_dna
-    if vd and vd.dominant_aesthetic:
-        rows = [("Aesthetic", vd.dominant_aesthetic), ("Colour", vd.color_palette_trend),
-                ("Typography", vd.typography_trend), ("Pacing", vd.pacing_trend),
-                ("Industry standard", vd.industry_standard_aesthetic)]
-        card = "\n".join(f"- **{k}**: {v}" for k, v in rows if v)
-        if vd.pattern_interrupt_opportunity:
-            card += f"\n\n> **Pattern interrupt**: {vd.pattern_interrupt_opportunity}"
-        sections.append(("Visual DNA", [card]))
-    ca = output.comment_analysis
-    if ca and ca.clusters:
-        cards = [f"**{c.category.replace('_', ' ').title()}**\n" + _bullets(c.items, 6)
-                 for c in ca.clusters if c.items]
-        if ca.content_pillars:
-            cards.append("**Content pillars**\n" + _bullets(ca.content_pillars))
-        if cards:
-            sections.append(("Audience", cards))
     ar = output.adjacency_report
     if ar and ar.top_opportunities:
         sections.append(("Adjacent opportunities", [_bullets(ar.top_opportunities)]))
@@ -252,43 +235,6 @@ def _render_markdown(output: ResearchOutput, evidence_links: dict[tuple[str, str
             for ad in sorted(al.ads, key=lambda a: a.days_running, reverse=True)[:8]:
                 hook = (ad.hook or ad.ad_copy)[:60].replace("|", "/")
                 lines.append(f"| {ad.page_name} | {ad.days_running} | {hook} |")
-            lines.append("")
-
-    # ---- Step 3: Visual DNA ----
-    vd = output.visual_dna
-    if vd and vd.dominant_aesthetic:
-        lines.append("## Visual DNA\n")
-        lines.append("| Dimension | Analysis |")
-        lines.append("|-----------|----------|")
-        lines.append(f"| Dominant aesthetic | {vd.dominant_aesthetic} |")
-        if vd.color_palette_trend:
-            lines.append(f"| Color direction | {vd.color_palette_trend} |")
-        if vd.typography_trend:
-            lines.append(f"| Typography | {vd.typography_trend} |")
-        if vd.pacing_trend:
-            lines.append(f"| Pacing | {vd.pacing_trend} |")
-        if vd.industry_standard_aesthetic:
-            lines.append(f"| Industry standard | {vd.industry_standard_aesthetic} |")
-        lines.append("")
-        if vd.pattern_interrupt_opportunity:
-            lines.append(f"> **Pattern interrupt opportunity**: {vd.pattern_interrupt_opportunity}\n")
-
-    # ---- Step 4: Audience intelligence ----
-    ca = output.comment_analysis
-    if ca and ca.clusters:
-        lines.append("## Audience Intelligence (LLM Analysis)\n")
-        for cluster in ca.clusters:
-            if not cluster.items:
-                continue
-            label = cluster.category.replace("_", " ").title()
-            lines.append(f"### {label}\n")
-            for item in cluster.items:
-                lines.append(f"- {item}")
-            lines.append("")
-        if ca.content_pillars:
-            lines.append("### Suggested Content Pillars\n")
-            for pillar in ca.content_pillars:
-                lines.append(f"- {pillar}")
             lines.append("")
 
     # ---- Step 5: Adjacency map ----

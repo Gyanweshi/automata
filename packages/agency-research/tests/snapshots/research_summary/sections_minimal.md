@@ -4,15 +4,6 @@
 
 ## Meta Ad Library (1 long-running ads)
 
-## Visual DNA
-
-**Dominant aesthetic**: Plain
-
-## Audience Intelligence (LLM Comment Analysis)
-
-**Misc:**
-- One
-
 ## Cross-Industry Adjacency Map
 
 **Retail** (unknown): 

@@ -74,39 +74,6 @@ How the competitors' own captions read, word by word; not what their audience sa
 
 **Emerging keywords**: kw0, kw1, kw2, kw3, kw4, kw5, kw6, kw7, kw8, kw9, kw10, kw11, kw12, kw13, kw14
 
-## Visual DNA
-
-| Dimension | Analysis |
-|-----------|----------|
-| Dominant aesthetic | Warm natural light, handheld |
-| Color direction | Muted earth tones |
-| Typography | Bold sans captions |
-| Pacing | Fast cuts under 2s |
-| Industry standard | Studio-lit product close-ups |
-
-> **Pattern interrupt opportunity**: Slow single-take shots
-
-## Audience Intelligence (LLM Analysis)
-
-### Pain Points
-
-- Pain 0
-- Pain 1
-- Pain 2
-- Pain 3
-- Pain 4
-- Pain 5
-- Pain 6
-
-### Praise
-
-- Love the tone
-
-### Suggested Content Pillars
-
-- How-to
-- Behind the scenes
-
 ## Cross-Industry Adjacency Map
 
 ### Industry 0 _?_

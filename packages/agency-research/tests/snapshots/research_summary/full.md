@@ -49,31 +49,6 @@ Cross-reference with Snapshot Brand's content pillars to identify angles they're
 
 **Dominant CTAs**: Shop now, Learn more, Sign up, Book
 
-## Visual DNA
-
-**Dominant aesthetic**: Warm natural light, handheld
-**Color direction**: Muted earth tones
-**Content pacing**: Fast cuts under 2s
-**Industry standard**: Studio-lit product close-ups
-
-**Pattern interrupt opportunity**: Slow single-take shots
-
-## Audience Intelligence (LLM Comment Analysis)
-
-**Pain Points:**
-- Pain 0
-- Pain 1
-- Pain 2
-- Pain 3
-- Pain 4
-
-**Praise:**
-- Love the tone
-
-**Suggested content pillars:**
-- How-to
-- Behind the scenes
-
 ## Cross-Industry Adjacency Map
 
 **Industry 0** (unknown): Trend 0

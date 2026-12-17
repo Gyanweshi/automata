@@ -21,8 +21,6 @@ from agency_common.models import (
     BrandPlatformConfig,
     BrandPlatforms,
     BrandProfile,
-    CommentAnalysis,
-    CommentCluster,
     CommunityPost,
     CompetitorAnalysis,
     ContentTheme,
@@ -32,7 +30,6 @@ from agency_common.models import (
     PostData,
     ResearchOutput,
     SentimentReport,
-    VisualDNA,
 )
 from agency_research.agent import ResearchAgent
 from agency_research.outputs import _render_markdown, _research_sections
@@ -42,7 +39,7 @@ UPDATE = os.environ.get("UPDATE_SNAPSHOTS") == "1"
 FIXED_TIME = "2026-01-01T00:00:00"
 
 KINDS = (("research_summary", ".md"), ("research_note", ".md"), ("research_canvas_sections", ".json"))
-OPTIONAL_SECTIONS = ("listening_node", "ad_library", "visual_dna", "comment_analysis", "adjacency_report")
+OPTIONAL_SECTIONS = ("listening_node", "ad_library", "adjacency_report")
 
 
 # ---------------------------------------------------------------------------
@@ -148,30 +145,6 @@ def _ad_library_full() -> AdLibraryReport:
     )
 
 
-def _visual_dna_full() -> VisualDNA:
-    return VisualDNA(
-        analyzed_at=FIXED_TIME,
-        dominant_aesthetic="Warm natural light, handheld",
-        color_palette_trend="Muted earth tones",
-        typography_trend="Bold sans captions",
-        pacing_trend="Fast cuts under 2s",
-        industry_standard_aesthetic="Studio-lit product close-ups",
-        pattern_interrupt_opportunity="Slow single-take shots",
-    )
-
-
-def _comment_analysis_full() -> CommentAnalysis:
-    return CommentAnalysis(
-        analyzed_at=FIXED_TIME,
-        clusters=[
-            CommentCluster(category="pain_points", items=[f"Pain {i}" for i in range(7)]),
-            CommentCluster(category="questions", items=[]),  # empty cluster: skipped
-            CommentCluster(category="praise", items=["Love the tone"]),
-        ],
-        content_pillars=["How-to", "Behind the scenes"],
-    )
-
-
 def _adjacency_full() -> AdjacencyReport:
     return AdjacencyReport(
         analyzed_at=FIXED_TIME,
@@ -189,8 +162,6 @@ def _minimal_sections() -> dict:
     return {
         "listening_node": ListeningNodeReport(posts=[CommunityPost(source="reddit")]),
         "ad_library": AdLibraryReport(ads=[AdLibraryAd(page_name="Solo")]),
-        "visual_dna": VisualDNA(dominant_aesthetic="Plain"),
-        "comment_analysis": CommentAnalysis(clusters=[CommentCluster(category="misc", items=["One"])]),
         "adjacency_report": AdjacencyReport(insights=[AdjacencyInsight(source_industry="Retail")]),
     }
 
@@ -200,8 +171,6 @@ def _present_but_empty_sections() -> dict:
     return {
         "listening_node": ListeningNodeReport(top_questions=["Asked but no posts?"]),
         "ad_library": AdLibraryReport(winning_angles=["Angle without ads"]),
-        "visual_dna": VisualDNA(color_palette_trend="Colour without aesthetic"),
-        "comment_analysis": CommentAnalysis(content_pillars=["Pillar without clusters"]),
         "adjacency_report": AdjacencyReport(top_opportunities=["Opportunity without insights"]),
     }
 
@@ -210,8 +179,6 @@ def _full_sections() -> dict:
     return {
         "listening_node": _listening_full(),
         "ad_library": _ad_library_full(),
-        "visual_dna": _visual_dna_full(),
-        "comment_analysis": _comment_analysis_full(),
         "adjacency_report": _adjacency_full(),
     }
 
@@ -274,8 +241,6 @@ def _summary(output: ResearchOutput) -> str:
         output.platforms,
         listening_node=output.listening_node,
         ad_library=output.ad_library,
-        visual_dna=output.visual_dna,
-        comment_analysis=output.comment_analysis,
         adjacency_report=output.adjacency_report,
     )
 

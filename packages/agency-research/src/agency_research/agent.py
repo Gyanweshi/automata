@@ -1,11 +1,13 @@
 """ResearchAgent — orchestrates scrapers and analyzers for a brand.
 
-Five-step deep research pipeline:
+Deep research steps:
   1. Listening node   — Reddit, YouTube RSS, X/Twitter community posts
   2. Meta Ad Library  — active ads running 30+ days (what converts)
-  3. Visual DNA       — aesthetic trend analysis and pattern interrupt opportunity
-  4. Comment analysis — LLM-extracted fears, questions, knowledge gaps, content pillars
   5. Adjacency map    — cross-industry narrative/visual trends bleeding into the category
+
+Steps 3 (visual DNA) and 4 (comment analysis) were removed on 2026-12-17: they sent an LLM only captions and like
+counts, yet reported colour palettes and audience psychology. Visual style and what customers say are read from the
+post images and real comments in the session (skills/agency-research/SKILL.md).
 """
 from __future__ import annotations
 
@@ -24,21 +26,17 @@ from agency_common.models import (
     AdLibraryReport,
     AdjacencyReport,
     BrandProfile,
-    CommentAnalysis,
     ListeningNodeReport,
     PlatformResearch,
     PostData,
     ResearchOutput,
-    VisualDNA,
 )
 from .frameworks import FrameworkOrchestrator
 from .analyzers import (
     AdjacencyMapper,
-    CommentAnalyzer,
     CompetitorAnalyzer,
     SentimentAnalyzer,
     TrendAnalyzer,
-    VisualAnalyzer,
 )
 from .scrapers import (
     BrowserActInstagramScraper,
@@ -167,19 +165,7 @@ class ResearchAgent:
         self.trend_analyzer = TrendAnalyzer()
         self.sentiment_analyzer = SentimentAnalyzer()
 
-        # Steps 3–5 analyzers
-        self.visual_analyzer = VisualAnalyzer(
-            anthropic_api_key=self.config.anthropic_api_key,
-            openai_api_base=self.config.openai_api_base,
-            openai_api_key=self.config.openai_api_key,
-            dry_run=dry_run,
-        )
-        self.comment_analyzer = CommentAnalyzer(
-            anthropic_api_key=self.config.anthropic_api_key,
-            openai_api_base=self.config.openai_api_base,
-            openai_api_key=self.config.openai_api_key,
-            dry_run=dry_run,
-        )
+        # Step 5 analyzer
         self.adjacency_mapper = AdjacencyMapper(
             anthropic_api_key=self.config.anthropic_api_key,
             openai_api_base=self.config.openai_api_base,
@@ -208,8 +194,6 @@ class ResearchAgent:
         post_count: int = 20,
         enable_listening: bool | None = None,
         enable_ads: bool | None = None,
-        enable_visual_dna: bool | None = None,
-        enable_comments: bool | None = None,
         enable_adjacencies: bool | None = None,
         parallel: bool = False,
         max_workers: int = 4,
@@ -225,8 +209,6 @@ class ResearchAgent:
             post_count: posts per competitor
             enable_listening: Step 1 — community listening node
             enable_ads: Step 2 — Meta Ad Library audit
-            enable_visual_dna: Step 3 — visual DNA (off unless True: it sees captions and counts, no images)
-            enable_comments: Step 4 — "comment" analysis (off unless True: it sees the brands' captions, no comments)
             enable_adjacencies: Step 5 — cross-industry adjacency map
             parallel: run independent platform/source/analyzer jobs concurrently
             max_workers: upper bound for concurrent jobs when parallel is enabled
@@ -242,11 +224,6 @@ class ResearchAgent:
             brand.community.subreddits or brand.community.youtube_channels or brand.community.x_lists
         )
         do_ads = enable_ads if enable_ads is not None else bool(brand.meta_ads.keywords)
-        # Off by default: neither step sees what it describes. Visual DNA names a colour palette from captions and
-        # like counts; "comment analysis" reads the brands' own captions, not one comment. Their output read as
-        # audience and visual evidence it was not. Real comments and post images are the replacement.
-        do_visual_dna = bool(enable_visual_dna)
-        do_comments = bool(enable_comments)
         do_adjacencies = enable_adjacencies if enable_adjacencies is not None else bool(brand.adjacent_industries)
 
         if platforms is None:
@@ -321,22 +298,9 @@ class ResearchAgent:
             listening_node = source_results.get("listening_node") if do_listening else None
             ad_library = source_results.get("ad_library") if do_ads else None
 
-        # ---- Step 3: Visual DNA ----
-        visual_dna: VisualDNA | None = None
-        # ---- Step 4: Comment / audience analysis ----
-        comment_analysis: CommentAnalysis | None = None
         # ---- Step 5: Adjacency mapping ----
         adjacency_report: AdjacencyReport | None = None
-        analysis_tasks: dict[str, Callable[[], VisualDNA | CommentAnalysis | AdjacencyReport]] = {}
-        if do_visual_dna and competitor_posts:
-            LOGGER.info("Step 3: Extracting visual DNA from %d competitor posts", len(competitor_posts))
-            analysis_tasks["visual_dna"] = lambda: self.visual_analyzer.analyze(competitor_posts)
-        if do_comments and competitor_posts:
-            LOGGER.info("Step 4: Running LLM comment analysis on %d competitor posts", len(competitor_posts))
-            analysis_tasks["comment_analysis"] = lambda: self.comment_analyzer.analyze(
-                posts=competitor_posts,
-                subject=f"{brand.name} — {brand.audience.primary}",
-            )
+        analysis_tasks: dict[str, Callable[[], AdjacencyReport]] = {}
         if do_adjacencies:
             LOGGER.info("Step 5: Mapping cross-industry adjacencies for %s", brand.slug)
             analysis_tasks["adjacency_report"] = lambda: self.adjacency_mapper.map(
@@ -350,8 +314,6 @@ class ResearchAgent:
                 if parallel
                 else {name: task() for name, task in analysis_tasks.items()}
             )
-            visual_dna = analysis_results.get("visual_dna") if do_visual_dna else None
-            comment_analysis = analysis_results.get("comment_analysis") if do_comments else None
             adjacency_report = analysis_results.get("adjacency_report") if do_adjacencies else None
 
         # ---- Step 6: Framework analysis layer ----
@@ -365,8 +327,6 @@ class ResearchAgent:
                 cross_platform_themes=cross_themes,
                 listening_node=listening_node,
                 ad_library=ad_library,
-                visual_dna=visual_dna,
-                comment_analysis=comment_analysis,
                 adjacency_report=adjacency_report,
             ),
             brand=brand,
@@ -380,8 +340,6 @@ class ResearchAgent:
             cross_platform_themes=cross_themes,
             listening_node=listening_node,
             ad_library=ad_library,
-            visual_dna=visual_dna,
-            comment_analysis=comment_analysis,
             adjacency_report=adjacency_report,
             frameworks=frameworks_output,
             summary=self._generate_summary(
@@ -389,8 +347,6 @@ class ResearchAgent:
                 platform_results,
                 listening_node=listening_node,
                 ad_library=ad_library,
-                visual_dna=visual_dna,
-                comment_analysis=comment_analysis,
                 adjacency_report=adjacency_report,
             ),
         )
@@ -543,8 +499,6 @@ class ResearchAgent:
         results: dict[str, PlatformResearch],
         listening_node: ListeningNodeReport | None = None,
         ad_library: AdLibraryReport | None = None,
-        visual_dna: VisualDNA | None = None,
-        comment_analysis: CommentAnalysis | None = None,
         adjacency_report: AdjacencyReport | None = None,
     ) -> str:
         parts = [f"# Research Summary: {brand.name}\n"]
@@ -647,36 +601,6 @@ class ResearchAgent:
                 parts.append("")
             if ad_library.top_ctas:
                 parts.append(f"**Dominant CTAs**: {', '.join(ad_library.top_ctas[:4])}\n")
-
-        # ---- Step 3: Visual DNA ----
-        if visual_dna and visual_dna.dominant_aesthetic:
-            parts.append("## Visual DNA\n")
-            parts.append(f"**Dominant aesthetic**: {visual_dna.dominant_aesthetic}")
-            if visual_dna.color_palette_trend:
-                parts.append(f"**Color direction**: {visual_dna.color_palette_trend}")
-            if visual_dna.pacing_trend:
-                parts.append(f"**Content pacing**: {visual_dna.pacing_trend}")
-            if visual_dna.industry_standard_aesthetic:
-                parts.append(f"**Industry standard**: {visual_dna.industry_standard_aesthetic}")
-            if visual_dna.pattern_interrupt_opportunity:
-                parts.append(f"\n**Pattern interrupt opportunity**: {visual_dna.pattern_interrupt_opportunity}")
-            parts.append("")
-
-        # ---- Step 4: Comment / audience analysis ----
-        if comment_analysis and comment_analysis.clusters:
-            parts.append("## Audience Intelligence (LLM Comment Analysis)\n")
-            for cluster in comment_analysis.clusters:
-                if cluster.items:
-                    label = cluster.category.replace("_", " ").title()
-                    parts.append(f"**{label}:**")
-                    for item in cluster.items[:5]:
-                        parts.append(f"- {item}")
-                    parts.append("")
-            if comment_analysis.content_pillars:
-                parts.append("**Suggested content pillars:**")
-                for pillar in comment_analysis.content_pillars:
-                    parts.append(f"- {pillar}")
-                parts.append("")
 
         # ---- Step 5: Adjacency report ----
         if adjacency_report and adjacency_report.insights:

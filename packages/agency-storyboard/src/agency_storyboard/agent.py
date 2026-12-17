@@ -95,7 +95,6 @@ class StoryboardAgent:
                 tool=tool or "nano_banana_2",
                 aspect_ratio=aspect_ratio,
                 detail_mode=detail_mode,
-                visual_dna=research.visual_dna if research else None,
             )]
         else:
             scenes = scene_builder.breakdown_carousel(topic, slide_count=slide_count)

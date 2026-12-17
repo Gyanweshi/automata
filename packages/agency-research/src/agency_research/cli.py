@@ -145,14 +145,14 @@ def build_parser() -> argparse.ArgumentParser:
     # Deep research pipeline flags (auto-enabled when brand YAML has relevant config)
     intel = p.add_argument_group(
         "deep intelligence",
-        "Steps 1-5 of the extended research pipeline. Each auto-enables when the "
+        "Listening (1), ad audit (2) and adjacencies (5). Each auto-enables when the "
         "brand YAML has the relevant config (subreddits, meta_ads.keywords, etc). "
         "Use --all-intel to force-enable all, or the individual flags to override.",
     )
     intel.add_argument(
         "--all-intel",
         action="store_true",
-        help="Force-enable listening, ad audit and adjacencies (not --visual-dna or --comments, which guess from captions)",
+        help="Force-enable the listening, ad audit and adjacency steps",
     )
     intel.add_argument(
         "--listen",
@@ -176,18 +176,6 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Disable Step 2 even if brand has meta_ads.keywords",
     )
-    intel.add_argument(
-        "--visual-dna",
-        action="store_true",
-        help="Step 3, off by default: an LLM guesses the visual style from captions and like counts; it sees no images",
-    )
-    intel.add_argument(
-        "--comments",
-        action="store_true",
-        help="Step 4, off by default: an LLM reads the competitors' own captions (not comments) for audience themes",
-    )
-    intel.add_argument("--no-visual-dna", action="store_true", help=argparse.SUPPRESS)  # the old default-on switches
-    intel.add_argument("--no-comments", action="store_true", help=argparse.SUPPRESS)
     intel.add_argument(
         "--adjacencies",
         action="store_true",
@@ -280,8 +268,6 @@ def main():
 
     enable_listening = _flag("listen", "no_listen")
     enable_ads = _flag("audit_ads", "no_audit_ads")
-    enable_visual_dna = bool(args.visual_dna) and not args.no_visual_dna
-    enable_comments = bool(args.comments) and not args.no_comments
     enable_adjacencies = _flag("adjacencies", "no_adjacencies")
 
     browser_act_proxy_region = (
@@ -317,8 +303,6 @@ def main():
         post_count=args.post_count,
         enable_listening=enable_listening,
         enable_ads=enable_ads,
-        enable_visual_dna=enable_visual_dna,
-        enable_comments=enable_comments,
         enable_adjacencies=enable_adjacencies,
         parallel=args.parallel,
         max_workers=args.max_workers,

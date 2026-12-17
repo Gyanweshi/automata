@@ -1,4 +1,4 @@
-# {"id": "agency-research", "source": "cli:agency-research", "refreshed": "2026-12-16", "pins": {}}
+# {"id": "agency-research", "source": "cli:agency-research", "refreshed": "2026-12-17", "pins": {}}
 --adjacencies
 --all-intel
 --audit-ads
@@ -15,6 +15,7 @@
 --dry-run
 --evidence-screenshots
 --format
+--hashtag-pages
 --instagram-login-mode
 --latest
 --list
@@ -23,10 +24,8 @@
 --mode
 --no-adjacencies
 --no-audit-ads
---no-comments
 --no-listen
 --no-markdown
---no-visual-dna
 --notebooklm
 --parallel
 --platforms

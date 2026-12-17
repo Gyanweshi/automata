@@ -80,9 +80,8 @@ agency-storyboard --brand <brand-slug> --type image --topic "<subject>" \
   the platform/placement in `--use-case` so the prompt and image come out correctly
   ratioed — don't default to a generic ratio when the destination is known.
 - The prompt is built from the brand's visual identity (photography style, mood,
-  colors, avoid-list) plus, if research has run, the market's Visual DNA
-  (`pattern_interrupt_opportunity`, `color_palette_trend`) for a "stand out from
-  competitors" steer.
+  colors, avoid-list). For a "stand out from competitors" steer, look at the
+  competitors' real post images first and write that direction into `--composition`.
 - `--copy` renders an exact tagline/caption on the image in the brand's font and
   color (from `visual.fonts`/`visual.colors`), positioned via `--copy-position`.
   Treat this as a **preview/draft tool only** — useful for checking how a line of

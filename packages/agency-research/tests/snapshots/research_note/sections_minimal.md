@@ -13,18 +13,6 @@
 |------|--------------|------|
 | Solo | 0 |  |
 
-## Visual DNA
-
-| Dimension | Analysis |
-|-----------|----------|
-| Dominant aesthetic | Plain |
-
-## Audience Intelligence (LLM Analysis)
-
-### Misc
-
-- One
-
 ## Cross-Industry Adjacency Map
 
 ### Retail _?_

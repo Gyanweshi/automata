@@ -268,40 +268,6 @@ class AdLibraryReport(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# Visual DNA (Step 3)
-# ---------------------------------------------------------------------------
-
-class VisualDNA(BaseModel):
-    analyzed_at: str = ""
-    dominant_aesthetic: str = ""
-    color_palette_trend: str = ""
-    typography_trend: str = ""
-    pacing_trend: str = ""
-    industry_standard_aesthetic: str = ""
-    pattern_interrupt_opportunity: str = ""
-    raw_analysis: str = ""
-
-
-# ---------------------------------------------------------------------------
-# Comment / Audience Analysis (Step 4)
-# ---------------------------------------------------------------------------
-
-class CommentCluster(BaseModel):
-    category: str  # "fears" | "recurring_questions" | "knowledge_gaps" | "desires"
-    items: list[str] = Field(default_factory=list)
-    sentiment: str = ""
-
-
-class CommentAnalysis(BaseModel):
-    analyzed_at: str = ""
-    source_posts: list[str] = Field(default_factory=list)
-    comment_count: int = 0
-    clusters: list[CommentCluster] = Field(default_factory=list)
-    content_pillars: list[str] = Field(default_factory=list)
-    raw_analysis: str = ""
-
-
-# ---------------------------------------------------------------------------
 # Cross-Industry Adjacency Mapping (Step 5)
 # ---------------------------------------------------------------------------
 
@@ -412,8 +378,6 @@ class ResearchOutput(BaseModel):
     cross_platform_themes: list[ContentTheme] = Field(default_factory=list)
     listening_node: Optional[ListeningNodeReport] = None
     ad_library: Optional[AdLibraryReport] = None
-    visual_dna: Optional[VisualDNA] = None
-    comment_analysis: Optional[CommentAnalysis] = None
     adjacency_report: Optional[AdjacencyReport] = None
     frameworks: Optional[FrameworksOutput] = None
     evidence_readiness: Optional[EvidenceReadiness] = None
