@@ -20,7 +20,7 @@ Counts as the profile page showed them:
 
 ### Trending Hashtags
 
-Counted over competitor posts and the hashtag pages read, which any account can post to.
+Tags on the competitors' own posts, plus any hashtag pages read (--hashtag-pages), which any account can post to.
 
 | Hashtag | Posts | Avg Likes | Direction |
 |---------|-------|-----------|-----------|

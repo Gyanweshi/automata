@@ -56,6 +56,8 @@ def research_args(a: argparse.Namespace) -> list[str]:
         args += ["--social-backend", a.social_backend]
     if a.chrome_port is not None:
         args += ["--chrome-port", str(a.chrome_port)]
+    if a.hashtag_pages:
+        args += ["--hashtag-pages"]
     if a.social_login_mode != "auto":
         args += ["--social-login-mode", a.social_login_mode]
     if a.platforms:
@@ -100,6 +102,8 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--scraper", default="playwright", choices=["playwright", "browser-act"])
     p.add_argument("--chrome-port", type=int, default=None,
                    help="port of the Chrome window from open-instagram-session.py (research default 9224; 0: own browser)")
+    p.add_argument("--hashtag-pages", action="store_true",
+                   help="Instagram research: also read the brand's niche hashtag pages (off by default)")
     p.add_argument("--social-backend", default="", choices=["", "playwright", "browser-act"],
                    help="how LinkedIn/Facebook/Reddit/X are read (default: follows --scraper)")
     p.add_argument("--social-login-mode", default="auto", choices=["auto", "manual"])

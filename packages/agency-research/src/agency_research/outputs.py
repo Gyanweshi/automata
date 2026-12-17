@@ -189,7 +189,8 @@ def _render_markdown(output: ResearchOutput, evidence_links: dict[tuple[str, str
 
         if research.trending_hashtags:
             lines.append("### Trending Hashtags\n")
-            lines.append("Counted over competitor posts and the hashtag pages read, which any account can post to.\n")
+            lines.append("Tags on the competitors' own posts, plus any hashtag pages read (--hashtag-pages), "
+                         "which any account can post to.\n")
             lines.append("| Hashtag | Posts | Avg Likes | Direction |")
             lines.append("|---------|-------|-----------|-----------|")
             for h in research.trending_hashtags[:10]:

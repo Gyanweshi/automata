@@ -329,3 +329,28 @@ def test_themes_and_caption_tone_come_from_competitor_posts_only():
     assert research.sentiment.sample_size == 1
     assert "giveaway" not in {t.theme.lower() for t in research.content_themes}
     assert "#giveaway" in {h.tag for h in research.trending_hashtags}
+
+
+@pytest.mark.parametrize("hashtag_pages, expected", [(False, []), (True, ["#a", "#b", "#c"])])
+def test_hashtag_pages_are_read_only_when_asked(hashtag_pages, expected):
+    from agency_common.models import BrandHashtagGroups, BrandPlatformConfig, BrandPlatforms
+
+    agent = ResearchAgent(dry_run=True, hashtag_pages=hashtag_pages)
+    asked = {}
+
+    class FakeInstagram:
+        def research_brand(self, competitor_handles, hashtags, post_count):
+            asked["hashtags"] = hashtags
+            return [], []
+
+    agent.ig = FakeInstagram()
+    brand = BrandProfile(slug="maple", name="Maple", platforms=BrandPlatforms(instagram=BrandPlatformConfig(
+        handle="@maple", hashtag_groups=BrandHashtagGroups(niche=["#a", "#b", "#c", "#d"]))))
+    agent._research_instagram(brand, post_count=20)
+
+    assert asked["hashtags"] == expected
+
+
+def test_the_cli_and_run_agent_offer_hashtag_pages():
+    assert "--hashtag-pages" in {o for action in cli.build_parser()._actions for o in action.option_strings}
+    assert '"--hashtag-pages"' in (REPO / "scripts" / "run-agent.py").read_text(encoding="utf-8")

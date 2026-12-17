@@ -125,6 +125,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="Feed research output into NotebookLM for AI synthesis",
     )
     p.add_argument(
+        "--hashtag-pages",
+        action="store_true",
+        help="Instagram: also read the pages of the brand's first 3 niche hashtags (off by default: slow, and they "
+             "show old popular posts from any account; competitors' own tags are always counted).",
+    )
+    p.add_argument(
         "--parallel",
         action="store_true",
         help="Run independent platform/source/analyzer jobs concurrently.",
@@ -298,6 +304,7 @@ def main():
         social_login_mode=args.social_login_mode,
         evidence_screenshots=args.evidence_screenshots,
         chrome_port=args.chrome_port,
+        hashtag_pages=args.hashtag_pages,
         workspace_root=args.workspace,
     )
     parallel_note = f", parallel: {args.max_workers} workers" if args.parallel else ""

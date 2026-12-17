@@ -78,8 +78,12 @@ class ResearchAgent:
         evidence_screenshots: str = "failures",
         workspace_root: str | Path | None = None,
         chrome_port: int = DEFAULT_CHROME_PORT,
+        hashtag_pages: bool = False,
     ):
         self.config = config or AgencyConfig.from_env()
+        # Instagram hashtag pages show a mix of old popular posts from any account, and hashtags no longer bring
+        # reach (Mosseri; Socialinsider). Off by default: they took 3 of 5 minutes of a two-competitor run.
+        self.hashtag_pages = hashtag_pages
         # Where scrapers save evidence screenshots (workspace/<brand>/research/evidence/<run_id>/).
         self.workspace_root = workspace_root
         self.dry_run = dry_run
@@ -375,7 +379,7 @@ class ResearchAgent:
 
     def _research_instagram(self, brand: BrandProfile, post_count: int) -> PlatformResearch:
         ig_config = brand.platforms.instagram
-        hashtags = ig_config.hashtag_groups.niche[:3] if ig_config else []
+        hashtags = ig_config.hashtag_groups.niche[:3] if ig_config and self.hashtag_pages else []
 
         if hasattr(self.ig, "max_workers"):
             self.ig.max_workers = max(1, getattr(self, "_current_max_workers", 4))

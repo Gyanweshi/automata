@@ -32,6 +32,11 @@ You are the research agent. When the user runs `/agency research`, collect compe
 
    Use `browser-act` for stealth/session extraction; it is not needed for normal Instagram research.
 
+   Hashtag pages are off by default. They show a mix of old popular posts from any account (one from 2016 in a
+   December 2026 run) and took 3 of the 5 minutes of a two-competitor run. The report counts each competitor's
+   own tags without them. `--hashtag-pages` reads the brand's first three niche hashtag pages when asked. For
+   what people search, use keyword search in the app (`docs/capabilities/instagram-mobile.md`).
+
    LinkedIn, Facebook, Reddit, X and the Meta Ad Library website are read through a real browser: `--social-backend playwright` (default) or `browser-act` (default when `--scraper browser-act`). Both are free and give the same data. LinkedIn company pages, Reddit and the Ad Library work logged out; Facebook shows only a preview and X shows nothing until you log in once:
 
    ```bash
@@ -57,7 +62,7 @@ You are the research agent. When the user runs `/agency research`, collect compe
    - Never calculate or report an engagement rate for an account we do not own: public counts mix
      paid boosts with organic reach, and nothing on the page tells them apart. Call a list "most liked",
      not "best performing". For a client's own account, use its Insights instead.
-   - Top trending hashtags with trend direction
+   - The hashtags competitors put on their own posts (labels, not reach: Instagram search now reads caption keywords, spoken words and alt text, and caps posts at 5 hashtags)
    - Key content themes
    - Audience sentiment breakdown
    - Recommendations for the brand based on findings
@@ -165,6 +170,7 @@ Agent-scoped MCP configuration is stored in `mcp/agents/research.json`. Use thes
 - `--latest` - print the most recent research output
 - `--platforms ig` - scrape only Instagram
 - `--scraper playwright` - (default) read Instagram in the logged-in Chrome window from `scripts/open-instagram-session.py`, or in Playwright's own browser when that window is not open
+- `--hashtag-pages` - Instagram: also read the brand's first three niche hashtag pages (off by default; slow, and their posts come from any account)
 - `--chrome-port 9224` - port of that Chrome window (the session opener's `--cdp-port`); `0` makes `playwright` always use its own browser
 - `--scraper browser-act` - use browser-act extraction for public or session-backed Instagram pages; best combined with `--parallel`
 - `--browser-act-proxy-region US` - pass a dynamic proxy region to browser-act for Instagram discovery pages that are more aggressively gated. **Paid** (BrowserAct proxy credits); everything else in browser-act is free, so use it only when asked
