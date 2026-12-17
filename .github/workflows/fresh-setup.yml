@@ -106,4 +106,4 @@ jobs:
         shell: bash
         run: |
           py=.venv/bin/python; [ -x "$py" ] || py=.venv/Scripts/python.exe
-          "$py" -m pytest -q packages/agency-common/tests packages/agency-research/tests
+          "$py" -m pytest -q packages/agency-common/tests packages/agency-research/tests packages/agency-content/tests

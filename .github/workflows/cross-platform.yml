@@ -56,4 +56,4 @@ jobs:
           python scripts/install-gimp-mcp.py --dry-run --gimp-version 3.2
           python skills/render-upscale-crop/scripts/crop-motion-broll.py --help
       - name: Tests
-        run: python -m pytest -q packages/agency-common/tests packages/agency-research/tests
+        run: python -m pytest -q packages/agency-common/tests packages/agency-research/tests packages/agency-content/tests
