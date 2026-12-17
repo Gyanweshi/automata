@@ -22,7 +22,6 @@ import json
 import os
 import platform
 import re
-import shlex
 import shutil
 import subprocess  # nosec B404 - runs commands named in the repo's own manifest
 import sys
