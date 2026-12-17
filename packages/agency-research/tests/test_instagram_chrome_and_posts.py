@@ -433,3 +433,22 @@ def test_the_note_quotes_comments_without_the_competitors_own_replies():
     ])
     pairs = top_comments(CompetitorAnalysis(handle="@alpha", platform="instagram", top_posts=[post]))
     assert [c.author for _, c in pairs] == ["buyer"]
+
+
+def _check_script():
+    spec = importlib.util.spec_from_file_location("check_research_run", REPO / "scripts" / "check-research-run.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_the_run_check_reads_instagram_dates_and_allows_moving_counts():
+    from datetime import date
+
+    check = _check_script()
+    assert check.post_date("February 7, 2025") == date(2025, 2, 7)
+    assert check.post_date("November 3", today=date(2026, 12, 17)) == date(2026, 11, 3)
+    assert check.post_date("") is None
+    assert check.newest_post([{"timestamp": "October 28, 2025"}, {"timestamp": "March 20, 2025"}]) == date(2025, 10, 28)
+    assert check.counts_match(95, 96) and check.counts_match(3365, 3400)
+    assert not check.counts_match(100, 160)

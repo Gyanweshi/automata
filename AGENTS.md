@@ -160,6 +160,27 @@ people alike) blocks commits that break the cross-platform rules, pin agreement,
 registrations, script wiring or capability cards; Claude Code also has a guard hook (`scripts/hooks/repo_guard.py`) that stops the clear-cut old-way
 commands above before they run and names the replacement.
 
+## Tools Report Only What They Read
+
+Lessons from the December 2026 research clean-up, for every tool and agent in this repo:
+
+- An automatic step reports only on material it actually received. A step that describes images from captions,
+  an audience from the brand's own captions, or "current trends" from a list of industry names is guessing:
+  collect the real material first, or leave that reading to the session. Do not keep a guessing step "as an
+  option": remove it.
+- Fewer steps, not more. A step that costs time and adds nothing true (hashtag pages took 3 of 5 minutes and
+  mixed in other accounts' old posts) is turned off by default or removed.
+- Testing a tool means speed and accuracy on real output: time the run, check a sample against the source
+  itself (the live page, the file), and run it twice to see the same result comes back. Write the numbers in
+  the tool's capability card under Proven. A tool with a check command (`make check-research`) runs it every
+  time.
+- Keep sources apart and say who made what: a competitor's own posts are not hashtag-page posts, and a joint
+  post is named with the account that posted it.
+- A rule is recorded only when it holds every time. A one-off result goes in the card's Log as what happened,
+  with its date, until it repeats.
+- A fix found on one machine goes into the setup scripts (see Keeping Machines in Step), never only into this
+  machine's settings.
+
 ## Keeping Machines in Step
 
 Setting up a machine or helping someone with a setup problem: follow `docs/SETUP.md` (steps plus a symptom ->

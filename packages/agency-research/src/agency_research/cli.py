@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 from pathlib import Path
 
 
@@ -285,6 +286,7 @@ def main():
     )
     parallel_note = f", parallel: {args.max_workers} workers" if args.parallel else ""
     print(f"Running research for '{brand.name}' (scraper: {args.scraper}{parallel_note})...")
+    started = time.monotonic()
     output = agent.run(
         brand,
         platforms=platforms,
@@ -313,7 +315,7 @@ def main():
         markdown_dir=md_dir,
         status=note_status,
     )
-    print(f"Research complete. Output: {json_path}")
+    print(f"Research complete in {time.monotonic() - started:.0f} s. Output: {json_path}")
     if md_path:
         print(f"Markdown report: {md_path}")
         if md_path.with_suffix(".canvas").exists():
@@ -333,6 +335,8 @@ def main():
             if research.sentiment:
                 s = research.sentiment
                 print(f"  Caption tone: {s.positive_pct}% positive, {s.negative_pct}% negative")
+        if "instagram" in output.platforms:
+            print(f"\nCheck it against the live pages: python scripts/check-research-run.py --brand {args.brand}")
 
     # Canonical session and Memory updates remain approval-gated.
     if args.commit_vault:

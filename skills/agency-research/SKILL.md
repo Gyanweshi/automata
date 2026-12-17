@@ -53,7 +53,28 @@ You are the research agent. When the user runs `/agency research`, collect compe
 
    Use `--parallel --max-workers 4` when the brand has multiple independent sources or competitors to research. Add `--notebooklm` to feed the markdown report into a NotebookLM notebook for AI synthesis. Use `--dry-run` first if the user just wants to verify config.
 
-5. **Read and synthesize results**: After the CLI writes machine-readable JSON to workspace and a Markdown draft to the vault, read the latest data with:
+5. **Check the run** (every Instagram run, before reading the results): with the Chrome window still open, run
+
+   ```bash
+   make check-research BRAND=<brand-slug>
+   # or: .venv/Scripts/python.exe scripts/check-research-run.py --brand <brand-slug>   (Windows)
+   ```
+
+   It compares a sample of posts (likes, comments, date) and kept comments with the live pages, checks the
+   newest grid posts were all read, and prints each competitor's newest post date and joint posts. Report the
+   time the CLI printed ("Research complete in N s") and the check's "X of Y checks match" with the findings.
+   When it exits 1, fix the scraper before using the data. When you change the scraper, run research twice
+   and add `--compare <first run JSON>`: the same posts should come back.
+
+   Before writing anything from the run:
+   - A competitor whose newest post is old (the check flags 60+ days) is quiet: say so, and do not read its
+     posts as its current strategy.
+   - Joint posts sit on a competitor's grid but were posted by another account; the report names the owner.
+     Say whose post it is when quoting one.
+   - Competitors' own posts and other accounts' posts (hashtag pages) are kept apart; never present a
+     hashtag-page post as something a competitor did.
+
+6. **Read and synthesize results**: After the CLI writes machine-readable JSON to workspace and a Markdown draft to the vault, read the latest data with:
    ```bash
    agency-research --brand <brand-slug> --latest --format json
    ```
@@ -79,7 +100,7 @@ You are the research agent. When the user runs `/agency research`, collect compe
    claim; `provisional` when ideation requires explicit hypotheses; and `ready` when
    the next decision is adequately supported. Link claims to evidence IDs and dates.
 
-6. **Output**: The raw JSON (including `evidence_readiness`) is in
+7. **Output**: The raw JSON (including `evidence_readiness`) is in
    `workspace/<brand-slug>/research/`. The Markdown report is in
    `$OBSIDIAN_VAULT_PATH/Brands/<brand-slug>/Drafts/Research/` with `status: draft`.
    Mention both paths and surface blockers before suggesting ideation or execution.

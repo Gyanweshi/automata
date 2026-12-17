@@ -3,7 +3,7 @@ id: agency-research
 name: agency-research (research agent CLI)
 kind: cli
 cost: free
-covers: ["cli:agency-research"]
+covers: ["cli:agency-research", "script:scripts/check-research-run.py"]
 audited: 2026-12-13
 sources_read: ["agency-research --help", "skills/agency-research/SKILL.md", "skills/agency-research/METHODOLOGY.md headings"]
 inventory: cli:agency-research
@@ -19,6 +19,7 @@ summary: Competitor and audience research for a brand - scrapes competitor socia
 - Scope: `--brand`, `--platforms`, `--post-count`, `--all-intel`, `--listen` or `--no-listen` (Reddit and community posts), `--audit-ads` or `--no-audit-ads` (ad library), `--notebooklm`.
 - Scrapers: `--scraper` playwright (default; works in the logged-in Chrome window on `--chrome-port`, default 9224, else its own browser) or browser-act; `--social-backend` playwright or browser-act; `--browser-act-mode` stealth or session; `--browser-act-session-name`, `--browser-act-browser`, `--browser-act-proxy-region` (paid proxy); `--instagram-login-mode` and `--social-login-mode` auto or manual; `--playwright-post-dwell-seconds`; `--evidence-screenshots` failures or all; `--hashtag-pages` (off by default); `--site`; `--mode`.
 - Run control: `--parallel`, `--max-workers`, `--dry-run`, `--latest`, `--list`, `--format` json or summary, `--no-markdown`, `--workspace`, `--brands-dir`, `--commit-vault` with `--commit-reason` (vault writes stay draft otherwise).
+- Run check: `make check-research BRAND=x` (scripts/check-research-run.py `--brand` or `--json`, `--sample`, `--compare` an earlier run, `--chrome-port`): live-page accuracy, grid completeness, newest post date, joint posts.
 
 ## Combines with
 
@@ -40,6 +41,7 @@ summary: Competitor and audience research for a brand - scrapes competitor socia
 ## Log
 
 - 2026-12-13: Card written from the CLI help.
+- 2026-12-17: `make check-research BRAND=x` (scripts/check-research-run.py) checks a run against the live pages; the CLI prints the run time. Maple: 18 of 18 checks matched, all 12 newest grid posts read, @buytetro flagged quiet (415 days).
 - 2026-12-17: Instagram scrape keeps the real comments on each post; the note quotes the most liked per competitor.
 - 2026-12-17: Hashtag pages off by default; speed and accuracy from the Maple run.
 - 2026-12-17: Adjacency map removed: it got only industry names and named "current" trends from model memory; it never produced output for any brand.
