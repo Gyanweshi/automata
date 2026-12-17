@@ -20,6 +20,8 @@ Counts as the profile page showed them:
 
 ### Trending Hashtags
 
+Counted over competitor posts and the hashtag pages read, which any account can post to.
+
 | Hashtag | Posts | Avg Likes | Direction |
 |---------|-------|-----------|-----------|
 | #rising0 | 40 | 120 | rising |
@@ -33,11 +35,12 @@ Counts as the profile page showed them:
 | #stable1 | 21 | 80 | stable |
 | #stable2 | 22 | 80 | stable |
 
-### Audience Sentiment
+### Caption Tone
+How the competitors' own captions read, word by word; not what their audience says.
 - Positive: 61.5%
 - Neutral: 30.0%
 - Negative: 8.5%
-- Sample size: 212 posts
+- Sample size: 212 competitor posts
 
 ## Linkedin
 ### Competitors

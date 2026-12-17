@@ -309,3 +309,23 @@ def test_instagram_keeps_every_post_so_hashtag_posts_are_not_pushed_out():
 
     assert len(research.raw_posts) == 130
     assert {p.post_id for p in hashtag_posts} <= {p.post_id for p in research.raw_posts}
+
+
+def test_themes_and_caption_tone_come_from_competitor_posts_only():
+    """A hashtag page's posts belong to any account; they may shape the hashtag table, not the competitor themes."""
+    agent = ResearchAgent(dry_run=True)
+    analysis = CompetitorAnalysis(handle="acme", platform="instagram")
+    analysis.top_posts = [PostData(platform="instagram", post_id="c1", caption="Certified iPhone warranty")]
+    hashtag_posts = [PostData(platform="instagram", post_id=f"h{i}", caption="giveaway giveaway giveaway",
+                              hashtags=["#giveaway"]) for i in range(5)]
+
+    class FakeInstagram:
+        def research_brand(self, competitor_handles, hashtags, post_count):
+            return [analysis], hashtag_posts
+
+    agent.ig = FakeInstagram()
+    research = agent._research_instagram(BrandProfile(slug="maple", name="Maple"), post_count=20)
+
+    assert research.sentiment.sample_size == 1
+    assert "giveaway" not in {t.theme.lower() for t in research.content_themes}
+    assert "#giveaway" in {h.tag for h in research.trending_hashtags}

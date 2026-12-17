@@ -59,6 +59,19 @@ def _brand() -> BrandProfile:
 
 def _instagram_full() -> PlatformResearch:
     long_caption = "Morning routine for busy parents.\nStep one: " + "plan the week ahead, " * 8
+    alpha_posts = [
+        PostData(platform="instagram", post_id="p1", url="https://www.instagram.com/p/p1/", caption=long_caption,
+                 likes=5400, comments=310, media_type="reel"),
+        PostData(platform="instagram", post_id="p3", caption="Exactly 120 " + "x" * 108, likes=1500,
+                 comments=40, media_type="carousel"),
+    ]
+    beta_posts = [
+        PostData(platform="instagram", post_id="p2", caption="Short one", likes=900, comments=12),
+        PostData(platform="instagram", post_id="p4", caption="Low performer", likes=10, comments=0),
+    ]
+    # From a hashtag page, made by some other account: most liked overall, yet never a competitor's post.
+    hashtag_post = PostData(platform="instagram", post_id="h1", caption="Viral post by another account",
+                            likes=99000, comments=900, media_type="image")
     return PlatformResearch(
         platform="instagram",
         scraped_at=FIXED_TIME,
@@ -66,13 +79,13 @@ def _instagram_full() -> PlatformResearch:
             CompetitorAnalysis(
                 handle="@alpha", platform="instagram", follower_count=125000, avg_likes=3400.4,
                 content_types={"reel": 12, "carousel": 5, "image": 2},
-                posting_frequency="4x per week",
+                posting_frequency="4x per week", top_posts=alpha_posts,
                 scrape_status="ok", profile_source_text="125K followers · 300 following",
                 profile_seen_at="2026-01-01T09:30:05Z",
             ),
             CompetitorAnalysis(
                 handle="@beta", platform="instagram", follower_count=8800, avg_likes=410.6,
-                content_types={"carousel": 9, "reel": 3, "story": 1},
+                content_types={"carousel": 9, "reel": 3, "story": 1}, top_posts=beta_posts,
                 scrape_status="ok", profile_source_text="page metadata: 8,800 Followers, 120 Following, 410 Posts",
                 profile_seen_at="2026-01-01T09:31:40Z",
             ),
@@ -91,14 +104,7 @@ def _instagram_full() -> PlatformResearch:
         content_themes=[ContentTheme(theme=f"Theme {i}", keywords=["a", "b"], frequency=10 - i)
                         for i in range(8)],
         sentiment=SentimentReport(positive_pct=61.5, neutral_pct=30.0, negative_pct=8.5, sample_size=212),
-        raw_posts=[
-            PostData(platform="instagram", post_id="p1", caption=long_caption, likes=5400, comments=310,
-                     media_type="reel"),
-            PostData(platform="instagram", post_id="p2", caption="Short one", likes=900, comments=12),
-            PostData(platform="instagram", post_id="p3", caption="Exactly 120 " + "x" * 108, likes=1500,
-                     comments=40, media_type="carousel"),
-            PostData(platform="instagram", post_id="p4", caption="Low performer", likes=10, comments=0),
-        ],
+        raw_posts=[*alpha_posts, *beta_posts, hashtag_post],
     )
 
 

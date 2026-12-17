@@ -352,7 +352,7 @@ def main():
                 print(f"  Top tags: {', '.join(h.tag for h in top)}")
             if research.sentiment:
                 s = research.sentiment
-                print(f"  Sentiment: {s.positive_pct}% positive, {s.negative_pct}% negative")
+                print(f"  Caption tone: {s.positive_pct}% positive, {s.negative_pct}% negative")
 
     # Canonical session and Memory updates remain approval-gated.
     if args.commit_vault:

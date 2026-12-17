@@ -244,11 +244,15 @@ class ResearchAgent:
                 for name, task in platform_tasks.items()
             }
 
+        # Posts from the competitors' own pages; all_posts adds hashtag-page posts, which any account made.
+        competitor_posts: list[PostData] = []
         for research in platform_results.values():
             all_posts += research.raw_posts
+            for analysis in research.competitors:
+                competitor_posts += analysis.top_posts
 
         cross_trends = self.trend_analyzer.trending_hashtags(all_posts, top_n=20)
-        cross_themes = self.trend_analyzer.content_themes(all_posts, top_n=10)
+        cross_themes = self.trend_analyzer.content_themes(competitor_posts, top_n=10)
 
         # ---- Step 1: Listening node ----
         listening_node: ListeningNodeReport | None = None
@@ -289,13 +293,13 @@ class ResearchAgent:
         # ---- Step 5: Adjacency mapping ----
         adjacency_report: AdjacencyReport | None = None
         analysis_tasks: dict[str, Callable[[], VisualDNA | CommentAnalysis | AdjacencyReport]] = {}
-        if do_visual_dna and all_posts:
-            LOGGER.info("Step 3: Extracting visual DNA from %d posts", len(all_posts))
-            analysis_tasks["visual_dna"] = lambda: self.visual_analyzer.analyze(all_posts)
-        if do_comments and all_posts:
-            LOGGER.info("Step 4: Running LLM comment analysis on %d posts", len(all_posts))
+        if do_visual_dna and competitor_posts:
+            LOGGER.info("Step 3: Extracting visual DNA from %d competitor posts", len(competitor_posts))
+            analysis_tasks["visual_dna"] = lambda: self.visual_analyzer.analyze(competitor_posts)
+        if do_comments and competitor_posts:
+            LOGGER.info("Step 4: Running LLM comment analysis on %d competitor posts", len(competitor_posts))
             analysis_tasks["comment_analysis"] = lambda: self.comment_analyzer.analyze(
-                posts=all_posts,
+                posts=competitor_posts,
                 subject=f"{brand.name} — {brand.audience.primary}",
             )
         if do_adjacencies:
@@ -384,18 +388,20 @@ class ResearchAgent:
             hashtags=hashtags,
             post_count=post_count,
         )
-        all_posts: list[PostData] = []
+        competitor_posts: list[PostData] = []
         for a in competitors:
-            all_posts += a.top_posts
-        all_posts += hashtag_posts
+            competitor_posts += a.top_posts
+        # Hashtag-page posts come from any account (some years old): they count toward the hashtag table only,
+        # never toward what the competitors post or how their captions read.
+        all_posts = competitor_posts + hashtag_posts
 
         return PlatformResearch(
             platform="instagram",
             scraped_at=datetime.utcnow().isoformat(),
             competitors=competitors,
             trending_hashtags=self.trend_analyzer.trending_hashtags(all_posts),
-            content_themes=self.trend_analyzer.content_themes(all_posts),
-            sentiment=self.sentiment_analyzer.analyze_posts(all_posts),
+            content_themes=self.trend_analyzer.content_themes(competitor_posts),
+            sentiment=self.sentiment_analyzer.analyze_posts(competitor_posts),
             # Every post: each competitor passes on all it read, so a cap would drop the hashtag posts added last.
             raw_posts=all_posts,
         )
@@ -509,8 +515,13 @@ class ResearchAgent:
         # ---- Platform sections ----
         for platform, research in results.items():
             comp_count = len(research.competitors)
-            post_count = len(research.raw_posts)
-            parts.append(f"## {platform.capitalize()} ({comp_count} competitors, {post_count} posts)\n")
+            # Posts read from each competitor's own page; raw_posts also holds posts from hashtag pages,
+            # which any account can have made.
+            competitor_posts = [(c.handle, p) for c in research.competitors for p in c.top_posts]
+            other_count = max(0, len(research.raw_posts) - len(competitor_posts))
+            heading = f"## {platform.capitalize()} ({comp_count} competitors, {len(competitor_posts)} competitor posts"
+            heading += f", {other_count} from hashtag pages)\n" if other_count else ")\n"
+            parts.append(heading)
 
             format_counter: Counter = Counter()
             for c in research.competitors:
@@ -534,16 +545,18 @@ class ResearchAgent:
                     parts.append(f"**Established tags**: {', '.join(h.tag for h in stable[:5])}.")
 
             # Ranked by likes as the page shows them; a boosted post ranks here too, so this is not "best performing".
-            top_posts = sorted(research.raw_posts, key=lambda p: (p.likes, p.comments), reverse=True)[:3]
+            # Competitor posts only: a hashtag page's top post belongs to some other account.
+            top_posts = sorted(competitor_posts, key=lambda hp: (hp[1].likes, hp[1].comments), reverse=True)[:3]
             if top_posts:
-                parts.append("\n**Most liked posts:**")
-                for post in top_posts:
+                parts.append("\n**Most liked competitor posts:**")
+                for handle, post in top_posts:
                     snippet = post.caption[:120].replace("\n", " ").strip()
                     if len(post.caption) > 120:
                         snippet += "..."
+                    link = f" {post.url}" if post.url else ""
                     parts.append(
-                        f"- {post.likes:,} likes / {post.comments:,} comments "
-                        f"[{post.media_type or 'post'}]: \"{snippet}\""
+                        f"- @{handle.lstrip('@')}, {post.likes:,} likes / {post.comments:,} comments "
+                        f"[{post.media_type or 'post'}]: \"{snippet}\"{link}"
                     )
 
             parts.append("")

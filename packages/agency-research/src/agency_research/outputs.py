@@ -119,7 +119,7 @@ def _research_sections(output: ResearchOutput) -> list[tuple[str, list[str]]]:
                 f"{h.tag} ({h.trend_direction})" for h in research.trending_hashtags))
         if research.sentiment:
             s = research.sentiment
-            cards.append(f"**Sentiment** ({s.sample_size} posts)\n- Positive {s.positive_pct}%\n"
+            cards.append(f"**Caption tone** ({s.sample_size} competitor posts)\n- Positive {s.positive_pct}%\n"
                          f"- Neutral {s.neutral_pct}%\n- Negative {s.negative_pct}%")
         if cards:
             sections.append((platform.capitalize(), cards))
@@ -189,6 +189,7 @@ def _render_markdown(output: ResearchOutput, evidence_links: dict[tuple[str, str
 
         if research.trending_hashtags:
             lines.append("### Trending Hashtags\n")
+            lines.append("Counted over competitor posts and the hashtag pages read, which any account can post to.\n")
             lines.append("| Hashtag | Posts | Avg Likes | Direction |")
             lines.append("|---------|-------|-----------|-----------|")
             for h in research.trending_hashtags[:10]:
@@ -198,11 +199,12 @@ def _render_markdown(output: ResearchOutput, evidence_links: dict[tuple[str, str
         if research.sentiment:
             s = research.sentiment
             lines += [
-                "### Audience Sentiment",
+                "### Caption Tone",
+                "How the competitors' own captions read, word by word; not what their audience says.",
                 f"- Positive: {s.positive_pct}%",
                 f"- Neutral: {s.neutral_pct}%",
                 f"- Negative: {s.negative_pct}%",
-                f"- Sample size: {s.sample_size} posts",
+                f"- Sample size: {s.sample_size} competitor posts",
                 "",
             ]
 

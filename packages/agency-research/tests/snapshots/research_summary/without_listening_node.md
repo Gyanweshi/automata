@@ -1,18 +1,18 @@
 # Research Summary: Snapshot Brand
 
-## Instagram (3 competitors, 4 posts)
+## Instagram (3 competitors, 4 competitor posts, 1 from hashtag pages)
 
 **Format distribution**: reel (15), carousel (14), image (2).
 **Competitor content themes**: Theme 0, Theme 1, Theme 2, Theme 3, Theme 4, Theme 5.
 **Rising tags**: #rising0, #rising1, #rising2, #rising3, #rising4.
 **Established tags**: #stable0, #stable1, #stable2, #stable3, #stable4.
 
-**Most liked posts:**
-- 5,400 likes / 310 comments [reel]: "Morning routine for busy parents. Step one: plan the week ahead, plan the week ahead, plan the week ahead, plan the week..."
-- 1,500 likes / 40 comments [carousel]: "Exactly 120 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-- 900 likes / 12 comments [post]: "Short one"
+**Most liked competitor posts:**
+- @alpha, 5,400 likes / 310 comments [reel]: "Morning routine for busy parents. Step one: plan the week ahead, plan the week ahead, plan the week ahead, plan the week..." https://www.instagram.com/p/p1/
+- @alpha, 1,500 likes / 40 comments [carousel]: "Exactly 120 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+- @beta, 900 likes / 12 comments [post]: "Short one"
 
-## Linkedin (1 competitors, 0 posts)
+## Linkedin (1 competitors, 0 competitor posts)
 
 
 ## Content Gap Opportunity
