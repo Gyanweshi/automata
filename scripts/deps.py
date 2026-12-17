@@ -331,7 +331,20 @@ def extract(archive: Path, dest: Path) -> None:
         tf.extractall(dest, filter="data")
 
 
+def path_with_folder_last(entries: list[str], folder: Path) -> list[str]:
+    """PATH entries with `folder` once, at the end.
+
+    A release's bin folder can carry its own helpers (raea ships a cut-down ffmpeg without libx264 and its own uv);
+    at the end they never take over the tools already installed. raea finds its own ffmpeg beside raea.exe.
+    """
+    def same(entry: str) -> bool:
+        return os.path.normcase(os.path.expandvars(entry)).rstrip("\\") == os.path.normcase(str(folder)).rstrip("\\")
+
+    return [e for e in entries if e and not same(e)] + [str(folder)]
+
+
 def add_to_windows_user_path(bin_dir: Path) -> bool:
+    """Put bin_dir at the end of the user's PATH (moving it there if an older install put it first). True if changed."""
     import ctypes
     import winreg
 
@@ -341,9 +354,10 @@ def add_to_windows_user_path(bin_dir: Path) -> bool:
         except FileNotFoundError:
             current, kind = "", winreg.REG_EXPAND_SZ
         parts = [p for p in current.split(";") if p]
-        if any(os.path.normcase(p.rstrip("\\")) == os.path.normcase(str(bin_dir)) for p in parts):
+        wanted = path_with_folder_last(parts, bin_dir)
+        if wanted == parts:
             return False
-        winreg.SetValueEx(key, "Path", 0, kind, ";".join([str(bin_dir), *parts]))
+        winreg.SetValueEx(key, "Path", 0, kind, ";".join(wanted))
     ctypes.windll.user32.SendMessageTimeoutW(0xFFFF, 0x001A, 0, "Environment", 0x0002, 5000, None)
     return True
 
@@ -383,7 +397,7 @@ def install_github_release(dep: dict, release: dict, version: str | None = None,
     bin_dir = prefix / "bin"
     if plat.startswith("windows"):
         if add_to_windows_user_path(bin_dir):
-            print(f"deps: added {bin_dir} to your user PATH (open a new terminal)")
+            print(f"deps: put {bin_dir} at the end of your user PATH (open a new terminal)")
     else:
         link_dir = Path.home() / ".local" / "bin"
         link_dir.mkdir(parents=True, exist_ok=True)
@@ -573,8 +587,22 @@ def cmd_install(manifest: dict, ids: list[str], version: str | None, skills: boo
     return 0
 
 
+def move_release_bins_last(manifest: dict) -> None:
+    """Windows: put each installed release's bin folder (e.g. ~/.raea/bin) at the end of the user PATH.
+
+    An older deps.py put it first, so raea's cut-down ffmpeg (no libx264) and its own uv took over the installed ones.
+    """
+    if os.name != "nt":
+        return
+    for dep_id in manifest.get("releases", {}):
+        release_bin = Path.home() / f".{dep_id}" / "bin"
+        if release_bin.is_dir() and add_to_windows_user_path(release_bin):
+            print(f"deps: {dep_id}: moved {release_bin} to the end of your PATH (open a new terminal)")
+
+
 def cmd_install_roles(manifest: dict, roles: set[str] | None = None) -> int:
     """Install every missing optional tool the machine's roles need (stops at nothing; reports what failed)."""
+    move_release_bins_last(manifest)  # runs on every setup, with or without roles
     roles = machine_roles() if roles is None else roles
     if not roles:
         print("deps: no machine roles set (AUTOMATA_ROLES); nothing optional to install")
