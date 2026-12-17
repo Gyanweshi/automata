@@ -34,7 +34,8 @@ summary: Turn HTML slide decks into PowerPoint (image slides, or editable native
 ## Cannot or untested
 
 - Editable export must be opened in PowerPoint itself to confirm it.
-- Editable export: a mark like "✓" before text that wraps onto a second line still overlaps it; PowerPoint showed the last words of some wrapped lines twice ("anchor the anchor the forecast") in the old and new versions.
+- Editable export: a mark like "✓" before text that wraps onto a second line still overlaps it.
+- Checking an editable deck by exporting slide pictures from PowerPoint on a machine without the deck's fonts can show the last words of a wrapped line twice ("anchor the / anchor the forecast"). The text itself is right (PowerPoint's own line breaks are correct); install the fonts before judging the look.
 
 ## Log
 
