@@ -25,6 +25,7 @@ from agency_common.models import (
     HashtagTrend,
     ListeningNodeReport,
     PlatformResearch,
+    PostComment,
     PostData,
     ResearchOutput,
     SentimentReport,
@@ -57,9 +58,16 @@ def _instagram_full() -> PlatformResearch:
     alpha_posts = [
         # A joint post: on @alpha's grid, posted by a creator.
         PostData(platform="instagram", post_id="p1", url="https://www.instagram.com/creatorx/reel/p1/",
-                 caption=long_caption, likes=5400, comments=310, media_type="reel", owner="creatorx"),
+                 caption=long_caption, likes=5400, comments=310, media_type="reel", owner="creatorx",
+                 top_comments=[
+                     PostComment(author="parent_one", text="Which planner is this? Need it | now", likes=41,
+                                 posted_at="2026-11-02", replies=3),
+                     PostComment(author="alpha", text="Thanks! Link in bio", likes=90, posted_at="2026-11-02"),
+                 ]),
         PostData(platform="instagram", post_id="p3", url="https://www.instagram.com/alpha/p/p3/",
-                 caption="Exactly 120 " + "x" * 108, likes=1500, comments=40, media_type="carousel", owner="alpha"),
+                 caption="Exactly 120 " + "x" * 108, likes=1500, comments=40, media_type="carousel", owner="alpha",
+                 top_comments=[PostComment(author="dad_two", text="Delivery took 9 days " + "and no reply " * 20,
+                                           likes=7)]),
     ]
     beta_posts = [
         PostData(platform="instagram", post_id="p2", caption="Short one", likes=900, comments=12),

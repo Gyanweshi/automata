@@ -35,6 +35,15 @@ Tags on the competitors' own posts, plus any hashtag pages read (--hashtag-pages
 | #stable1 | 21 | 80 | stable |
 | #stable2 | 22 | 80 | stable |
 
+### What Commenters Said
+
+Comments as written under the competitors' posts, most liked first. Giveaway entries, bare tags and emoji-only comments are left out. Read them in full before drawing a conclusion: a few loud complaints are not the whole audience.
+
+**@alpha**
+
+- "Which planner is this? Need it / now" (@parent_one, 41 likes, 2026-11-02) ([post](https://www.instagram.com/creatorx/reel/p1/))
+- "Delivery took 9 days and no reply and no reply and no reply and no reply and no reply and no reply and no reply and no reply and no reply and no reply and no reply and no reply and no reply and no rep..." (@dad_two, 7 likes) ([post](https://www.instagram.com/alpha/p/p3/))
+
 ### Caption Tone
 How the competitors' own captions read, word by word; not what their audience says.
 - Positive: 61.5%

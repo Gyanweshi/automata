@@ -496,6 +496,12 @@ class ResearchAgent:
             if joint:
                 parts.append(joint)
 
+            read = [(post, c) for handle, post in competitor_posts for c in post.top_comments
+                    if c.author.lower() != handle.lstrip("@").lower()]
+            if read:
+                parts.append(f"**Comments read**: {len(read)} real comments on "
+                             f"{len({post.url for post, _ in read})} posts (in the research note).")
+
             if research.trending_hashtags:
                 rising = [h for h in research.trending_hashtags if h.trend_direction == "rising"]
                 stable = [h for h in research.trending_hashtags if h.trend_direction == "stable"]

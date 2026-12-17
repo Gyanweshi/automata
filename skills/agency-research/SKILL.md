@@ -65,8 +65,10 @@ You are the research agent. When the user runs `/agency research`, collect compe
    - The hashtags competitors put on their own posts (labels, not reach: Instagram search now reads caption keywords, spoken words and alt text, and caps posts at 5 hashtags)
    - Key content themes
    - What customers say, quoted from real comments, reviews or Reddit (`--listen`) read in the session; never
-     from the competitors' captions. For visual style, look at the post images yourself. There is no automatic
-     step for either: the LLM steps that guessed them from captions were removed
+     from the competitors' captions. The note's "What Commenters Said" quotes the most liked Instagram comments
+     per competitor; the JSON (`top_comments` on each post) has about 15 per post. Read across posts before
+     concluding: one viral complaint thread is not the whole audience. For visual style, look at the post images
+     yourself. Nothing summarises either automatically
    - Recommendations for the brand based on findings
 
    Every research run must also emit an `evidence_readiness` object in the JSON and

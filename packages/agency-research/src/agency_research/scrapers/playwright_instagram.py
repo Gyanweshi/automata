@@ -21,7 +21,7 @@ from pathlib import Path
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 
-from agency_common.models import CompetitorAnalysis, PostData
+from agency_common.models import CompetitorAnalysis, PostComment, PostData
 
 from .social_parsers import parse_labelled_count
 
@@ -32,6 +32,53 @@ SESSION_PATH = Path.home() / ".agency" / "ig_session.json"
 DEFAULT_CHROME_PORT = 9224
 POST_LINKS = "a[href*='/p/'], a[href*='/reel/']"
 _SHORTCODE_RE = re.compile(r"/(?:p|reel)/([^/?#]+)")
+# The post page embeds its first comments as JSON in <script type="application/json"> tags.
+COMMENT_SCRIPTS_JS = (
+    "els => els.map(e => e.textContent).filter(t => t.includes('comment_like_count'))"
+)
+# Mentions, tags, links and anything with a digit (giveaway order codes like ESODHHOTBG85) are not words.
+_NOT_WORDS = re.compile(r"(@[\w.]+|#\w+|https?://\S+|\S*\d\S*)")
+_WORD = re.compile(r"[^\W\d_]{3,}")
+# A one-word comment still counts when this many people liked it ("Tiffin💔😫", 294 likes).
+LIKED_SHORT_COMMENT = 20
+
+
+def is_real_comment(text: str, likes: int = 0) -> bool:
+    """False for giveaway entries, bare @mentions and #tags, and emoji-only comments."""
+    words = _WORD.findall(_NOT_WORDS.sub(" ", text or ""))
+    return len(words) >= 2 or (len(words) == 1 and likes >= LIKED_SHORT_COMMENT)
+
+
+def comments_from_page_json(blobs: list[str]) -> list[PostComment]:
+    """The real comments in a post page's embedded JSON, once each, most liked first."""
+    found: dict[str, PostComment] = {}
+
+    def walk(obj):
+        if isinstance(obj, dict):
+            if "comment_like_count" in obj and "text" in obj:
+                key = str(obj.get("pk") or obj.get("id") or obj["text"])
+                likes = int(obj.get("comment_like_count") or 0)
+                if key not in found and is_real_comment(obj["text"], likes):
+                    stamp = obj.get("created_at")
+                    found[key] = PostComment(
+                        author=((obj.get("user") or {}).get("username") or ""),
+                        text=str(obj["text"]).strip(),
+                        likes=likes,
+                        posted_at=datetime.fromtimestamp(int(stamp), timezone.utc).date().isoformat() if stamp else "",
+                        replies=int(obj.get("child_comment_count") or 0),
+                    )
+            for value in obj.values():
+                walk(value)
+        elif isinstance(obj, list):
+            for value in obj:
+                walk(value)
+
+    for blob in blobs:
+        try:
+            walk(json.loads(blob))
+        except (ValueError, TypeError):
+            continue
+    return sorted(found.values(), key=lambda c: c.likes, reverse=True)
 
 
 def chrome_reachable(port: int) -> bool:
@@ -624,6 +671,8 @@ class PlaywrightInstagramScraper:
                 post.comments = parsed["comments"]
                 post.timestamp = parsed["timestamp"]
                 post.hashtags = [w.lstrip("#") for w in parsed["caption"].split() if w.startswith("#")]
+                post.top_comments = comments_from_page_json(
+                    page.eval_on_selector_all("script[type='application/json']", COMMENT_SCRIPTS_JS))
             except Exception as exc:
                 logger.debug(f"Failed to read post detail for {link}: {exc}")
             posts.append(post)

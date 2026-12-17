@@ -105,6 +105,21 @@ def _evidence_lines(platform: str, competitors, links: dict[tuple[str, str], str
     return lines
 
 
+COMMENTS_PER_COMPETITOR = 8
+
+
+def top_comments(competitor, limit: int = COMMENTS_PER_COMPETITOR) -> list[tuple[object, object]]:
+    """(post, comment) pairs across a competitor's posts, most liked first; the competitor's own replies left out."""
+    own = competitor.handle.lstrip("@").lower()
+    pairs = [(post, c) for post in competitor.top_posts for c in post.top_comments if c.author.lower() != own]
+    return sorted(pairs, key=lambda pc: pc[1].likes, reverse=True)[:limit]
+
+
+def _quote(text: str, limit: int = 200) -> str:
+    one_line = " ".join(text.split()).replace("|", "/")
+    return one_line if len(one_line) <= limit else one_line[:limit].rstrip() + "..."
+
+
 def _research_sections(output: ResearchOutput) -> list[tuple[str, list[str]]]:
     sections: list[tuple[str, list[str]]] = []
     for platform, research in output.platforms.items():
@@ -121,6 +136,11 @@ def _research_sections(output: ResearchOutput) -> list[tuple[str, list[str]]]:
             s = research.sentiment
             cards.append(f"**Caption tone** ({s.sample_size} competitor posts)\n- Positive {s.positive_pct}%\n"
                          f"- Neutral {s.neutral_pct}%\n- Negative {s.negative_pct}%")
+        for c in research.competitors:
+            pairs = top_comments(c, 5)
+            if pairs:
+                cards.append(f"**What commenters said on {c.handle}**\n" + _bullets(
+                    f'"{_quote(cm.text, 120)}" ({cm.likes} likes)' for _, cm in pairs))
         if cards:
             sections.append((platform.capitalize(), cards))
     if output.cross_platform_themes:
@@ -176,6 +196,21 @@ def _render_markdown(output: ResearchOutput, evidence_links: dict[tuple[str, str
             for h in research.trending_hashtags[:10]:
                 lines.append(f"| {h.tag} | {h.post_count} | {h.avg_likes:.0f} | {h.trend_direction} |")
             lines.append("")
+
+        commented = [(c, top_comments(c)) for c in research.competitors]
+        commented = [(c, pairs) for c, pairs in commented if pairs]
+        if commented:
+            lines.append("### What Commenters Said\n")
+            lines.append("Comments as written under the competitors' posts, most liked first. Giveaway entries, "
+                         "bare tags and emoji-only comments are left out. Read them in full before drawing a "
+                         "conclusion: a few loud complaints are not the whole audience.\n")
+            for c, pairs in commented:
+                lines.append(f"**{c.handle}**\n")
+                for post, cm in pairs:
+                    when = f", {cm.posted_at}" if cm.posted_at else ""
+                    on = f" ([post]({post.url}))" if post.url else ""
+                    lines.append(f'- "{_quote(cm.text)}" (@{cm.author}, {cm.likes} likes{when}){on}')
+                lines.append("")
 
         if research.sentiment:
             s = research.sentiment

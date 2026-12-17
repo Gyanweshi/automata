@@ -28,16 +28,19 @@ summary: Competitor and audience research for a brand - scrapes competitor socia
 
 - Used for client competitor and market research (see the brand notes in the vault).
 - 2026-12-17: Maple, Instagram, @cashify and @buytetro, 20 posts each, in the logged-in Chrome: likes, comments and dates matched the post pages on 40 of 40; a second run returned the same 40 posts. About 2 minutes for the two competitors; the three hashtag pages added 3 more, so they are now off by default.
+- 2026-12-17: Instagram comments: the post page carries about 15 comments; giveaway entries, bare tags and emoji-only ones are dropped. Maple run: 135 kept on @cashify (all 20 posts), 35 on @buytetro (9 of 20); 10 of 10 sampled matched the live page; no extra time (106 s).
 
 ## Cannot or untested
 
 - Interpretation, interviews and triangulation are human work (METHODOLOGY.md); the scrape gives structural facts.
-- Visual style, what customers think and other industries' campaigns: no automatic step. Read real comments, reviews and Reddit (`--listen`), look at the post images, and search the web for the brand's `adjacent_industries` in the session. The LLM steps that guessed these (visual DNA, comment analysis, adjacency map) were removed on 2026-12-17.
+- Instagram comments: only the ~15 the post page carries (most liked first), not every comment; replies are counted, not read.
+- Visual style, what customers think and other industries' campaigns: no automatic summary. The note quotes real Instagram comments; read them, reviews and Reddit (`--listen`), look at the post images, and search the web for the brand's `adjacent_industries` in the session. The LLM steps that guessed these (visual DNA, comment analysis, adjacency map) were removed on 2026-12-17.
 - Hashtag pages (`--hashtag-pages`) mix old popular posts from any account; only 28 of 60 were the same on a second run minutes later.
 
 ## Log
 
 - 2026-12-13: Card written from the CLI help.
+- 2026-12-17: Instagram scrape keeps the real comments on each post; the note quotes the most liked per competitor.
 - 2026-12-17: Hashtag pages off by default; speed and accuracy from the Maple run.
 - 2026-12-17: Adjacency map removed: it got only industry names and named "current" trends from model memory; it never produced output for any brand.
 - 2026-12-17: Visual DNA and comment analysis removed (no images or comments ever reached them), with their switches, report sections and the storyboard prompt steer.

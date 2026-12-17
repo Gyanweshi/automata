@@ -5,6 +5,7 @@
 **Format distribution**: reel (15), carousel (14), image (2).
 **Competitor content themes**: Theme 0, Theme 1, Theme 2, Theme 3, Theme 4, Theme 5.
 **Joint posts** (on the competitor's grid, posted by another account): @alpha 1 of 2 (@creatorx).
+**Comments read**: 2 real comments on 2 posts (in the research note).
 **Rising tags**: #rising0, #rising1, #rising2, #rising3, #rising4.
 **Established tags**: #stable0, #stable1, #stable2, #stable3, #stable4.
 

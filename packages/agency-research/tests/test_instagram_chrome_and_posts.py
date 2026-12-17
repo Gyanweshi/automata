@@ -3,6 +3,7 @@ count asked for, and passes every post it read on to the rest of the research.""
 from __future__ import annotations
 
 import importlib.util
+import json
 import re
 from pathlib import Path
 
@@ -397,3 +398,38 @@ def test_the_guessing_ai_steps_are_gone():
                           "--adjacencies", "--no-adjacencies"}
     agent = ResearchAgent(dry_run=True)
     assert not any(hasattr(agent, name) for name in ("visual_analyzer", "comment_analyzer", "adjacency_mapper"))
+
+
+def test_comments_are_read_from_the_post_page_json_and_filtered():
+    """The post page embeds its first comments; giveaway entries, bare tags and emoji-only ones are dropped."""
+    from agency_research.scrapers.playwright_instagram import comments_from_page_json
+
+    def comment(pk, user, text, likes, stamp=1796039338, replies=0):
+        return {"pk": pk, "user": {"username": user}, "text": text, "comment_like_count": likes,
+                "created_at": stamp, "child_comment_count": replies}
+
+    page = {"data": {"edges": [
+        {"node": comment("1", "a", "Already taking your case to consumer court", 35, replies=3)},
+        {"node": comment("2", "b", "Order id- ESODHHOTBG85 @lilacc._7 #GetSetGta", 1)},
+        {"node": comment("3", "c", "#ESODWRB5AWDR", 1)},
+        {"node": comment("4", "d", "🔥🔥", 0)},
+        {"node": comment("5", "e", "Tiffin💔😫", 294)},
+        {"node": comment("6", "f", "Tiffin💔😫", 2)},
+        {"node": comment("7", "g", "Cash on delivery is available or not?", 2)},
+        {"node": comment("1", "a", "Already taking your case to consumer court", 35)},
+    ]}}
+    found = comments_from_page_json([json.dumps(page), "not json"])
+    assert [c.author for c in found] == ["e", "a", "g"]
+    assert found[1].posted_at == "2026-11-30" and found[1].replies == 3
+
+
+def test_the_note_quotes_comments_without_the_competitors_own_replies():
+    from agency_common.models import CompetitorAnalysis, PostComment, PostData
+    from agency_research.outputs import top_comments
+
+    post = PostData(platform="instagram", url="u", top_comments=[
+        PostComment(author="Alpha", text="Thanks for the love", likes=500),
+        PostComment(author="buyer", text="Battery died in a week", likes=12),
+    ])
+    pairs = top_comments(CompetitorAnalysis(handle="@alpha", platform="instagram", top_posts=[post]))
+    assert [c.author for _, c in pairs] == ["buyer"]

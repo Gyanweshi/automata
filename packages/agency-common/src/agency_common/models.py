@@ -140,6 +140,15 @@ class BrandProfile(BaseModel):
 # Research Output
 # ---------------------------------------------------------------------------
 
+class PostComment(BaseModel):
+    """A comment as the post page carries it: what a real person wrote, not a summary of it."""
+    author: str = ""
+    text: str = ""
+    likes: int = 0
+    posted_at: str = ""  # ISO date
+    replies: int = 0
+
+
 class PostData(BaseModel):
     platform: str
     post_id: str = ""
@@ -154,6 +163,9 @@ class PostData(BaseModel):
     # Account that posted it, read from the link (instagram.com/<owner>/reel/<id>/). A joint (collab) post shows
     # on a competitor's grid but can belong to another account; empty when the link does not say.
     owner: str = ""
+    # Comments the post page itself carries (Instagram embeds about 15, most liked first), giveaway entries,
+    # bare tags and emoji-only comments left out.
+    top_comments: list[PostComment] = Field(default_factory=list)
 
 
 class CompetitorAnalysis(BaseModel):
