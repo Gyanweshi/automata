@@ -56,7 +56,7 @@ jobs:
       - name: Scan tracked files for verified secrets
         run: python -m detect_secrets scan --only-verified
       - name: Run tests
-        run: python -m pytest -q packages/agency-common/tests packages/agency-research/tests packages/agency-content/tests
+        run: python -m pytest -q packages/agency-common/tests packages/agency-research/tests packages/agency-storyboard/tests packages/agency-content/tests
 
   npm-security:
     runs-on: ubuntu-latest

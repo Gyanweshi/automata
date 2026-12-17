@@ -1,0 +1,228 @@
+{
+  "nodes": [
+    {
+      "id": "c9833f558beccb73",
+      "type": "group",
+      "x": 0,
+      "y": 1040,
+      "width": 480,
+      "height": 936,
+      "label": "Scene 1",
+      "color": "5"
+    },
+    {
+      "id": "d542bc17e031df75",
+      "type": "group",
+      "x": 560,
+      "y": 1040,
+      "width": 480,
+      "height": 884,
+      "label": "Scene 2",
+      "color": "5"
+    },
+    {
+      "id": "c84f8704a7901661",
+      "type": "group",
+      "x": 1120,
+      "y": 1040,
+      "width": 480,
+      "height": 858,
+      "label": "Scene 3",
+      "color": "5"
+    },
+    {
+      "id": "0b6cad1dd5cbc40b",
+      "type": "group",
+      "x": 1680,
+      "y": 1040,
+      "width": 480,
+      "height": 858,
+      "label": "Scene 4",
+      "color": "5"
+    },
+    {
+      "id": "bd5593f84bfe48c6",
+      "type": "group",
+      "x": 2240,
+      "y": 1040,
+      "width": 480,
+      "height": 858,
+      "label": "Scene 5",
+      "color": "5"
+    },
+    {
+      "id": "14a5ab8640e36f0a",
+      "type": "group",
+      "x": 2800,
+      "y": 1040,
+      "width": 480,
+      "height": 858,
+      "label": "Scene 6",
+      "color": "5"
+    },
+    {
+      "id": "e091b00869dc018f",
+      "type": "text",
+      "x": 0,
+      "y": 0,
+      "width": 420,
+      "height": 900,
+      "text": "# morning routine\nsnapshot-brand · reel · 6 scenes\n\nStoryboard for 'morning routine' (Snapshot Brand) — reel, 6 scenes, 6 generation prompts, tool: seedance\n\n**Mood board**\n# Mood Board: morning routine — Snapshot Brand\n\n## Visual Direction\n**Photography style**: natural light documentary\n**Mood**: calm, grounded\n\n## Color Palette\n- Primary: #1A1A1A\n- Secondary: #F5F0E8\n- Accent: #E86C17\n\n## Typography\n- Display: Inter Display\n- Body: Inter\n\n## Visual References\n- [Add reference images here]\n\n## Avoid\n- stock handshake photos\n- neon gradients\n\n## Generation Prompts\n**Positive style string**: natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8\n**Negative (universal)**: blurry, low quality, pixelated, watermark, text, logo, nsfw, distorted, overexposed, underexposed, noise, grain",
+      "color": "6"
+    },
+    {
+      "id": "a6b63fdf85060282",
+      "type": "file",
+      "x": 500,
+      "y": 0,
+      "width": 420,
+      "height": 400,
+      "file": "Brands/snapshot-brand/Drafts/Storyboards/2026-01-01_000000-storyboard.md"
+    },
+    {
+      "id": "db3e94e3e20b5487",
+      "type": "text",
+      "x": 30,
+      "y": 1120,
+      "width": 420,
+      "height": 320,
+      "text": "### Scene 1\nHook: grab attention in first 2 seconds — morning routine\n\n- **Mood**: energetic, surprising\n- **Camera**: close-up\n- **Text overlay**: `HOOK TEXT OVERLAY`\n- **Visual elements**: Close-up face or object, Bold text overlay, Fast cut or movement\n- **Duration**: 2s"
+    },
+    {
+      "id": "7fd4f548d1dd97ca",
+      "type": "text",
+      "x": 30,
+      "y": 1470,
+      "width": 420,
+      "height": 476,
+      "text": "**Prompt** · seedance · 9:16\n\nHook: grab attention in first 2 seconds — morning routine, Close-up face or object, Bold text overlay, Fast cut or movement, close-up shot, subject: Hook visual (face, object, or movement), Look into camera OR surprising reveal, lighting: bright, clear, mood: energetic, surprising, natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8\n\n*Negative*: blurry, low quality, pixelated, watermark, text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients, not black and white, not monochrome, full-color photograph"
+    },
+    {
+      "id": "54e5eb176f26160c",
+      "type": "text",
+      "x": 590,
+      "y": 1120,
+      "width": 420,
+      "height": 320,
+      "text": "### Scene 2\nSetup — establish the problem or promise\n\n- **Mood**: relatable\n- **Camera**: medium\n- **Text overlay**: `[Problem statement or promise]`\n- **Visual elements**: Speaker or graphic explaining context, Text overlay\n- **Duration**: 5s"
+    },
+    {
+      "id": "c6dea980e91e78e3",
+      "type": "text",
+      "x": 590,
+      "y": 1470,
+      "width": 420,
+      "height": 424,
+      "text": "**Prompt** · seedance · 9:16\n\nSetup — establish the problem or promise, Speaker or graphic explaining context, Text overlay, medium shot, subject: Speaker/presenter, Speak directly to camera, lighting: natural light documentary, mood: relatable, natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8\n\n*Negative*: blurry, low quality, pixelated, watermark, text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients"
+    },
+    {
+      "id": "e6f22880d77e5856",
+      "type": "text",
+      "x": 1150,
+      "y": 1120,
+      "width": 420,
+      "height": 294,
+      "text": "### Scene 3\nValue beat 1 — morning routine\n\n- **Mood**: calm, grounded\n- **Camera**: medium\n- **Text overlay**: `[Key point 1]`\n- **Visual elements**: B-roll or talking head, Text overlay with key point\n- **Duration**: 6s"
+    },
+    {
+      "id": "74581a317ba9c7e5",
+      "type": "text",
+      "x": 1150,
+      "y": 1444,
+      "width": 420,
+      "height": 424,
+      "text": "**Prompt** · seedance · 9:16\n\nValue beat 1 — morning routine, B-roll or talking head, Text overlay with key point, medium shot, subject: Visual demonstration or speaker for point 1, Demonstrate or explain point 1, lighting: natural light documentary, mood: calm, grounded, natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8\n\n*Negative*: blurry, low quality, pixelated, watermark, text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients"
+    },
+    {
+      "id": "87c75fc51844e5e6",
+      "type": "text",
+      "x": 1710,
+      "y": 1120,
+      "width": 420,
+      "height": 294,
+      "text": "### Scene 4\nValue beat 2 — morning routine\n\n- **Mood**: calm, grounded\n- **Camera**: medium\n- **Text overlay**: `[Key point 2]`\n- **Visual elements**: B-roll or talking head, Text overlay with key point\n- **Duration**: 6s"
+    },
+    {
+      "id": "44b652228c3848fc",
+      "type": "text",
+      "x": 1710,
+      "y": 1444,
+      "width": 420,
+      "height": 424,
+      "text": "**Prompt** · seedance · 9:16\n\nValue beat 2 — morning routine, B-roll or talking head, Text overlay with key point, medium shot, subject: Visual demonstration or speaker for point 2, Demonstrate or explain point 2, lighting: natural light documentary, mood: calm, grounded, natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8\n\n*Negative*: blurry, low quality, pixelated, watermark, text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients"
+    },
+    {
+      "id": "8c5c3930001db057",
+      "type": "text",
+      "x": 2270,
+      "y": 1120,
+      "width": 420,
+      "height": 294,
+      "text": "### Scene 5\nValue beat 3 — morning routine\n\n- **Mood**: calm, grounded\n- **Camera**: medium\n- **Text overlay**: `[Key point 3]`\n- **Visual elements**: B-roll or talking head, Text overlay with key point\n- **Duration**: 6s"
+    },
+    {
+      "id": "9726c4de654ba1bf",
+      "type": "text",
+      "x": 2270,
+      "y": 1444,
+      "width": 420,
+      "height": 424,
+      "text": "**Prompt** · seedance · 9:16\n\nValue beat 3 — morning routine, B-roll or talking head, Text overlay with key point, medium shot, subject: Visual demonstration or speaker for point 3, Demonstrate or explain point 3, lighting: natural light documentary, mood: calm, grounded, natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8\n\n*Negative*: blurry, low quality, pixelated, watermark, text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients"
+    },
+    {
+      "id": "c4eca05b1a6e7bd0",
+      "type": "text",
+      "x": 2830,
+      "y": 1120,
+      "width": 420,
+      "height": 320,
+      "text": "### Scene 6\nCTA — drive action\n\n- **Mood**: warm, direct\n- **Camera**: medium\n- **Text overlay**: `[Follow + specific action CTA]`\n- **Visual elements**: Speaker to camera, Text overlay with CTA, Brand handle\n- **Duration**: 5s"
+    },
+    {
+      "id": "c545bea40523a325",
+      "type": "text",
+      "x": 2830,
+      "y": 1470,
+      "width": 420,
+      "height": 398,
+      "text": "**Prompt** · seedance · 9:16\n\nCTA — drive action, Speaker to camera, Text overlay with CTA, Brand handle, medium shot, subject: Speaker, Direct CTA delivery to camera, lighting: bright, brand colors, mood: warm, direct, natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8\n\n*Negative*: blurry, low quality, pixelated, watermark, text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients"
+    }
+  ],
+  "edges": [
+    {
+      "id": "a94b9a4ec790318d",
+      "fromNode": "c9833f558beccb73",
+      "toNode": "d542bc17e031df75",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "7adc2dafe1f670ff",
+      "fromNode": "d542bc17e031df75",
+      "toNode": "c84f8704a7901661",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "a138f916dadfce37",
+      "fromNode": "c84f8704a7901661",
+      "toNode": "0b6cad1dd5cbc40b",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e62e61d8ce1447d0",
+      "fromNode": "0b6cad1dd5cbc40b",
+      "toNode": "bd5593f84bfe48c6",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "4888af2ab2ad8104",
+      "fromNode": "bd5593f84bfe48c6",
+      "toNode": "14a5ab8640e36f0a",
+      "fromSide": "right",
+      "toSide": "left"
+    }
+  ]
+}
