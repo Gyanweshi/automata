@@ -80,6 +80,11 @@ class FakePage:
     def query_selector(self, selector):
         return object() if self.login_form and "username" in selector else None
 
+    def wait_for_selector(self, selector, **_):
+        """A page showing the login form is logged out: no logged-in navigation to find."""
+        if self.login_form:
+            raise TimeoutError(selector)
+
     def screenshot(self, *, path, type, quality):
         assert type == "jpeg"
         Path(path).write_bytes(b"\xff\xd8 fake jpeg")

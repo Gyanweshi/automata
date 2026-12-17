@@ -452,3 +452,24 @@ def test_the_run_check_reads_instagram_dates_and_allows_moving_counts():
     assert check.newest_post([{"timestamp": "October 28, 2025"}, {"timestamp": "March 20, 2025"}]) == date(2025, 10, 28)
     assert check.counts_match(95, 96) and check.counts_match(3365, 3400)
     assert not check.counts_match(100, 160)
+
+
+class _Page:
+    def __init__(self, url, has_inbox_link):
+        self.url, self.has_inbox_link = url, has_inbox_link
+
+    def wait_for_selector(self, selector, **_):
+        if not self.has_inbox_link:
+            raise TimeoutError(selector)
+
+
+@pytest.mark.parametrize("url, inbox, expected", [
+    ("https://www.instagram.com/grest.in/", True, True),
+    ("https://www.instagram.com/grest.in/", False, False),          # logged out: "Log in" button, no username box
+    ("https://www.instagram.com/challenge/abc/", True, False),      # robot check
+    ("https://www.instagram.com/accounts/login/", False, False),
+])
+def test_logged_in_needs_the_logged_in_navigation(url, inbox, expected):
+    from agency_research.scrapers.playwright_instagram import PlaywrightInstagramScraper
+
+    assert PlaywrightInstagramScraper._is_logged_in(None, _Page(url, inbox)) is expected

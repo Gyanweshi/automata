@@ -31,6 +31,9 @@ SESSION_PATH = Path.home() / ".agency" / "ig_session.json"
 # The debugging port of the Chrome window scripts/open-instagram-session.py opens (its --cdp-port default).
 DEFAULT_CHROME_PORT = 9224
 POST_LINKS = "a[href*='/p/'], a[href*='/reel/']"
+# Only a logged-in page links to messages; checked 2026-12-17 on the home, profile and post pages, both ways.
+LOGGED_IN_MARK = "a[href^='/direct/inbox']"
+LOGGED_OUT_PATHS = ("/accounts/login", "/challenge/", "/checkpoint/", "/accounts/suspended")
 _SHORTCODE_RE = re.compile(r"/(?:p|reel)/([^/?#]+)")
 # The post page embeds its first comments as JSON in <script type="application/json"> tags.
 COMMENT_SCRIPTS_JS = (
@@ -301,7 +304,18 @@ class PlaywrightInstagramScraper:
         return True
 
     def _is_logged_in(self, page) -> bool:
-        return "accounts/login" not in page.url and not page.query_selector('input[name="username"]')
+        """True only when the page shows the logged-in navigation (the link to messages).
+
+        Logged-out pages have no username box until "Log in" is clicked, so the box alone said "logged in" on them;
+        robot-check and suspended pages are not logged in either.
+        """
+        if any(part in page.url for part in LOGGED_OUT_PATHS):
+            return False
+        try:
+            page.wait_for_selector(LOGGED_IN_MARK, state="attached", timeout=5000)
+            return True
+        except Exception:
+            return False
 
     def _wait_for_manual_login(self, page, timeout_seconds: int = 300) -> bool:
         """Wait for a human to complete Instagram login in the visible browser."""
