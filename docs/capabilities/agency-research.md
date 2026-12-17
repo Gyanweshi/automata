@@ -32,10 +32,10 @@ summary: Competitor and audience research for a brand - scrapes competitor socia
 ## Cannot or untested
 
 - Interpretation, interviews and triangulation are human work (METHODOLOGY.md); the scrape gives structural facts.
-- A collab post is counted as the competitor's own: 7 of 40 Maple-run posts were owned by another account (the owner is in the post link, e.g. instagram.com/asifhindustanii/reel/...).
 - Hashtag pages (`--hashtag-pages`) mix old popular posts from any account; only 28 of 60 were the same on a second run minutes later.
 
 ## Log
 
 - 2026-12-13: Card written from the CLI help.
 - 2026-12-17: Hashtag pages off by default; speed and accuracy from the Maple run.
+- 2026-12-17: Joint (collab) posts named with their real owner, read from the post link: 6 of 40 in the Maple run.

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import logging
+import re
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
@@ -52,6 +53,33 @@ from .scrapers.playwright_instagram import DEFAULT_CHROME_PORT
 
 LOGGER = logging.getLogger(__name__)
 T = TypeVar("T")
+
+_POST_OWNER = re.compile(r"instagram\.com/([A-Za-z0-9._]+)/(?:p|reel|tv)/")
+
+
+def instagram_post_owner(url: str) -> str:
+    """The account named in a post link (instagram.com/<owner>/reel/<id>/); empty for /p/<id>/ links."""
+    match = _POST_OWNER.search(url or "")
+    return match.group(1) if match and match.group(1) not in ("p", "reel", "tv") else ""
+
+
+def _is_joint(post: PostData, handle: str) -> bool:
+    """A post on the competitor's grid that another account posted (a collab)."""
+    return bool(post.owner) and post.owner.lower() != handle.lstrip("@").lower()
+
+
+def _joint_posts_line(competitors) -> str:
+    """One summary line naming, per competitor, the posts another account owns."""
+    found = []
+    for c in competitors:
+        owners = sorted({p.owner for p in c.top_posts if _is_joint(p, c.handle)})
+        joint = sum(_is_joint(p, c.handle) for p in c.top_posts)
+        if joint:
+            names = ", ".join(f"@{o}" for o in owners)
+            found.append(f"@{c.handle.lstrip('@')} {joint} of {len(c.top_posts)} ({names})")
+    if not found:
+        return ""
+    return ("**Joint posts** (on the competitor's grid, posted by another account): " + "; ".join(found) + ".")
 
 INSTAGRAM_SCRAPERS = {
     "playwright": PlaywrightInstagramScraper,
@@ -394,6 +422,8 @@ class ResearchAgent:
         )
         competitor_posts: list[PostData] = []
         for a in competitors:
+            for post in a.top_posts:
+                post.owner = post.owner or instagram_post_owner(post.url)
             competitor_posts += a.top_posts
         # Hashtag-page posts come from any account (some years old): they count toward the hashtag table only,
         # never toward what the competitors post or how their captions read.
@@ -540,6 +570,10 @@ class ResearchAgent:
                 themes = [t.theme for t in research.content_themes[:6]]
                 parts.append(f"**Competitor content themes**: {', '.join(themes)}.")
 
+            joint = _joint_posts_line(research.competitors)
+            if joint:
+                parts.append(joint)
+
             if research.trending_hashtags:
                 rising = [h for h in research.trending_hashtags if h.trend_direction == "rising"]
                 stable = [h for h in research.trending_hashtags if h.trend_direction == "stable"]
@@ -558,8 +592,11 @@ class ResearchAgent:
                     if len(post.caption) > 120:
                         snippet += "..."
                     link = f" {post.url}" if post.url else ""
+                    who = f"@{handle.lstrip('@')}"
+                    if _is_joint(post, handle):
+                        who += f" (joint post, posted by @{post.owner})"
                     parts.append(
-                        f"- @{handle.lstrip('@')}, {post.likes:,} likes / {post.comments:,} comments "
+                        f"- {who}, {post.likes:,} likes / {post.comments:,} comments "
                         f"[{post.media_type or 'post'}]: \"{snippet}\"{link}"
                     )
 

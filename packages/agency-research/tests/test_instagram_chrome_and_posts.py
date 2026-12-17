@@ -354,3 +354,36 @@ def test_hashtag_pages_are_read_only_when_asked(hashtag_pages, expected):
 def test_the_cli_and_run_agent_offer_hashtag_pages():
     assert "--hashtag-pages" in {o for action in cli.build_parser()._actions for o in action.option_strings}
     assert '"--hashtag-pages"' in (REPO / "scripts" / "run-agent.py").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("url, owner", [
+    ("https://www.instagram.com/asifhindustanii/reel/DgpZeeFsNLt/", "asifhindustanii"),
+    ("https://www.instagram.com/cashify/p/Dg96tvqOHGW/", "cashify"),
+    ("https://www.instagram.com/p/DdPAqeBvhum/", ""),
+    ("", ""),
+])
+def test_post_owner_is_read_from_the_link(url, owner):
+    from agency_research.agent import instagram_post_owner
+
+    assert instagram_post_owner(url) == owner
+
+
+def test_joint_posts_are_named_with_their_real_owner():
+    agent = ResearchAgent(dry_run=True)
+    analysis = CompetitorAnalysis(handle="cashify", platform="instagram")
+    analysis.top_posts = [
+        PostData(platform="instagram", url="https://www.instagram.com/asifhindustanii/reel/A1/", likes=3363),
+        PostData(platform="instagram", url="https://www.instagram.com/cashify/p/B2/", likes=45),
+    ]
+
+    class FakeInstagram:
+        def research_brand(self, competitor_handles, hashtags, post_count):
+            return [analysis], []
+
+    agent.ig = FakeInstagram()
+    research = agent._research_instagram(BrandProfile(slug="maple", name="Maple"), post_count=20)
+    summary = agent._generate_summary(BrandProfile(slug="maple", name="Maple"), {"instagram": research})
+
+    assert [p.owner for p in analysis.top_posts] == ["asifhindustanii", "cashify"]
+    assert "**Joint posts** (on the competitor's grid, posted by another account): @cashify 1 of 2 (@asifhindustanii)." in summary
+    assert "- @cashify (joint post, posted by @asifhindustanii), 3,363 likes" in summary

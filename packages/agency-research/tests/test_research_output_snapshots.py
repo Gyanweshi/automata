@@ -60,10 +60,11 @@ def _brand() -> BrandProfile:
 def _instagram_full() -> PlatformResearch:
     long_caption = "Morning routine for busy parents.\nStep one: " + "plan the week ahead, " * 8
     alpha_posts = [
-        PostData(platform="instagram", post_id="p1", url="https://www.instagram.com/p/p1/", caption=long_caption,
-                 likes=5400, comments=310, media_type="reel"),
-        PostData(platform="instagram", post_id="p3", caption="Exactly 120 " + "x" * 108, likes=1500,
-                 comments=40, media_type="carousel"),
+        # A joint post: on @alpha's grid, posted by a creator.
+        PostData(platform="instagram", post_id="p1", url="https://www.instagram.com/creatorx/reel/p1/",
+                 caption=long_caption, likes=5400, comments=310, media_type="reel", owner="creatorx"),
+        PostData(platform="instagram", post_id="p3", url="https://www.instagram.com/alpha/p/p3/",
+                 caption="Exactly 120 " + "x" * 108, likes=1500, comments=40, media_type="carousel", owner="alpha"),
     ]
     beta_posts = [
         PostData(platform="instagram", post_id="p2", caption="Short one", likes=900, comments=12),

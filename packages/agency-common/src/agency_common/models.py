@@ -151,6 +151,9 @@ class PostData(BaseModel):
     timestamp: Optional[str] = None
     hashtags: list[str] = Field(default_factory=list)
     media_type: str = ""
+    # Account that posted it, read from the link (instagram.com/<owner>/reel/<id>/). A joint (collab) post shows
+    # on a competitor's grid but can belong to another account; empty when the link does not say.
+    owner: str = ""
 
 
 class CompetitorAnalysis(BaseModel):
