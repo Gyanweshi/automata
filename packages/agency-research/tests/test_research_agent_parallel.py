@@ -82,7 +82,6 @@ def test_research_run_parallelizes_platform_tasks(monkeypatch):
         platforms=["instagram", "linkedin"],
         enable_listening=False,
         enable_ads=False,
-        enable_adjacencies=False,
         parallel=True,
         max_workers=2,
     )

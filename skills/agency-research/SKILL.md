@@ -105,6 +105,7 @@ without sources.
 | How they communicate | 20-30 real captions, ads, emails and website lines side by side: who they address, "we" or "you", sentence length, jargon, humour, kinds of claims, call to action, visual habits. Give a quoted example for each point and compare competitors in one table |
 | What customers think | Google Maps, Amazon, Flipkart and app-store reviews; MouthShut; Reddit; Quora; comments |
 | Market facts | Google Trends, Keyword Planner, company filings, funding databases, news |
+| What other industries do that the brand could borrow | The brand note's `adjacent_industries`: recent campaigns from those industries through web search, trade press and the Meta Ad Library, each with a link and date |
 
 Rules:
 

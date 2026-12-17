@@ -145,14 +145,14 @@ def build_parser() -> argparse.ArgumentParser:
     # Deep research pipeline flags (auto-enabled when brand YAML has relevant config)
     intel = p.add_argument_group(
         "deep intelligence",
-        "Listening (1), ad audit (2) and adjacencies (5). Each auto-enables when the "
+        "Listening (1) and ad audit (2). Each auto-enables when the "
         "brand YAML has the relevant config (subreddits, meta_ads.keywords, etc). "
         "Use --all-intel to force-enable all, or the individual flags to override.",
     )
     intel.add_argument(
         "--all-intel",
         action="store_true",
-        help="Force-enable the listening, ad audit and adjacency steps",
+        help="Force-enable the listening and ad audit steps",
     )
     intel.add_argument(
         "--listen",
@@ -175,17 +175,6 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-audit-ads",
         action="store_true",
         help="Disable Step 2 even if brand has meta_ads.keywords",
-    )
-    intel.add_argument(
-        "--adjacencies",
-        action="store_true",
-        default=None,
-        help="Step 5: Cross-industry adjacency mapping",
-    )
-    intel.add_argument(
-        "--no-adjacencies",
-        action="store_true",
-        help="Disable Step 5 even if brand has adjacent_industries",
     )
     return p
 
@@ -239,7 +228,7 @@ def main():
         print(f"[dry-run] Workspace: {workspace.root.resolve()}")
         print(f"[dry-run] Community subreddits: {brand.community.subreddits}")
         print(f"[dry-run] Meta Ad Library keywords: {brand.meta_ads.keywords}")
-        print(f"[dry-run] Adjacent industries: {brand.adjacent_industries}")
+        print(f"[dry-run] Adjacent industries (search by hand): {brand.adjacent_industries}")
         if args.scraper == "browser-act":
             proxy_region = args.browser_act_proxy_region or config.browser_act_proxy_region
             print(f"[dry-run] Browser-act proxy region: {proxy_region or 'none'}")
@@ -268,7 +257,6 @@ def main():
 
     enable_listening = _flag("listen", "no_listen")
     enable_ads = _flag("audit_ads", "no_audit_ads")
-    enable_adjacencies = _flag("adjacencies", "no_adjacencies")
 
     browser_act_proxy_region = (
         args.browser_act_proxy_region if args.browser_act_proxy_region is not None else config.browser_act_proxy_region
@@ -303,7 +291,6 @@ def main():
         post_count=args.post_count,
         enable_listening=enable_listening,
         enable_ads=enable_ads,
-        enable_adjacencies=enable_adjacencies,
         parallel=args.parallel,
         max_workers=args.max_workers,
     )

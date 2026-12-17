@@ -14,8 +14,6 @@ from pathlib import Path
 
 import pytest
 from agency_common.models import (
-    AdjacencyInsight,
-    AdjacencyReport,
     AdLibraryAd,
     AdLibraryReport,
     BrandPlatformConfig,
@@ -39,7 +37,7 @@ UPDATE = os.environ.get("UPDATE_SNAPSHOTS") == "1"
 FIXED_TIME = "2026-01-01T00:00:00"
 
 KINDS = (("research_summary", ".md"), ("research_note", ".md"), ("research_canvas_sections", ".json"))
-OPTIONAL_SECTIONS = ("listening_node", "ad_library", "adjacency_report")
+OPTIONAL_SECTIONS = ("listening_node", "ad_library")
 
 
 # ---------------------------------------------------------------------------
@@ -145,24 +143,11 @@ def _ad_library_full() -> AdLibraryReport:
     )
 
 
-def _adjacency_full() -> AdjacencyReport:
-    return AdjacencyReport(
-        analyzed_at=FIXED_TIME,
-        insights=[
-            AdjacencyInsight(source_industry=f"Industry {i}", trend_or_narrative=f"Trend {i}",
-                             how_to_adapt=f"Adapt {i}", readiness_to_cross="high" if i % 2 else "")
-            for i in range(6)
-        ],
-        top_opportunities=[f"Opportunity {i}" for i in range(5)],
-    )
-
-
 def _minimal_sections() -> dict:
     """Each optional section passes its gate (posts, ads, aesthetic, clusters, insights) with every sub-list empty."""
     return {
         "listening_node": ListeningNodeReport(posts=[CommunityPost(source="reddit")]),
         "ad_library": AdLibraryReport(ads=[AdLibraryAd(page_name="Solo")]),
-        "adjacency_report": AdjacencyReport(insights=[AdjacencyInsight(source_industry="Retail")]),
     }
 
 
@@ -171,7 +156,6 @@ def _present_but_empty_sections() -> dict:
     return {
         "listening_node": ListeningNodeReport(top_questions=["Asked but no posts?"]),
         "ad_library": AdLibraryReport(winning_angles=["Angle without ads"]),
-        "adjacency_report": AdjacencyReport(top_opportunities=["Opportunity without insights"]),
     }
 
 
@@ -179,7 +163,6 @@ def _full_sections() -> dict:
     return {
         "listening_node": _listening_full(),
         "ad_library": _ad_library_full(),
-        "adjacency_report": _adjacency_full(),
     }
 
 
@@ -241,7 +224,6 @@ def _summary(output: ResearchOutput) -> str:
         output.platforms,
         listening_node=output.listening_node,
         ad_library=output.ad_library,
-        adjacency_report=output.adjacency_report,
     )
 
 

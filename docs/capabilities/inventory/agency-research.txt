@@ -1,5 +1,4 @@
 # {"id": "agency-research", "source": "cli:agency-research", "refreshed": "2026-12-17", "pins": {}}
---adjacencies
 --all-intel
 --audit-ads
 --brand
@@ -22,7 +21,6 @@
 --listen
 --max-workers
 --mode
---no-adjacencies
 --no-audit-ads
 --no-listen
 --no-markdown

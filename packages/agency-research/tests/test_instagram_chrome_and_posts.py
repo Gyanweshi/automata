@@ -389,8 +389,11 @@ def test_joint_posts_are_named_with_their_real_owner():
     assert "- @cashify (joint post, posted by @asifhindustanii), 3,363 likes" in summary
 
 
-def test_the_caption_only_ai_steps_are_gone():
-    """Visual DNA saw no images and "comment analysis" read no comments; both were removed, switches included."""
+def test_the_guessing_ai_steps_are_gone():
+    """Visual DNA saw no images, "comment analysis" read no comments and the adjacency map got only industry names;
+    all three were removed, switches included."""
     options = {o for action in cli.build_parser()._actions for o in action.option_strings}
-    assert not options & {"--visual-dna", "--comments", "--no-visual-dna", "--no-comments"}
-    assert not hasattr(ResearchAgent(dry_run=True), "visual_analyzer")
+    assert not options & {"--visual-dna", "--comments", "--no-visual-dna", "--no-comments",
+                          "--adjacencies", "--no-adjacencies"}
+    agent = ResearchAgent(dry_run=True)
+    assert not any(hasattr(agent, name) for name in ("visual_analyzer", "comment_analyzer", "adjacency_mapper"))

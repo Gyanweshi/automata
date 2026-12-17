@@ -127,7 +127,7 @@ class BrandProfile(BaseModel):
     )
     adjacent_industries: list[str] = Field(
         default_factory=list,
-        description="Premium adjacent industries to scan for cross-pollination trends",
+        description="Adjacent industries to search by hand for ideas to borrow (no automatic step)",
     )
     memory: list[str] = Field(
         default_factory=list,
@@ -268,24 +268,6 @@ class AdLibraryReport(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# Cross-Industry Adjacency Mapping (Step 5)
-# ---------------------------------------------------------------------------
-
-class AdjacencyInsight(BaseModel):
-    source_industry: str
-    trend_or_narrative: str = ""
-    how_to_adapt: str = ""
-    readiness_to_cross: str = ""  # "peaked" | "crossing now" | "emerging"
-
-
-class AdjacencyReport(BaseModel):
-    analyzed_at: str = ""
-    adjacent_industries: list[str] = Field(default_factory=list)
-    insights: list[AdjacencyInsight] = Field(default_factory=list)
-    top_opportunities: list[str] = Field(default_factory=list)
-
-
-# ---------------------------------------------------------------------------
 # Research Output
 # ---------------------------------------------------------------------------
 
@@ -378,7 +360,6 @@ class ResearchOutput(BaseModel):
     cross_platform_themes: list[ContentTheme] = Field(default_factory=list)
     listening_node: Optional[ListeningNodeReport] = None
     ad_library: Optional[AdLibraryReport] = None
-    adjacency_report: Optional[AdjacencyReport] = None
     frameworks: Optional[FrameworksOutput] = None
     evidence_readiness: Optional[EvidenceReadiness] = None
     summary: str = ""
