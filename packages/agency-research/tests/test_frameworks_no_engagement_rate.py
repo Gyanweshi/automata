@@ -55,8 +55,10 @@ def test_frameworks_run_and_report_no_engagement():
     assert output.hashtag_landscape is not None
     assert [r.handle for r in output.content_audit.rows] == ["@alpha", "@beta"]
     assert output.content_audit.rows[0].format_mix == {"reel": 12, "carousel": 5}
-    assert output.content_audit.coverage_gaps == ["image"]
-    assert output.content_audit.summary == "2 competitors audited across 1 platform(s). Underused formats: image."
+    # Only @alpha posts reels (12 of them) and only @beta posts images: both are formats one competitor posts.
+    assert output.content_audit.coverage_gaps == ["image", "reel"]
+    assert output.content_audit.summary == (
+        "2 competitors audited across 1 platform(s). Formats only one competitor posts: image, reel.")
     assert "engagement" not in output.model_dump_json().lower()
 
 

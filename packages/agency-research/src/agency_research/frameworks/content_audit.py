@@ -30,8 +30,8 @@ class ContentAuditFramework(FrameworkBase):
 
     def analyze(self, research: ResearchOutput, brand: BrandProfile) -> ContentAuditResult:
         rows: list[ContentAuditRow] = []
-        all_formats: Counter = Counter()
-        used_format_combos: list[frozenset] = []
+        # How many competitors post each format at all (not how many posts).
+        competitors_per_format: Counter = Counter()
 
         for platform_key, platform in research.platforms.items():
             # Cross-competitor theme list for this platform
@@ -43,11 +43,7 @@ class ContentAuditFramework(FrameworkBase):
                     if comp.content_types
                     else ""
                 )
-                for fmt, cnt in comp.content_types.items():
-                    all_formats[fmt] += cnt
-
-                if comp.content_types:
-                    used_format_combos.append(frozenset(comp.content_types.keys()))
+                competitors_per_format.update(fmt for fmt, cnt in comp.content_types.items() if cnt)
 
                 rows.append(
                     ContentAuditRow(
@@ -60,14 +56,15 @@ class ContentAuditFramework(FrameworkBase):
                     )
                 )
 
-        # Coverage gaps: formats used by only one competitor
-        coverage_gaps = [
-            fmt for fmt, count in all_formats.items() if count == 1
-        ]
+        # Coverage gaps: formats only one competitor posts, when there are several to compare
+        coverage_gaps = (
+            sorted(fmt for fmt, count in competitors_per_format.items() if count == 1)
+            if len(rows) > 1 else []
+        )
 
         summary_parts = [f"{len(rows)} competitors audited across {len(research.platforms)} platform(s)."]
         if coverage_gaps:
-            summary_parts.append(f"Underused formats: {', '.join(coverage_gaps[:4])}.")
+            summary_parts.append(f"Formats only one competitor posts: {', '.join(coverage_gaps[:4])}.")
 
         return ContentAuditResult(
             computed_at=datetime.utcnow().isoformat(),
