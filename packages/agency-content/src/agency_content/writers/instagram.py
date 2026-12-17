@@ -5,7 +5,6 @@ from agency_common.models import BrandProfile, ContentPiece, ResearchOutput
 
 from ..voice import BrandVoiceEngine
 
-MAX_HASHTAGS = 5
 CAPTION_LIMIT = 2200
 REEL_CAPTION_LIMIT = 2200
 SCRIPT_FRAMEWORKS = ("timeline", "retention")
@@ -30,27 +29,13 @@ class InstagramWriter:
         research: ResearchOutput | None = None,
     ) -> ContentPiece:
         """Generate a structured brief for a single Instagram caption."""
-        ig = self.brand.platforms.instagram
-        hashtag_guidance = ""
-        if ig:
-            niche = ig.hashtag_groups.niche[:5]
-            broad = ig.hashtag_groups.broad[:5]
-            hashtag_guidance = f"Niche: {', '.join(niche)}; Broad: {', '.join(broad)}"
-
-        # The competitors' own tags from research: context only, never added to the brand's tags (they include
-        # the competitors' brand names).
-        trending_tags: list[str] = []
-        if research and "instagram" in research.platforms:
-            ig_research = research.platforms["instagram"]
-            trending_tags = [h.tag for h in ig_research.trending_hashtags[:5]]
-
-        body = self._caption_template(topic, tone_override, hashtag_guidance, trending_tags)
+        # No hashtags on Instagram: the brand's posts carry none (agency rule). Searched words go in the caption.
+        body = self._caption_template(topic, tone_override)
         return ContentPiece(
             platform="instagram",
             content_type="caption",
             topic=topic,
             body=body,
-            hashtags=self._select_hashtags(research),
             cta=self._cta_options()[0],
             notes=f"Target: {self.brand.audience.primary}. Max {CAPTION_LIMIT} chars.",
         )
@@ -69,7 +54,6 @@ class InstagramWriter:
             content_type="carousel",
             topic=topic,
             body=body,
-            hashtags=self._select_hashtags(research),
             cta=self._cta_options()[0],
             notes=f"{slide_count} slides. First slide is hook — must stop the scroll.",
         )
@@ -105,7 +89,6 @@ class InstagramWriter:
             content_type="reel_script",
             topic=topic,
             body=body,
-            hashtags=self._select_hashtags(research),
             cta="Follow for more + link in bio",
             notes=notes,
         )
@@ -116,8 +99,6 @@ class InstagramWriter:
         self,
         topic: str,
         tone: str,
-        hashtag_guidance: str,
-        trending: list[str],
     ) -> str:
         vc = self.voice.template_context()
         lines = [
@@ -141,18 +122,13 @@ class InstagramWriter:
             lines.append(f"**Avoid**: {', '.join(vc['avoid_words'][:5])}")
         if vc["dos"]:
             lines += ["", "**Rules:**"] + [f"- {d}" for d in vc["dos"][:3]]
-        if hashtag_guidance:
-            lines += ["", f"**Hashtag pool**: {hashtag_guidance}"]
-        lines.append(f"**Hashtags**: at most {MAX_HASHTAGS}. Put the words people search for in the caption itself: "
-                     "Instagram search reads caption words.")
-        if trending:
-            lines.append(f"**Tags competitors put on their own posts** (context; never use their brand tags): "
-                         f"{', '.join(trending)}")
+        lines += ["", "**Hashtags**: none. Put the words people search for in the caption itself: "
+                      "Instagram search reads caption words."]
         lines += [
             "",
             "---",
             f"*Topic: {topic}*",
-            f"*Max {CAPTION_LIMIT} characters including hashtags.*",
+            f"*Max {CAPTION_LIMIT} characters. No hashtags.*",
         ]
         return "\n".join(lines)
 
@@ -291,18 +267,6 @@ class InstagramWriter:
             "the script, never restate its stat, story or CTA the same way.",
         ]
         return "\n".join(lines)
-
-    def _select_hashtags(self, research: ResearchOutput | None) -> list[str]:
-        ig = self.brand.platforms.instagram
-        if not ig:
-            return []
-        # Instagram caps posts at 5 hashtags, and they are labels, not reach. The brand's own groups only:
-        # research's "trending" tags are the competitors' own, brand names included.
-        tags: list[str] = []
-        for tag in (ig.hashtag_groups.branded[:1] + ig.hashtag_groups.niche[:3] + ig.hashtag_groups.broad[:1]):
-            if tag not in tags:
-                tags.append(tag)
-        return tags[:MAX_HASHTAGS]
 
     def _cta_options(self) -> list[str]:
         return [

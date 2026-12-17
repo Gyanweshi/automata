@@ -50,7 +50,7 @@ renewed ideation for a selected concept, supplied copy, or execution-only edit.
    - Tone and archetype
    - Vocabulary (use preferred words, avoid listed words)
    - Writing rules (dos and don'ts)
-   - Platform constraints (character limits, hashtag placement)
+   - Platform constraints (character limits; no hashtags on Instagram)
 
 6. **Generate 2 variations** for the user to choose from.
 
@@ -64,11 +64,10 @@ locally and needs no generation credits.
 ## Platform Rules to Enforce
 
 **Instagram captions:**
-- Max 2200 characters including hashtags
+- Max 2200 characters
 - Hook on line 1 - no context, no preamble, just the hook
 - Short paragraphs (1-3 lines) with line breaks between
-- At most 5 hashtags (Instagram's cap); they are labels, not reach. Put the words people search for in the caption itself
-- Never use a competitor's brand tag, even when research lists it among the competitors' tags
+- No hashtags, in the caption or the first comment. Put the words people search for in the caption itself
 - End with a clear CTA
 
 **Instagram carousels:**
@@ -96,7 +95,7 @@ locally and needs no generation credits.
 
 ## Using Research Data
 
-If research data exists in the workspace, the CLI auto-loads it. You can reference trending hashtags and content themes in your writing. To check:
+If research data exists in the workspace, the CLI auto-loads it. You can reference its content themes in your writing. Its hashtag lists are research only: Instagram posts carry no hashtags. To check:
 
 ```bash
 agency-research --brand <brand-slug> --latest
