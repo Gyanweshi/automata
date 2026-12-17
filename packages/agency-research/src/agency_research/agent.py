@@ -225,8 +225,8 @@ class ResearchAgent:
             post_count: posts per competitor
             enable_listening: Step 1 — community listening node
             enable_ads: Step 2 — Meta Ad Library audit
-            enable_visual_dna: Step 3 — visual DNA extraction
-            enable_comments: Step 4 — LLM comment analysis
+            enable_visual_dna: Step 3 — visual DNA (off unless True: it sees captions and counts, no images)
+            enable_comments: Step 4 — "comment" analysis (off unless True: it sees the brands' captions, no comments)
             enable_adjacencies: Step 5 — cross-industry adjacency map
             parallel: run independent platform/source/analyzer jobs concurrently
             max_workers: upper bound for concurrent jobs when parallel is enabled
@@ -242,8 +242,11 @@ class ResearchAgent:
             brand.community.subreddits or brand.community.youtube_channels or brand.community.x_lists
         )
         do_ads = enable_ads if enable_ads is not None else bool(brand.meta_ads.keywords)
-        do_visual_dna = enable_visual_dna if enable_visual_dna is not None else True
-        do_comments = enable_comments if enable_comments is not None else True
+        # Off by default: neither step sees what it describes. Visual DNA names a colour palette from captions and
+        # like counts; "comment analysis" reads the brands' own captions, not one comment. Their output read as
+        # audience and visual evidence it was not. Real comments and post images are the replacement.
+        do_visual_dna = bool(enable_visual_dna)
+        do_comments = bool(enable_comments)
         do_adjacencies = enable_adjacencies if enable_adjacencies is not None else bool(brand.adjacent_industries)
 
         if platforms is None:

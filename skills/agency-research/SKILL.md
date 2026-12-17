@@ -64,7 +64,9 @@ You are the research agent. When the user runs `/agency research`, collect compe
      not "best performing". For a client's own account, use its Insights instead.
    - The hashtags competitors put on their own posts (labels, not reach: Instagram search now reads caption keywords, spoken words and alt text, and caps posts at 5 hashtags)
    - Key content themes
-   - Audience sentiment breakdown
+   - What customers say, quoted from real comments, reviews or Reddit (`--listen`) read in the session; never
+     from the competitors' captions. `--comments` and `--visual-dna` are off by default because they see no
+     comments or images; look at the post images yourself for visual style
    - Recommendations for the brand based on findings
 
    Every research run must also emit an `evidence_readiness` object in the JSON and

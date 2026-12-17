@@ -387,3 +387,24 @@ def test_joint_posts_are_named_with_their_real_owner():
     assert [p.owner for p in analysis.top_posts] == ["asifhindustanii", "cashify"]
     assert "**Joint posts** (on the competitor's grid, posted by another account): @cashify 1 of 2 (@asifhindustanii)." in summary
     assert "- @cashify (joint post, posted by @asifhindustanii), 3,363 likes" in summary
+
+
+def test_caption_only_ai_steps_stay_off_unless_asked():
+    """--visual-dna sees no images and --comments reads no comments: neither runs by default or with --all-intel."""
+    args = cli.build_parser().parse_args(["--brand", "x", "--all-intel"])
+    assert not args.visual_dna and not args.comments
+    agent = ResearchAgent(dry_run=True)
+    called = []
+    agent.visual_analyzer.analyze = lambda posts: called.append("visual")
+    agent.comment_analyzer.analyze = lambda **kw: called.append("comments")
+    analysis = CompetitorAnalysis(handle="acme", platform="instagram")
+    analysis.top_posts = _posts(3)
+
+    class FakeInstagram:
+        def research_brand(self, competitor_handles, hashtags, post_count):
+            return [analysis], []
+
+    agent.ig = FakeInstagram()
+    output = agent.run(BrandProfile(slug="maple", name="Maple"), platforms=["instagram"], post_count=3)
+    assert called == []
+    assert output.visual_dna is None and output.comment_analysis is None

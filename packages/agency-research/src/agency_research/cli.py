@@ -152,7 +152,7 @@ def build_parser() -> argparse.ArgumentParser:
     intel.add_argument(
         "--all-intel",
         action="store_true",
-        help="Force-enable all five deep intelligence steps",
+        help="Force-enable listening, ad audit and adjacencies (not --visual-dna or --comments, which guess from captions)",
     )
     intel.add_argument(
         "--listen",
@@ -177,15 +177,17 @@ def build_parser() -> argparse.ArgumentParser:
         help="Disable Step 2 even if brand has meta_ads.keywords",
     )
     intel.add_argument(
-        "--no-visual-dna",
+        "--visual-dna",
         action="store_true",
-        help="Skip Step 3: Visual DNA extraction (runs by default when posts are available)",
+        help="Step 3, off by default: an LLM guesses the visual style from captions and like counts; it sees no images",
     )
     intel.add_argument(
-        "--no-comments",
+        "--comments",
         action="store_true",
-        help="Skip Step 4: LLM comment / audience analysis",
+        help="Step 4, off by default: an LLM reads the competitors' own captions (not comments) for audience themes",
     )
+    intel.add_argument("--no-visual-dna", action="store_true", help=argparse.SUPPRESS)  # the old default-on switches
+    intel.add_argument("--no-comments", action="store_true", help=argparse.SUPPRESS)
     intel.add_argument(
         "--adjacencies",
         action="store_true",
@@ -278,8 +280,8 @@ def main():
 
     enable_listening = _flag("listen", "no_listen")
     enable_ads = _flag("audit_ads", "no_audit_ads")
-    enable_visual_dna = False if getattr(args, "no_visual_dna", False) else (True if force_all else None)
-    enable_comments = False if getattr(args, "no_comments", False) else (True if force_all else None)
+    enable_visual_dna = bool(args.visual_dna) and not args.no_visual_dna
+    enable_comments = bool(args.comments) and not args.no_comments
     enable_adjacencies = _flag("adjacencies", "no_adjacencies")
 
     browser_act_proxy_region = (
