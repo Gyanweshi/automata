@@ -1,0 +1,19 @@
+argv: []
+exit: SystemExit(1)
+
+--- printed
+
+==> Checking required tools
+OK   Python 3.12.x
+MISS git is not installed (repo sync and the cross-platform checks).
+FAIL git is required. Install it with: python scripts/deps.py install git
+
+--- calls
+refresh PATH
+asked: Install git now? [Y/n] -> [n]
+
+--- .env
+(none)
+
+--- PATH starts with /usr/bin
+--- AUTOMATA_ROLES=(unset)

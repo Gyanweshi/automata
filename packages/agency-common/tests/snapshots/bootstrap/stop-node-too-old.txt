@@ -1,0 +1,26 @@
+argv: ['--yes']
+exit: SystemExit(1)
+
+--- printed
+
+==> Checking required tools
+OK   Python 3.12.x
+OK   git: /bin/git
+OK   uv: /bin/uv
+OK   node: /bin/node
+OK   npm: /bin/npm
+MISS Node.js is too old for the MCP servers (need ^20.19, ^22.12 or >= 23).
+FAIL No Node.js ^20.19, ^22.12 or >= 23 found for the MCP servers: python scripts/deps.py install node
+
+--- calls
+refresh PATH
+run node scripts/mcp-npx.mjs --which  [capture_output, text]
+run PY scripts/deps.py install node
+refresh PATH
+run node scripts/mcp-npx.mjs --which  [capture_output, text]
+
+--- .env
+(none)
+
+--- PATH starts with /usr/bin
+--- AUTOMATA_ROLES=(unset)

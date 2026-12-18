@@ -1,0 +1,73 @@
+argv: ['--roles', 'none', '--no-schedules', '--skip-browsers']
+exit: 0
+
+--- printed
+
+==> Checking required tools
+OK   Python 3.12.x
+OK   git: /bin/git
+OK   uv: /bin/uv
+OK   node: /bin/node
+OK   npm: /bin/npm
+OK   MCP Node: v22.12.0 /opt/node/bin/node
+
+==> Python environment
+OK   .venv already exists
+OK   agency packages installed from uv.lock
+
+==> Node packages
+OK   npm ci in .
+
+==> Skills and configs
+OK   repo skills registered for Codex and Claude
+OK   MCP configs are valid JSON
+WARN skipped Playwright browser installs
+
+==> Vault (where notes, drafts and session logs go)
+WARN /no/such/folder is not a folder; keeping notes in workspace/vault for now (fix OBSIDIAN_VAULT_PATH in .env)
+OK   no vault: notes stay in workspace/vault
+
+==> Machine roles (which optional tools this machine needs)
+OK   roles: none (saved to .env; change with --roles)
+
+==> API keys
+OK   no keys are required; optional ones (Facebook, Meta Ad Library, image/video services) are in env.example
+
+==> Scheduled jobs (vault index 02:30, housekeeper 03:00, vault watchdog at login if a vault is set)
+WARN nightly jobs not registered (python scripts/schedule.py install vault-index / housekeeper)
+
+==> Leftovers from removed components
+OK   nothing to clean
+
+==> Keeping this machine up to date after each git pull
+OK   setup stamp recorded; post-pull hooks installed (a pull that changes the setup re-runs this bootstrap)
+
+==> Codex hook approval (Codex silently skips hooks whose approval is out of date)
+OK   Codex runs this repo's hooks
+
+==> Checking everything, one step at a time (scripts/doctor.py)
+
+Bootstrap complete. Activate the environment with:  source .venv/bin/activate
+
+--- calls
+refresh PATH
+run node scripts/mcp-npx.mjs --which  [capture_output, text]
+run node --version  [capture_output, text]
+run uv sync --locked --cache-dir ROOT/.uv-cache
+run npm ci --no-audit --no-fund --prefix .
+run ROOT/.venv/bin/python scripts/sync-skills.py --sync
+run PY scripts/deps.py check --pins-only
+asked: Path to your Obsidian vault (Enter = no vault; notes stay in workspace/vault): -> [/no/such/folder]
+run PY scripts/deps.py install-roles
+setup_state.record()
+run PY scripts/codex_hooks.py --check
+run PY scripts/doctor.py
+
+--- .env
+
+# Vault: an Obsidian folder, or empty for no vault (notes stay in workspace/vault)
+OBSIDIAN_VAULT_PATH=
+AUTOMATA_ROLES=
+
+--- PATH starts with /usr/bin
+--- AUTOMATA_ROLES=

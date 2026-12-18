@@ -1,0 +1,97 @@
+argv: []
+exit: 0
+
+--- printed
+
+==> Checking required tools
+OK   Python 3.12.x
+OK   git: /bin/git
+MISS uv is not installed (installs the locked Python packages).
+OK   uv: /bin/uv (just installed)
+OK   node: /bin/node
+OK   npm: /bin/npm
+MISS Node.js is too old for the MCP servers (need ^20.19, ^22.12 or >= 23).
+OK   MCP Node: v22.12.0 /opt/node/bin/node
+WARN this terminal's default `node` is v20.11.1, older than 22.12; this setup run uses /opt/node/bin/node. Fix the terminal: Linux with fnm, load fnm in ~/.bashrc and open a new terminal (restart Claude Code); see the `node` entry in docs/DEPENDENCIES.md.
+
+==> Python environment
+OK   .venv already exists
+OK   agency packages installed from uv.lock
+
+==> Node packages
+OK   npm ci in .
+
+==> Skills and configs
+OK   repo skills registered for Codex and Claude
+OK   MCP configs are valid JSON
+
+==> Playwright browsers (one per playwright version)
+OK   Chromium for the Node playwright (html_to_pptx.js)
+OK   Chromium for the Python playwright (research scraper)
+
+==> Vault (where notes, drafts and session logs go)
+OK   vault set to TMP/vault
+
+==> Machine roles (which optional tools this machine needs)
+     research = Chrome, browser-act, Android tools    video = ffmpeg, raea    slides = LibreOffice, Poppler,
+     ImageMagick, Cairo    images = GIMP, ImageMagick    3d = Blender, raea
+OK   roles: research,video (saved to .env; change with --roles)
+
+==> API keys
+WARN EXAMPLE_KEY is not set (add it to .env; see env.example)
+
+==> Scheduled jobs (vault index 02:30, housekeeper 03:00, vault watchdog at login if a vault is set)
+OK   vault-index scheduled
+OK   housekeeper scheduled
+OK   vault-watchdog scheduled
+
+==> Leftovers from removed components
+WARN removed leftover folder agents/x
+
+==> Keeping this machine up to date after each git pull
+WARN core.hooksPath is set elsewhere
+OK   setup stamp recorded; post-pull hooks installed (a pull that changes the setup re-runs this bootstrap)
+
+==> Codex hook approval (Codex silently skips hooks whose approval is out of date)
+
+==> Checking everything, one step at a time (scripts/doctor.py)
+
+Bootstrap complete. Activate the environment with:  source .venv/bin/activate
+
+--- calls
+refresh PATH
+asked: Install uv now? [Y/n] -> []
+run PY scripts/deps.py install uv
+refresh PATH
+run node scripts/mcp-npx.mjs --which  [capture_output, text]
+asked: Install Node.js LTS now? [Y/n] -> [y]
+run PY scripts/deps.py install node
+refresh PATH
+run node scripts/mcp-npx.mjs --which  [capture_output, text]
+run node --version  [capture_output, text]
+run uv sync --locked --cache-dir ROOT/.uv-cache
+run npm ci --no-audit --no-fund --prefix .
+run ROOT/.venv/bin/python scripts/sync-skills.py --sync
+run PY scripts/deps.py check --pins-only
+run npx --no-install playwright install chromium
+run ROOT/.venv/bin/python -m playwright install chromium
+asked: Path to your Obsidian vault (Enter = no vault; notes stay in workspace/vault): -> [TMP/vault]
+asked: Roles for this machine (comma list, 'all', or Enter for none): -> [research, video]
+run PY scripts/deps.py install-roles
+asked: Register them with this machine's scheduler now? [Y/n] -> []
+run ROOT/.venv/bin/python scripts/schedule.py install vault-index
+run ROOT/.venv/bin/python scripts/schedule.py install housekeeper
+run ROOT/.venv/bin/python scripts/schedule.py install vault-watchdog
+setup_state.record()
+run PY scripts/codex_hooks.py --check
+run PY scripts/codex_hooks.py --trust
+run PY scripts/doctor.py
+
+--- .env
+
+# Vault: an Obsidian folder, or empty for no vault (notes stay in workspace/vault)
+OBSIDIAN_VAULT_PATH=TMP/vault
+AUTOMATA_ROLES=research,video
+
+--- PATH starts with /opt/node/bin
+--- AUTOMATA_ROLES=research,video
