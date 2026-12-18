@@ -17,7 +17,7 @@ summary: Competitor and audience research for a brand - scrapes competitor socia
 ## Parts
 
 - Scope: `--brand`, `--platforms`, `--post-count`, `--all-intel`, `--listen` or `--no-listen` (Reddit and community posts), `--audit-ads` or `--no-audit-ads` (ad library), `--notebooklm`.
-- Scrapers: `--scraper` playwright (default; works in the logged-in Chrome window on `--chrome-port`, default 9224, else its own browser) or browser-act; `--social-backend` playwright or browser-act; `--browser-act-mode` stealth or session; `--browser-act-session-name`, `--browser-act-browser`, `--browser-act-proxy-region` (paid proxy); `--instagram-login-mode` and `--social-login-mode` auto or manual; `--playwright-post-dwell-seconds`; `--evidence-screenshots` failures or all; `--hashtag-pages` (off by default); `--site`; `--mode`.
+- Scrapers: `--scraper` playwright (default; works in the logged-in Chrome window on `--chrome-port`, default 9224; without it Instagram reads nothing and every competitor comes back gated) or browser-act; `--social-backend` playwright or browser-act; `--browser-act-mode` stealth or session; `--browser-act-session-name`, `--browser-act-browser`, `--browser-act-proxy-region` (paid proxy); `--instagram-login-mode` and `--social-login-mode` auto or manual; `--playwright-post-dwell-seconds`; `--evidence-screenshots` failures or all; `--hashtag-pages` (off by default); `--site`; `--mode`.
 - Run control: `--parallel`, `--max-workers`, `--dry-run`, `--latest`, `--list`, `--format` json or summary, `--no-markdown`, `--workspace`, `--brands-dir`, `--commit-vault` with `--commit-reason` (vault writes stay draft otherwise).
 - Run check: `make check-research BRAND=x` (scripts/check-research-run.py `--brand` or `--json`, `--sample`, `--compare` an earlier run, `--chrome-port`): live-page accuracy, grid completeness, newest post date, joint posts.
 
@@ -37,6 +37,7 @@ summary: Competitor and audience research for a brand - scrapes competitor socia
 - Instagram comments: only the ~15 the post page carries (most liked first), not every comment; replies are counted, not read.
 - Visual style, what customers think and other industries' campaigns: no automatic summary. The note quotes real Instagram comments; read them, reviews and Reddit (`--listen`), look at the post images, and search the web for the brand's `adjacent_industries` in the session. The LLM steps that guessed these (visual DNA, comment analysis, adjacency map) were removed on 2026-12-17.
 - Hashtag pages (`--hashtag-pages`) mix old popular posts from any account; only 28 of 60 were the same on a second run minutes later.
+- Instagram without the logged-in Chrome window: nothing is read; every competitor comes back gated ("Error: login required").
 
 ## Log
 
@@ -48,3 +49,4 @@ summary: Competitor and audience research for a brand - scrapes competitor socia
 - 2026-12-17: Adjacency map removed: it got only industry names and named "current" trends from model memory; it never produced output for any brand.
 - 2026-12-17: Visual DNA and comment analysis removed (no images or comments ever reached them), with their switches, report sections and the storyboard prompt steer.
 - 2026-12-17: Joint (collab) posts named with their real owner, read from the post link: 6 of 40 in the Maple run.
+- 2026-12-18: Branch review fixes: a logged-out run marks every Instagram competitor gated (it had no status and counted as read evidence); comments in Hindi, Tamil, Bengali and other Indian scripts are kept (vowel signs split them into too-short pieces); the run check expects only the posts a run reads (--post-count under 12 showed false misses).

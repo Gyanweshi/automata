@@ -264,10 +264,10 @@ LinkedIn, Facebook, Reddit, X and the Meta Ad Library website are read through a
 browser-act (`--social-backend`; default follows `--scraper`). Both are free. LinkedIn company pages, Reddit
 and the Ad Library work logged out; Facebook shows only a preview and X nothing until you log in once.
 
-Instagram research (default `--scraper playwright`) works in a new tab of the Chrome window this helper opens
-(port 9224, profile `~/.agency/chrome-instagram-cdp`, the same profile the Playwright MCP uses): log in there
-once and keep the window open. Without it Playwright starts its own browser, which Instagram often shows logged
-out and stops at login with a "not a robot" check. Use browser-act session mode with `--browser-act-mode session --browser-act-browser instagram-research`
+Instagram research needs the Chrome window this helper opens (port 9224, profile `~/.agency/chrome-instagram-cdp`,
+the same profile the Playwright MCP uses): log in there once and keep the window open; the default
+`--scraper playwright` works in a new tab of it. Without the window nothing is read: Playwright's own browser is
+shown logged out and stopped at login with a "not a robot" check, so every competitor comes back gated. Use browser-act session mode with `--browser-act-mode session --browser-act-browser instagram-research`
 after logging in once with `python3 scripts/open-instagram-session.py --mode browser-act --wait` (free; no proxy
 unless `BROWSER_ACT_PROXY_REGION` is set, which costs BrowserAct credits).
 

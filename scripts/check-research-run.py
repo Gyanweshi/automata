@@ -77,6 +77,16 @@ def post_date(text: str | None, today: date | None = None) -> date | None:
         return None
 
 
+def grid_gaps(grid: list[str], read: set[str], posts_read: int) -> tuple[list[str], list[str]]:
+    """The newest grid posts the scrape should hold, and which of them it lacks.
+
+    A run reads at most --post-count posts, so only that many of the newest grid posts are expected (and never
+    more than GRID_POSTS, nor more than the grid shows).
+    """
+    expected = grid[:min(GRID_POSTS, posts_read)]
+    return expected, [i for i in expected if i not in read]
+
+
 def newest_post(posts: list[dict]) -> date | None:
     dates = [d for d in (post_date(p.get("timestamp")) for p in posts) if d]
     return max(dates) if dates else None
@@ -114,8 +124,8 @@ def check(data: dict, port: int, sample: int, seed: int) -> int:
                     if m and m.group(1) not in grid:
                         grid.append(m.group(1))
                 read = post_ids({"platforms": {"instagram": {"competitors": [c]}}})
-                missing = [i for i in grid[:GRID_POSTS] if i not in read]
-                print(f"  grid: {GRID_POSTS - len(missing)} of the newest {min(GRID_POSTS, len(grid))} in the scrape"
+                expected, missing = grid_gaps(grid, read, len(posts))
+                print(f"  grid: {len(expected) - len(missing)} of the newest {len(expected)} in the scrape"
                       + (f"; missing {', '.join(missing)}" if missing else ""))
                 checked += 1
                 wrong += bool(missing)

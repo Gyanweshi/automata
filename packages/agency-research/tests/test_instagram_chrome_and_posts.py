@@ -473,3 +473,77 @@ def test_logged_in_needs_the_logged_in_navigation(url, inbox, expected):
     from agency_research.scrapers.playwright_instagram import PlaywrightInstagramScraper
 
     assert PlaywrightInstagramScraper._is_logged_in(None, _Page(url, inbox)) is expected
+
+
+# ---------------------------------------------------------------------------
+# Branch review fixes (Dec 2026)
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("text", [
+    "बहुत अच्छा प्रोडक्ट है",          # Hindi, Devanagari: vowel signs are combining marks
+    "मुझे ये फ़ोन पसंद आया।",           # with a nukta and a danda
+    "மிகவும் நல்லது",                    # Tamil
+    "খুব ভালো জিনিস",                    # Bengali
+    "Bahut accha product hai",           # the same in Latin letters
+])
+def test_comments_in_indian_scripts_are_kept(text):
+    from agency_research.scrapers.playwright_instagram import is_real_comment
+
+    assert is_real_comment(text, likes=0)
+
+
+def test_comments_in_indian_scripts_survive_the_page_json():
+    from agency_research.scrapers.playwright_instagram import comments_from_page_json
+
+    page = {"data": {"edges": [{"node": {"pk": "1", "user": {"username": "a"}, "text": "बहुत अच्छा प्रोडक्ट है",
+                                         "comment_like_count": 500, "created_at": 1796039338}}]}}
+    assert [c.text for c in comments_from_page_json([json.dumps(page)])] == ["बहुत अच्छा प्रोडक्ट है"]
+
+
+@pytest.mark.parametrize("text, likes", [("🔥🔥", 0), ("#ESODWRB5AWDR", 1), ("@someone", 3), ("है।", 0),
+                                          ("Tiffin💔😫", 2)])
+def test_noise_is_still_dropped(text, likes):
+    from agency_research.scrapers.playwright_instagram import is_real_comment
+
+    assert not is_real_comment(text, likes)
+
+
+@pytest.mark.parametrize("attached", [True, False])
+def test_logged_out_run_marks_every_competitor_gated_and_reads_nothing(monkeypatch, caplog, attached):
+    from agency_common.evidence_gate import build_digest
+    from agency_common.models import PlatformResearch, ResearchOutput
+
+    scraper = PlaywrightInstagramScraper()
+    scraper.attached = attached
+    monkeypatch.setattr(scraper, "_start", lambda: None)
+    monkeypatch.setattr(scraper, "_stop", lambda: None)
+    monkeypatch.setattr(scraper, "_ensure_logged_in", lambda: False)
+
+    competitors, posts = scraper.research_brand(["@alpha", "beta"], hashtags=[], post_count=20)
+    single = [scraper.scrape_profile("gamma"), scraper.build_competitor_analysis("delta")]
+
+    for analysis in competitors + single:
+        assert analysis.scrape_status == "gated" and analysis.top_posts == []
+    assert [c.handle for c in competitors] == ["alpha", "beta"] and posts == []
+    # Said once, and it names the Chrome window.
+    warnings = [r.getMessage() for r in caplog.records if "nothing was read" in r.getMessage()]
+    assert len(warnings) == 1 and ("Chrome window" in warnings[0])
+
+    research = ResearchOutput(brand_slug="x", run_id="r", platforms={
+        "instagram": PlatformResearch(platform="instagram", competitors=competitors)})
+    digest = build_digest(research)
+    # Before the fix these had no scrape_status and counted as usable differentiation evidence.
+    assert digest["signals"]["usable_competitors"] == 0
+    assert digest["signals"]["failed_competitors"] == 2
+    assert "instagram:alpha (gated)" in digest["unreliable_inputs"]
+
+
+@pytest.mark.parametrize("grid, read, posts_read, expected, missing", [
+    (["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m"], {"a", "b", "c", "d", "e"}, 5,
+     ["a", "b", "c", "d", "e"], []),                              # --post-count 5: only the newest 5 expected
+    (["a", "b", "c"], {"a", "b", "c"}, 20, ["a", "b", "c"], []),  # account with 3 posts
+    (["a", "b", "c", "d"], {"a", "c"}, 20, ["a", "b", "c", "d"], ["b", "d"]),
+    ([f"p{i}" for i in range(20)], {f"p{i}" for i in range(20)}, 20, [f"p{i}" for i in range(12)], []),
+])
+def test_the_run_check_expects_only_the_posts_a_run_reads(grid, read, posts_read, expected, missing):
+    assert _check_script().grid_gaps(grid, read, posts_read) == (expected, missing)

@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import unicodedata
 import time
 import urllib.request
 from pathlib import Path
@@ -41,14 +42,34 @@ COMMENT_SCRIPTS_JS = (
 )
 # Mentions, tags, links and anything with a digit (giveaway order codes like ESODHHOTBG85) are not words.
 _NOT_WORDS = re.compile(r"(@[\w.]+|#\w+|https?://\S+|\S*\d\S*)")
-_WORD = re.compile(r"[^\W\d_]{3,}")
+# A word has at least this many letters (vowel signs and other marks count with their letter).
+_MIN_WORD = 3
 # A one-word comment still counts when this many people liked it ("Tiffin💔😫", 294 likes).
 LIKED_SHORT_COMMENT = 20
 
 
+def _words(text: str) -> list[str]:
+    """Runs of letters plus the marks attached to them.
+
+    Python's \\w does not match combining marks (Unicode Mn/Mc), so a regex word splits Devanagari, Tamil and
+    other Indic words at every vowel sign: "बहुत अच्छा" would read as fragments too short to count, and a Hindi
+    comment as no words at all. Digits, underscores and punctuation such as the danda end a word.
+    """
+    words, current = [], []
+    for ch in text:
+        if ch.isalpha() or (current and unicodedata.category(ch).startswith("M")):
+            current.append(ch)
+        elif current:
+            words.append("".join(current))
+            current = []
+    if current:
+        words.append("".join(current))
+    return words
+
+
 def is_real_comment(text: str, likes: int = 0) -> bool:
     """False for giveaway entries, bare @mentions and #tags, and emoji-only comments."""
-    words = _WORD.findall(_NOT_WORDS.sub(" ", text or ""))
+    words = [w for w in _words(_NOT_WORDS.sub(" ", text or "")) if len(w) >= _MIN_WORD]
     return len(words) >= 2 or (len(words) == 1 and likes >= LIKED_SHORT_COMMENT)
 
 
@@ -192,8 +213,8 @@ class PlaywrightInstagramScraper:
             return
         if self.chrome_port:
             logger.warning(
-                "Instagram: no Chrome window on port %d, so Playwright's own browser is used; Instagram often "
-                "shows it logged out, with fewer posts. Open the window with "
+                "Instagram: no Chrome window on port %d, so Playwright's own browser is used. Instagram shows it "
+                "logged out, and then nothing is read. Open the window with "
                 "`python scripts/open-instagram-session.py`, log in once and keep it open.",
                 self.chrome_port,
             )
@@ -303,6 +324,24 @@ class PlaywrightInstagramScraper:
 
         return True
 
+    def _login_required(self, handle: str) -> CompetitorAnalysis:
+        """Nothing was read: marked gated, so the report and the evidence check never count it as read.
+
+        Instagram research needs the logged-in Chrome window; Playwright's own browser is shown logged out.
+        """
+        if not getattr(self, "_login_warned", False):
+            self._login_warned = True
+            if self.attached:
+                logger.warning("Instagram: the Chrome window on port %d is not logged in, so nothing was read. "
+                               "Log in to Instagram in that window, keep it open and run the research again.",
+                               self.chrome_port)
+            else:
+                logger.warning("Instagram: nothing was read. Instagram research needs the logged-in Chrome window: "
+                               "run `python scripts/open-instagram-session.py`, log in once, keep the window open "
+                               "and run the research again.")
+        return CompetitorAnalysis(handle=handle, platform="instagram", bio="Error: login required",
+                                  scrape_status="gated")
+
     def _is_logged_in(self, page) -> bool:
         """True only when the page shows the logged-in navigation (the link to messages).
 
@@ -355,7 +394,7 @@ class PlaywrightInstagramScraper:
         try:
             self._start()
             if not self._ensure_logged_in():
-                return CompetitorAnalysis(handle=handle, platform="instagram", bio="Error: login required")
+                return self._login_required(handle)
 
             url = f"https://www.instagram.com/{handle}/"
             self._page.goto(url, wait_until="domcontentloaded", timeout=30000)
@@ -436,10 +475,7 @@ class PlaywrightInstagramScraper:
         try:
             self._start()
             if not self._ensure_logged_in():
-                for h in competitor_handles:
-                    competitors.append(CompetitorAnalysis(
-                        handle=h.lstrip("@"), platform="instagram", bio="Error: login required"
-                    ))
+                competitors = [self._login_required(h.lstrip("@")) for h in competitor_handles]
                 return competitors, hashtag_posts
 
             # Scrape each competitor profile + posts
@@ -487,7 +523,7 @@ class PlaywrightInstagramScraper:
         try:
             self._start()
             if not self._ensure_logged_in():
-                return CompetitorAnalysis(handle=handle, platform="instagram", bio="Error: login required")
+                return self._login_required(handle)
 
             # Profile
             url = f"https://www.instagram.com/{handle}/"
