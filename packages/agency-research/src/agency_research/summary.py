@@ -94,8 +94,10 @@ def _hashtag_lines(research: PlatformResearch) -> list[str]:
 
 def _most_liked_lines(competitor_posts: list[tuple[str, PostData]]) -> list[str]:
     """Ranked by likes as the page shows them; a boosted post ranks here too, so this is not "best performing".
-    Competitor posts only: a hashtag page's top post belongs to some other account."""
-    top = sorted(competitor_posts, key=lambda hp: (hp[1].likes, hp[1].comments), reverse=True)[:3]
+    Competitor posts only: a hashtag page's top post belongs to some other account. Posts whose likes the account
+    hid are left out: their 0 is not a count."""
+    shown = [hp for hp in competitor_posts if not hp[1].likes_hidden]
+    top = sorted(shown, key=lambda hp: (hp[1].likes, hp[1].comments), reverse=True)[:3]
     if not top:
         return []
     lines = ["\n**Most liked competitor posts:**"]

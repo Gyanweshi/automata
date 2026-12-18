@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from agency_common.models import BrandProfile, CompetitorAnalysis, PostData
+from agency_common.models import BrandProfile, CompetitorAnalysis, PlatformResearch, PostData
 from agency_research import cli
 from agency_research.agent import ResearchAgent
 from agency_research.scrapers import playwright_instagram as pw_module
@@ -647,3 +647,17 @@ def test_hashtag_average_leaves_hidden_likes_out():
              PostData(platform="instagram", likes=0, likes_hidden=True, hashtags=["phones"])]
     (trend,) = TrendAnalyzer().trending_hashtags(posts)
     assert trend.avg_likes == 100
+
+
+def test_most_liked_list_leaves_out_posts_with_hidden_likes():
+    from agency_research.summary import build_summary
+
+    posts = [PostData(platform="instagram", url="https://www.instagram.com/grest.in/p/S/", likes=53, caption="shown"),
+             PostData(platform="instagram", url="https://www.instagram.com/grest.in/p/H/", likes_hidden=True,
+                      caption="hidden")]
+    research = PlatformResearch(platform="instagram", competitors=[
+        CompetitorAnalysis(handle="grest.in", platform="instagram", top_posts=posts)])
+    summary = build_summary(BrandProfile(slug="maple", name="Maple"), {"instagram": research})
+
+    assert '- @grest.in, 53 likes / 0 comments [post]: "shown"' in summary
+    assert '"hidden"' not in summary
