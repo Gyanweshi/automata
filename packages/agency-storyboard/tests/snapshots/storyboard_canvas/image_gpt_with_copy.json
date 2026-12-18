@@ -35,7 +35,7 @@
       "y": 1120,
       "width": 420,
       "height": 554,
-      "text": "**Prompt** · gpt_image_2 · 4:5\n\nScene: sunlit kitchen\nSubject: a ceramic cup on a linen table\nImportant Details: top-down, natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8\nText: \"Slow mornings\" in Inter Display, #F5F0E8, lower third\nUse Case: Instagram static post\nConstraints: positive framing only, no extra elements, no added text unless quoted, avoid: stock handshake photos, neon gradients, no extra text, no duplicate text, no watermarks\n\n*Negative*: blurry, low quality, pixelated, watermark, text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients"
+      "text": "**Prompt** · gpt_image_2 · 4:5\n\nScene: sunlit kitchen\nSubject: a ceramic cup on a linen table\nImportant Details: top-down, natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8\nText: \"Slow mornings\" in Inter Display, #F5F0E8, lower third\nUse Case: Instagram static post\nConstraints: positive framing only, no extra elements, no added text unless quoted, avoid: stock handshake photos, neon gradients, no extra text, no duplicate text, no watermarks\n\n*Negative*: blurry, low quality, pixelated, watermark, misspelled or extra text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients"
     }
   ],
   "edges": []

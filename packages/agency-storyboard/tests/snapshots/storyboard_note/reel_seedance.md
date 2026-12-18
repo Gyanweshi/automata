@@ -62,27 +62,33 @@ Storyboard for 'morning routine' (Snapshot Brand) — reel, 6 scenes, 6 generati
 
 ### Prompt 1 (seedance — 9:16)
 **Positive**: Hook: grab attention in first 2 seconds — morning routine, Close-up face or object, Bold text overlay, Fast cut or movement, close-up shot, subject: Hook visual (face, object, or movement), Look into camera OR surprising reveal, lighting: bright, clear, mood: energetic, surprising, natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8
-**Negative**: blurry, low quality, pixelated, watermark, text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients, not black and white, not monochrome, full-color photograph
+**Negative**: blurry, low quality, pixelated, watermark, misspelled or extra text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients, not black and white, not monochrome, full-color photograph
+**duration**: 2
 
 ### Prompt 2 (seedance — 9:16)
 **Positive**: Setup — establish the problem or promise, Speaker or graphic explaining context, Text overlay, medium shot, subject: Speaker/presenter, Speak directly to camera, lighting: natural light documentary, mood: relatable, natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8
-**Negative**: blurry, low quality, pixelated, watermark, text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients
+**Negative**: blurry, low quality, pixelated, watermark, misspelled or extra text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients
+**duration**: 5
 
 ### Prompt 3 (seedance — 9:16)
 **Positive**: Value beat 1 — morning routine, B-roll or talking head, Text overlay with key point, medium shot, subject: Visual demonstration or speaker for point 1, Demonstrate or explain point 1, lighting: natural light documentary, mood: calm, grounded, natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8
-**Negative**: blurry, low quality, pixelated, watermark, text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients
+**Negative**: blurry, low quality, pixelated, watermark, misspelled or extra text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients
+**duration**: 6
 
 ### Prompt 4 (seedance — 9:16)
 **Positive**: Value beat 2 — morning routine, B-roll or talking head, Text overlay with key point, medium shot, subject: Visual demonstration or speaker for point 2, Demonstrate or explain point 2, lighting: natural light documentary, mood: calm, grounded, natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8
-**Negative**: blurry, low quality, pixelated, watermark, text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients
+**Negative**: blurry, low quality, pixelated, watermark, misspelled or extra text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients
+**duration**: 6
 
 ### Prompt 5 (seedance — 9:16)
 **Positive**: Value beat 3 — morning routine, B-roll or talking head, Text overlay with key point, medium shot, subject: Visual demonstration or speaker for point 3, Demonstrate or explain point 3, lighting: natural light documentary, mood: calm, grounded, natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8
-**Negative**: blurry, low quality, pixelated, watermark, text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients
+**Negative**: blurry, low quality, pixelated, watermark, misspelled or extra text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients
+**duration**: 6
 
 ### Prompt 6 (seedance — 9:16)
 **Positive**: CTA — drive action, Speaker to camera, Text overlay with CTA, Brand handle, medium shot, subject: Speaker, Direct CTA delivery to camera, lighting: bright, brand colors, mood: warm, direct, natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8
-**Negative**: blurry, low quality, pixelated, watermark, text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients
+**Negative**: blurry, low quality, pixelated, watermark, misspelled or extra text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients
+**duration**: 5
 
 ## Mood Board
 # Mood Board: morning routine — Snapshot Brand

@@ -21,7 +21,7 @@ Storyboard for 'launch day' (Snapshot Brand) — post, 1 scenes, 1 generation pr
 
 ### Prompt 1 (nano_banana_2 — 1:1)
 **Positive**: Single image post: launch day, Hero image or illustration, Brand color palette, Optional text overlay, varies shot, subject: Visual subject for launch day, static or candid, lighting: natural light documentary, mood: calm, grounded, natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8
-**Negative**: blurry, low quality, pixelated, watermark, text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients
+**Negative**: blurry, low quality, pixelated, watermark, misspelled or extra text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients
 
 ## Mood Board
 # Mood Board: launch day — Snapshot Brand

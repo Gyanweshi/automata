@@ -6,7 +6,13 @@ Storyboard for 'a ceramic cup' (Snapshot Brand) — image, 0 scenes, 1 generatio
 ## Generation Prompts
 
 ### Prompt 1 (nano_banana_pro — 9:16)
-**Positive**: a ceramic cup. for Instagram story. natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8. Add micro-detail for ultrarealism: visible surface wear and micro-textures, atmospheric particles, specular highlights on reflective surfaces, and natural contact shadows. Format: 9:16.
+**Positive**: Create an image for Instagram story.
+
+Subject: a ceramic cup
+Mood: calm, grounded
+Style: natural light documentary, color palette: #1A1A1A, #F5F0E8
+Details: Add micro-detail for ultrarealism: visible surface wear and micro-textures, atmospheric particles, specular highlights on reflective surfaces, and natural contact shadows.
+Format: 9:16
 **Negative**: blurry, low quality, pixelated, watermark, text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients
 **detail_mode**: cinematic_verbose
 

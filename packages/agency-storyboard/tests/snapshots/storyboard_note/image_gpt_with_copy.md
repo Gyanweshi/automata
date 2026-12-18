@@ -12,7 +12,7 @@ Important Details: top-down, natural light documentary, calm, grounded, color pa
 Text: "Slow mornings" in Inter Display, #F5F0E8, lower third
 Use Case: Instagram static post
 Constraints: positive framing only, no extra elements, no added text unless quoted, avoid: stock handshake photos, neon gradients, no extra text, no duplicate text, no watermarks
-**Negative**: blurry, low quality, pixelated, watermark, text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients
+**Negative**: blurry, low quality, pixelated, watermark, misspelled or extra text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients
 **scene**: sunlit kitchen
 **subject**: a ceramic cup on a linen table
 **important_details**: top-down, natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8

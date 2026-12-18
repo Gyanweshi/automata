@@ -6,7 +6,7 @@
       "x": 0,
       "y": 1040,
       "width": 480,
-      "height": 910,
+      "height": 936,
       "label": "Scene 1",
       "color": "5"
     },
@@ -74,8 +74,8 @@
       "x": 30,
       "y": 1470,
       "width": 420,
-      "height": 450,
-      "text": "**Prompt** · magnific_image · 4:5\n\nHook slide for: 5 slow-morning habits, Bold typography, Brand primary color background, Single powerful image or icon, close-up shot, subject: Typography/graphic, static, lighting: natural light documentary, mood: calm, grounded, natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8\n\n*Negative*: blurry, low quality, pixelated, watermark, text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients, not black and white, not monochrome, full-color photograph"
+      "height": 476,
+      "text": "**Prompt** · magnific_image · 4:5\n\nHook slide for: 5 slow-morning habits, Bold typography, Brand primary color background, Single powerful image or icon, close-up shot, subject: Typography/graphic, static, lighting: natural light documentary, mood: calm, grounded, natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8\n\n*Negative*: blurry, low quality, pixelated, watermark, misspelled or extra text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients, not black and white, not monochrome, full-color photograph"
     },
     {
       "id": "54e5eb176f26160c",
@@ -93,7 +93,7 @@
       "y": 1444,
       "width": 420,
       "height": 424,
-      "text": "**Prompt** · magnific_image · 4:5\n\nContent point 1 — 5 slow-morning habits, Icon or illustration, Short text, Brand accent color, medium shot, subject: Visual for point 1, static, lighting: natural light documentary, mood: calm, grounded, natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8\n\n*Negative*: blurry, low quality, pixelated, watermark, text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients"
+      "text": "**Prompt** · magnific_image · 4:5\n\nContent point 1 — 5 slow-morning habits, Icon or illustration, Short text, Brand accent color, medium shot, subject: Visual for point 1, static, lighting: natural light documentary, mood: calm, grounded, natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8\n\n*Negative*: blurry, low quality, pixelated, watermark, misspelled or extra text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients"
     },
     {
       "id": "e6f22880d77e5856",
@@ -111,7 +111,7 @@
       "y": 1444,
       "width": 420,
       "height": 424,
-      "text": "**Prompt** · magnific_image · 4:5\n\nContent point 2 — 5 slow-morning habits, Icon or illustration, Short text, Brand accent color, medium shot, subject: Visual for point 2, static, lighting: natural light documentary, mood: calm, grounded, natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8\n\n*Negative*: blurry, low quality, pixelated, watermark, text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients"
+      "text": "**Prompt** · magnific_image · 4:5\n\nContent point 2 — 5 slow-morning habits, Icon or illustration, Short text, Brand accent color, medium shot, subject: Visual for point 2, static, lighting: natural light documentary, mood: calm, grounded, natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8\n\n*Negative*: blurry, low quality, pixelated, watermark, misspelled or extra text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients"
     },
     {
       "id": "87c75fc51844e5e6",
@@ -129,7 +129,7 @@
       "y": 1444,
       "width": 420,
       "height": 398,
-      "text": "**Prompt** · magnific_image · 4:5\n\nCall to action / follow prompt, Brand logo, Clear CTA text, Social handles, wide shot, subject: Brand CTA graphic, static, lighting: even, bright, mood: inviting, clear, natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8\n\n*Negative*: blurry, low quality, pixelated, watermark, text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients"
+      "text": "**Prompt** · magnific_image · 4:5\n\nCall to action / follow prompt, Brand logo, Clear CTA text, Social handles, wide shot, subject: Brand CTA graphic, static, lighting: even, bright, mood: inviting, clear, natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8\n\n*Negative*: blurry, low quality, pixelated, watermark, misspelled or extra text, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients"
     }
   ],
   "edges": [

@@ -1,8 +1,8 @@
 """Characterization tests: lock the exact storyboard vault note and canvas board for fixed inputs.
 
 Each case runs StoryboardAgent.run on a fixed brand, then compares the rendered note and canvas character for
-character with a saved file in tests/snapshots/. These lock what the agent produces today, known faults
-included (see test_storyboard_suspected_bugs.py); a fix that changes the output updates the snapshot too.
+character with a saved file in tests/snapshots/. A fix that changes the output updates the snapshot too:
+review that diff line by line.
 
 After an intended change to the output, rewrite the saved files and review the diff before committing:
     UPDATE_SNAPSHOTS=1 python -m pytest packages/agency-storyboard/tests/test_storyboard_output_snapshots.py

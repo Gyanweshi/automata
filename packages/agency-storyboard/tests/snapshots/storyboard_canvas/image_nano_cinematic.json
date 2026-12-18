@@ -6,7 +6,7 @@
       "x": 0,
       "y": 1040,
       "width": 480,
-      "height": 534,
+      "height": 638,
       "label": "Generation prompts"
     },
     {
@@ -34,8 +34,8 @@
       "x": 30,
       "y": 1120,
       "width": 420,
-      "height": 424,
-      "text": "**Prompt** · nano_banana_pro · 9:16\n\na ceramic cup. for Instagram story. natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8. Add micro-detail for ultrarealism: visible surface wear and micro-textures, atmospheric particles, specular highlights on reflective surfaces, and natural contact shadows. Format: 9:16.\n\n*Negative*: blurry, low quality, pixelated, watermark, text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients"
+      "height": 528,
+      "text": "**Prompt** · nano_banana_pro · 9:16\n\nCreate an image for Instagram story.\n\nSubject: a ceramic cup\nMood: calm, grounded\nStyle: natural light documentary, color palette: #1A1A1A, #F5F0E8\nDetails: Add micro-detail for ultrarealism: visible surface wear and micro-textures, atmospheric particles, specular highlights on reflective surfaces, and natural contact shadows.\nFormat: 9:16\n\n*Negative*: blurry, low quality, pixelated, watermark, text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients"
     }
   ],
   "edges": []

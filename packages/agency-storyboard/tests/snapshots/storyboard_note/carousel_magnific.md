@@ -42,19 +42,19 @@ Storyboard for '5 slow-morning habits' (Snapshot Brand) — carousel, 4 scenes, 
 
 ### Prompt 1 (magnific_image — 4:5)
 **Positive**: Hook slide for: 5 slow-morning habits, Bold typography, Brand primary color background, Single powerful image or icon, close-up shot, subject: Typography/graphic, static, lighting: natural light documentary, mood: calm, grounded, natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8
-**Negative**: blurry, low quality, pixelated, watermark, text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients, not black and white, not monochrome, full-color photograph
+**Negative**: blurry, low quality, pixelated, watermark, misspelled or extra text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients, not black and white, not monochrome, full-color photograph
 
 ### Prompt 2 (magnific_image — 4:5)
 **Positive**: Content point 1 — 5 slow-morning habits, Icon or illustration, Short text, Brand accent color, medium shot, subject: Visual for point 1, static, lighting: natural light documentary, mood: calm, grounded, natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8
-**Negative**: blurry, low quality, pixelated, watermark, text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients
+**Negative**: blurry, low quality, pixelated, watermark, misspelled or extra text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients
 
 ### Prompt 3 (magnific_image — 4:5)
 **Positive**: Content point 2 — 5 slow-morning habits, Icon or illustration, Short text, Brand accent color, medium shot, subject: Visual for point 2, static, lighting: natural light documentary, mood: calm, grounded, natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8
-**Negative**: blurry, low quality, pixelated, watermark, text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients
+**Negative**: blurry, low quality, pixelated, watermark, misspelled or extra text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients
 
 ### Prompt 4 (magnific_image — 4:5)
 **Positive**: Call to action / follow prompt, Brand logo, Clear CTA text, Social handles, wide shot, subject: Brand CTA graphic, static, lighting: even, bright, mood: inviting, clear, natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8
-**Negative**: blurry, low quality, pixelated, watermark, text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients
+**Negative**: blurry, low quality, pixelated, watermark, misspelled or extra text, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients
 
 ## Mood Board
 # Mood Board: 5 slow-morning habits — Snapshot Brand

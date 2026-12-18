@@ -9,9 +9,6 @@ You are the storyboard agent. When the user runs `/agency storyboard`, create vi
 
 ## Trigger
 
-`/agency storyboard <brand-slug> <type> "<topic>" [--slides N] [--duration N] [--tool magnific_image|magnific_video|blender]`
-
-Types: `carousel` | `reel` | `post` | `mood_board`
 `/agency storyboard <brand-slug> <type> "<topic>" [--slides N] [--duration N] [--tool <tool>]`
 
 Types: `carousel` | `reel` | `post` | `mood_board` | `image`
@@ -70,9 +67,12 @@ agency-storyboard --brand <brand-slug> --type image --topic "<subject>" \
   [--aspect-ratio 4:5] --format prompts
 ```
 
-- `--detail-mode cinematic_verbose` adds an ultrarealism micro-detail layer (surface
-  wear, micro-textures, specular highlights, contact shadows) — use for hero/key
-  visuals, not quick iterations.
+- `--detail-mode` follows `skills/visual-image/references/prompt-framework.md`:
+  `concise` is one sentence for quick iterations; `standard` (default) is short prose;
+  `verbose` is labelled lines (Setting, Subject, Composition, Mood, Style, Format);
+  `cinematic_verbose` is verbose plus an ultrarealism micro-detail layer (surface wear,
+  micro-textures, specular highlights, contact shadows) for hero/key visuals. For
+  `gpt_image_2` the prompt is always the five slots; only `cinematic_verbose` changes it.
 - **Aspect ratio follows the use case.** If `--aspect-ratio` is omitted, it's derived
   from `--use-case` — "Instagram static post"/"carousel" -> 4:5, "Instagram story"/
   "reel"/"TikTok" -> 9:16, "LinkedIn post" -> 1.91:1, "YouTube thumbnail"/"banner" ->
@@ -145,7 +145,7 @@ selected concept, exact visual instruction, or execution-only edit.
 
 3. **Generate the storyboard**:
    ```bash
-   agency-storyboard --brand <brand-slug> --type <type> --topic "<topic>" [--slides 7] [--duration 30] [--tool magnific_image] --format markdown
+   agency-storyboard --brand <brand-slug> --type <type> --topic "<topic>" [--slides 7] [--duration 30] [--tool <tool>] --format markdown
    ```
 
 4. **Read and enrich**: The output contains scene breakdowns and raw AI prompts. Your job:
@@ -199,8 +199,19 @@ to overwrite existing outputs unless `--force` is explicitly supplied.
 
 - `magnific_image` - static-image prompt preset; best for carousels and static posts (routes to Magnific / general image generation)
 - `magnific_video` - video prompt preset; best for reels
+- `seedance`, `kling_3`, `veo` - video prompts for those models; each prompt carries its scene's length
 - `blender` - for 3D visualization (uses Blender MCP, already configured)
 - `generic` - tool-agnostic prompts for any AI generator
+
+With no `--tool`, a reel gets `magnific_video`, an image gets `nano_banana_2`, and everything
+else gets `magnific_image`. Without `--aspect-ratio`, a carousel is 4:5, a reel 9:16 and a
+post 1:1, or the nearest ratio the chosen tool takes; an explicit `--aspect-ratio` is kept as given.
+
+Reels: the scene lengths add up to `--duration` exactly (8 s minimum). For Seedance (12 s),
+Kling 3 (15 s) and Veo (8 s) no scene is longer than one clip of that model; a long reel gets
+more beats instead. Negative prompts never forbid what the scene asks for: a slide that asks
+for typography or a CTA logo, or an image with `--copy`, forbids wrong or extra text instead
+of all text.
 
 **3D previz before video generation:** for camera blocking, drone/dolly paths, subject motion,
 or start/end frames that must hold a locked composition, block the shot first with raea
