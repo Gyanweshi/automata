@@ -96,9 +96,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--evidence-screenshots",
         choices=["failures", "all"],
         default="failures",
-        help="Playwright Instagram: screenshot a profile only when its counts could not be read (login wall or "
-        "count missing), or every profile with 'all' (for client-facing proof). Copied next to the vault note "
-        "in attachments/.",
+        help="Proof screenshots (Playwright: Instagram, LinkedIn and Facebook pages, Meta Ad Library searches): "
+        "kept only when a read failed or found nothing (login wall, count missing, no ads), or for every page "
+        "with 'all' (for client-facing proof). Copied next to the vault note in attachments/.",
     )
     p.add_argument(
         "--instagram-login-mode",
@@ -130,6 +130,13 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Instagram: also read the pages of the brand's first 3 niche hashtags (off by default: slow, and they "
              "show old popular posts from any account; competitors' own tags are always counted).",
+    )
+    p.add_argument(
+        "--no-contact-sheets",
+        dest="contact_sheets",
+        action="store_false",
+        help="Instagram (Playwright): skip saving each post's picture and the one labelled sheet per competitor "
+             "that the note shows for looking at the visual style (about 0.2 s and 20 KB a post).",
     )
     p.add_argument(
         "--parallel",
@@ -282,6 +289,7 @@ def main():
         evidence_screenshots=args.evidence_screenshots,
         chrome_port=args.chrome_port,
         hashtag_pages=args.hashtag_pages,
+        contact_sheets=args.contact_sheets,
         workspace_root=args.workspace,
     )
     parallel_note = f", parallel: {args.max_workers} workers" if args.parallel else ""

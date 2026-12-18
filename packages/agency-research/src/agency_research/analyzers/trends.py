@@ -22,7 +22,8 @@ class TrendAnalyzer:
 
         trends = []
         for tag, tagged_posts in tag_posts.items():
-            avg_likes = sum(p.likes for p in tagged_posts) / len(tagged_posts)
+            shown = [p for p in tagged_posts if not p.likes_hidden]  # hidden likes are not 0 likes
+            avg_likes = sum(p.likes for p in shown) / len(shown) if shown else 0.0
             # Recency score: posts in the last 7 days get a boost
             recent_count = 0
             try:

@@ -31,6 +31,7 @@ from agency_common.models import (
     ResearchOutput,
 )
 from .frameworks import FrameworkOrchestrator
+from .contact_sheet import build_contact_sheet
 from .analyzers import (
     CompetitorAnalyzer,
     SentimentAnalyzer,
@@ -103,6 +104,7 @@ class ResearchAgent:
         workspace_root: str | Path | None = None,
         chrome_port: int = DEFAULT_CHROME_PORT,
         hashtag_pages: bool = False,
+        contact_sheets: bool = True,
     ):
         self.config = config or AgencyConfig.from_env()
         # Instagram hashtag pages show a mix of old popular posts from any account, and hashtags no longer bring
@@ -110,6 +112,9 @@ class ResearchAgent:
         self.hashtag_pages = hashtag_pages
         # Where scrapers save evidence screenshots (workspace/<brand>/research/evidence/<run_id>/).
         self.workspace_root = workspace_root
+        self.evidence_screenshots = evidence_screenshots
+        # One labelled picture of every Instagram post per competitor, for looking at the visual style.
+        self.contact_sheets = contact_sheets
         self.dry_run = dry_run
         self.browser_act_proxy_region = browser_act_proxy_region or self.config.browser_act_proxy_region or ""
         self.instagram_login_mode = instagram_login_mode
@@ -225,6 +230,10 @@ class ResearchAgent:
         all_posts: list[PostData] = []
         self._current_max_workers = max_workers
         self._current_run_id = run_id
+        # Proof screenshots for LinkedIn, Facebook and the Ad Library go where Instagram's go.
+        for scraper in (self.li, self.fb, self.meta_ads):
+            scraper.evidence_dir = self._evidence_dir(brand)
+            scraper.evidence_screenshots = self.evidence_screenshots
 
         # ---- Platform scraping (existing pipeline) ----
         platform_tasks: dict[str, Callable[[], PlatformResearch]] = {}
@@ -330,6 +339,11 @@ class ResearchAgent:
     # Platform research methods (unchanged)
     # ------------------------------------------------------------------
 
+    def _evidence_dir(self, brand: BrandProfile) -> Path:
+        """workspace/<brand>/research/evidence/<run_id>/: where every scraper saves its proof screenshots."""
+        root = Path(self.workspace_root or self.config.workspace)
+        return root / brand.slug / "research" / "evidence" / getattr(self, "_current_run_id", "run")
+
     def _research_instagram(self, brand: BrandProfile, post_count: int) -> PlatformResearch:
         ig_config = brand.platforms.instagram
         hashtags = ig_config.hashtag_groups.niche[:3] if ig_config and self.hashtag_pages else []
@@ -337,14 +351,21 @@ class ResearchAgent:
         if hasattr(self.ig, "max_workers"):
             self.ig.max_workers = max(1, getattr(self, "_current_max_workers", 4))
         if hasattr(self.ig, "evidence_dir"):
-            root = Path(self.workspace_root or self.config.workspace)
-            self.ig.evidence_dir = root / brand.slug / "research" / "evidence" / getattr(self, "_current_run_id", "run")
+            self.ig.evidence_dir = self._evidence_dir(brand)
+        if hasattr(self.ig, "post_images_dir"):
+            self.ig.post_images_dir = self._evidence_dir(brand) / "posts" if self.contact_sheets else None
 
         competitors, hashtag_posts = self.ig.research_brand(
             competitor_handles=brand.competitors.instagram,
             hashtags=hashtags,
             post_count=post_count,
         )
+        if self.contact_sheets and not self.dry_run:
+            for a in competitors:
+                handle = a.handle.lstrip("@")
+                a.contact_sheet = build_contact_sheet(
+                    a.top_posts, self._evidence_dir(brand) / f"contact-instagram-{re.sub(r'[^A-Za-z0-9._-]', '_', handle)}.jpg",
+                    f"@{handle} on Instagram")
         competitor_posts: list[PostData] = []
         for a in competitors:
             for post in a.top_posts:

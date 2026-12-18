@@ -38,13 +38,15 @@ def write_research_output(
         )
         OutputWriter.write_markdown(md_content, md_path, frontmatter)
         if canvas:
-            research_canvas(output, md_path).write(md_path.with_suffix(".canvas"))
+            research_canvas(output, md_path, links).write(md_path.with_suffix(".canvas"))
 
     return json_path, md_path
 
 
-def research_canvas(output: ResearchOutput, md_path: Path) -> Canvas:
-    """A board for Obsidian: summary and the full report on top, one group per finding area below."""
+def research_canvas(output: ResearchOutput, md_path: Path,
+                    evidence_links: dict[tuple[str, str], str] | None = None) -> Canvas:
+    """A board for Obsidian: summary and the full report on top, one group per finding area below, then the
+    post contact sheets."""
     board = Canvas(seed=f"{output.brand_slug}/{output.run_id}/research")
     summary = f"# Research: {output.brand_slug}\n{output.run_id}"
     if output.summary:
@@ -53,7 +55,22 @@ def research_canvas(output: ResearchOutput, md_path: Path) -> Canvas:
     board.file(vault_relative(md_path), CARD_WIDTH + 80, 0, CARD_WIDTH, 400)
     top = max(card_height(summary), 400) + 140
     section_grid(board, _research_sections(output), x=0, y=top, columns=3, color=CYAN)
+    sheets = _contact_sheets(output, evidence_links or {})
+    if sheets:
+        bottom = max((n["y"] + n["height"] for n in board.to_dict()["nodes"]), default=0) + 140
+        width, gap = 2 * CARD_WIDTH, 80
+        board.group("Post images (look at the style yourself)", -30, bottom - 50,
+                    len(sheets) * (width + gap) - gap + 60, 1260 + 80)
+        for index, (_, link) in enumerate(sheets):
+            board.file(link, index * (width + gap), bottom, width, 1260)
     return board
+
+
+def _contact_sheets(output: ResearchOutput, links: dict[tuple[str, str], str]) -> list[tuple[str, str]]:
+    """(competitor, vault link) for every contact sheet copied next to the note, in report order."""
+    return [(c.handle, links[(f"{platform}-contact", c.handle)])
+            for platform, research in output.platforms.items() for c in research.competitors
+            if (f"{platform}-contact", c.handle) in links]
 
 
 def _bullets(items, limit: int = 10) -> str:
@@ -71,18 +88,41 @@ def _followers_and_likes(c) -> tuple[str, str]:
 
 
 def _copy_evidence(output: ResearchOutput, attachments_dir: Path) -> dict[tuple[str, str], str]:
-    """Copy evidence screenshots from the workspace next to the note; return vault links keyed by (platform, handle)."""
+    """Copy evidence screenshots from the workspace next to the note; return vault links keyed by
+    (platform, handle), and ("adlibrary", keyword) for Ad Library searches."""
     links: dict[tuple[str, str], str] = {}
+
+    def copy(screenshot: str, key: tuple[str, str], name: str) -> None:
+        source = Path(screenshot) if screenshot else None
+        if source is None or not source.is_file():
+            return
+        target = attachments_dir / f"{output.run_id}-{key[0]}-{re.sub(r'[^A-Za-z0-9._-]+', '_', name)}{source.suffix}"
+        attachments_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
+        links[key] = vault_relative(target)
+
     for platform, research in output.platforms.items():
         for c in research.competitors:
-            source = Path(c.evidence_screenshot) if c.evidence_screenshot else None
-            if source is None or not source.is_file():
-                continue
-            name = f"{output.run_id}-{platform}-{re.sub(r'[^A-Za-z0-9._-]', '_', c.handle.lstrip('@'))}{source.suffix}"
-            attachments_dir.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(source, attachments_dir / name)
-            links[(platform, c.handle)] = vault_relative(attachments_dir / name)
+            name = c.handle.lstrip("@").rstrip("/").rsplit("/", 1)[-1]
+            copy(c.evidence_screenshot, (platform, c.handle), name)
+            copy(c.contact_sheet, (f"{platform}-contact", c.handle), name)
+    if output.ad_library:
+        for search in output.ad_library.searches:
+            copy(search.screenshot, ("adlibrary", search.keyword), search.keyword)
     return links
+
+
+def _ad_search_lines(searches, links: dict[tuple[str, str], str]) -> list[str]:
+    """One line per Ad Library search: what it showed, when, and the screenshot when one was kept."""
+    lines = []
+    for s in searches:
+        what = {"ok": f"{s.ads_found} ads shown", "empty": "no ads shown", "gated": "login wall, nothing read"}.get(
+            s.status, f"not read ({s.status})")
+        link = links.get(("adlibrary", s.keyword))
+        shot = f" ([[{link}|screenshot]])" if link else ""
+        seen = f", seen {s.seen_at[:10]} {s.seen_at[11:16]} UTC" if s.seen_at else ""
+        lines.append(f'- "{s.keyword}": {what}{shot} ([search]({s.url}){seen})')
+    return lines
 
 
 def _evidence_lines(platform: str, competitors, links: dict[tuple[str, str], str]) -> list[str]:
@@ -228,6 +268,17 @@ def _render_markdown(output: ResearchOutput, evidence_links: dict[tuple[str, str
                     lines.append(f'- "{_quote(cm.text)}" (@{cm.author}, {cm.likes} likes{when}){on}')
                 lines.append("")
 
+        sheet_links = evidence_links or {}
+        sheets = [(c.handle, sheet_links[(f"{platform}-contact", c.handle)]) for c in research.competitors
+                  if (f"{platform}-contact", c.handle) in sheet_links]
+        if sheets:
+            lines.append("### Post Images\n")
+            lines.append("Every post read, one sheet per competitor, in profile grid order with date, likes and "
+                         "format. Nothing here describes the pictures: look at them before saying anything about "
+                         "a competitor's visual style.\n")
+            for handle, link in sheets:
+                lines += [f"**{handle}**\n", f"![[{link}]]\n"]
+
         if research.sentiment:
             s = research.sentiment
             lines += [
@@ -267,8 +318,12 @@ def _render_markdown(output: ResearchOutput, evidence_links: dict[tuple[str, str
 
     # ---- Step 2: Meta Ad Library ----
     al = output.ad_library
-    if al and al.ads:
+    if al and (al.ads or al.searches):
         lines.append(f"## Meta Ad Library Audit ({len(al.ads)} long-running ads)\n")
+        if al.searches:
+            lines.append("### Searches\n")
+            lines += _ad_search_lines(al.searches, evidence_links or {})
+            lines.append("")
         if al.winning_angles:
             lines.append("### Winning Angles (30+ day ads)\n")
             for angle in al.winning_angles[:8]:

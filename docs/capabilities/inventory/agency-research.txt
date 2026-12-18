@@ -1,4 +1,4 @@
-# {"id": "agency-research", "source": "cli:agency-research", "refreshed": "2026-12-17", "pins": {}}
+# {"id": "agency-research", "source": "cli:agency-research", "refreshed": "2026-12-18", "pins": {}}
 --all-intel
 --audit-ads
 --brand
@@ -22,6 +22,7 @@
 --max-workers
 --mode
 --no-audit-ads
+--no-contact-sheets
 --no-listen
 --no-markdown
 --notebooklm

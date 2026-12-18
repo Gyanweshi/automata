@@ -40,6 +40,8 @@ _SHORTCODE_RE = re.compile(r"/(?:p|reel)/([^/?#]+)")
 COMMENT_SCRIPTS_JS = (
     "els => els.map(e => e.textContent).filter(t => t.includes('comment_like_count'))"
 )
+# Smallest picture at least this wide: enough to see the style on a contact sheet, about 20 KB a post.
+COVER_MIN_WIDTH = 480
 # Mentions, tags, links and anything with a digit (giveaway order codes like ESODHHOTBG85) are not words.
 _NOT_WORDS = re.compile(r"(@[\w.]+|#\w+|https?://\S+|\S*\d\S*)")
 # A word has at least this many letters (vowel signs and other marks count with their letter).
@@ -105,6 +107,37 @@ def comments_from_page_json(blobs: list[str]) -> list[PostComment]:
     return sorted(found.values(), key=lambda c: c.likes, reverse=True)
 
 
+def cover_from_page_json(blobs: list[str], shortcode: str) -> str:
+    """URL of the post's whole first frame from the post page's embedded JSON: the smallest size at least
+    COVER_MIN_WIDTH wide. Instagram's og:image is a square crop, so a 4:5 post loses its edges there."""
+    def walk(obj):
+        if isinstance(obj, dict):
+            if obj.get("code") == shortcode and isinstance(obj.get("image_versions2"), dict):
+                return obj["image_versions2"].get("candidates") or []
+            values = obj.values()
+        elif isinstance(obj, list):
+            values = obj
+        else:
+            return None
+        for value in values:
+            found = walk(value)
+            if found:
+                return found
+        return None
+
+    for blob in blobs:
+        try:
+            candidates = walk(json.loads(blob))
+        except (ValueError, TypeError):
+            continue
+        sized = [c for c in candidates or [] if c.get("url") and int(c.get("width") or 0) >= COVER_MIN_WIDTH]
+        if sized:
+            return min(sized, key=lambda c: int(c["width"]))["url"]
+        if candidates:
+            return max(candidates, key=lambda c: int(c.get("width") or 0)).get("url", "")
+    return ""
+
+
 def chrome_reachable(port: int) -> bool:
     """True when a Chrome with remote debugging answers on this local port."""
     try:
@@ -123,6 +156,11 @@ _OG_DESCRIPTION_RE = re.compile(
     r"\s+-\s+\S+\s+on\s+(.+?):\s+\"(.*)\"\.\s*$",
     re.DOTALL,
 )
+# The same line when the account hid the post's likes: no counts, only "<account> on <date>: "<caption>"."
+_OG_HIDDEN_LIKES_RE = re.compile(r"^\S+\s+on\s+(.+?):\s+\"(.*)\"\.\s*$", re.DOTALL)
+# Instagram's media_type in the post page's data
+MEDIA_TYPES = {1: "Image", 2: "Reel", 8: "Carousel"}
+POST_SCRIPTS_JS = "els => els.map(e => e.textContent).filter(t => t.includes('image_versions2'))"
 
 
 def _parse_count(raw: str | None) -> int:
@@ -142,17 +180,57 @@ def _parse_count(raw: str | None) -> int:
 def parse_og_description(text: str) -> dict:
     """Parse Instagram's og:description meta content into likes/comments/date/caption."""
     if not text:
-        return {"likes": 0, "comments": 0, "timestamp": "", "caption": ""}
+        return {"likes": 0, "comments": 0, "timestamp": "", "caption": "", "likes_hidden": False}
     m = _OG_DESCRIPTION_RE.match(text.strip())
     if not m:
-        return {"likes": 0, "comments": 0, "timestamp": "", "caption": ""}
+        hidden = _OG_HIDDEN_LIKES_RE.match(text.strip())
+        if hidden:  # likes hidden by the account: the page gives no counts, only the date and caption
+            return {"likes": 0, "comments": 0, "timestamp": hidden.group(1).strip(),
+                    "caption": hidden.group(2).strip(), "likes_hidden": True}
+        return {"likes": 0, "comments": 0, "timestamp": "", "caption": "", "likes_hidden": False}
     likes_raw, comments_raw, date_raw, caption = m.groups()
     return {
         "likes": _parse_count(likes_raw),
         "comments": _parse_count(comments_raw),
         "timestamp": date_raw.strip(),
         "caption": caption.strip(),
+        "likes_hidden": False,
     }
+
+
+def post_from_page_json(blobs: list[str], shortcode: str) -> dict:
+    """What the post page's own data says about the post: its format ("Image", "Reel", "Carousel"), date
+    (as the summary line writes it), comment count and whether the account hid the likes. {} when absent."""
+    def walk(obj):
+        if isinstance(obj, dict):
+            if obj.get("code") == shortcode and "media_type" in obj:
+                return obj
+            values = obj.values()
+        elif isinstance(obj, list):
+            values = obj
+        else:
+            return None
+        for value in values:
+            found = walk(value)
+            if found:
+                return found
+        return None
+
+    for blob in blobs:
+        try:
+            item = walk(json.loads(blob))
+        except (ValueError, TypeError):
+            continue
+        if item:
+            taken = item.get("taken_at")
+            when = datetime.fromtimestamp(int(taken), timezone.utc) if taken else None
+            return {
+                "media_type": MEDIA_TYPES.get(item.get("media_type"), ""),
+                "timestamp": f"{when:%B} {when.day}, {when.year}" if when else "",
+                "comments": item.get("comment_count"),
+                "likes_hidden": bool(item.get("like_and_view_counts_disabled")),
+            }
+    return {}
 
 
 class PlaywrightInstagramScraper:
@@ -187,6 +265,9 @@ class PlaywrightInstagramScraper:
         # "all": every profile. The agent sets evidence_dir per run; None means no screenshots.
         self.evidence_screenshots = evidence_screenshots
         self.evidence_dir: Path | None = None
+        # Where each post's picture is saved for the contact sheets (<dir>/<handle>/<shortcode>.jpg); the agent
+        # sets it per run. None: pictures are not read.
+        self.post_images_dir: Path | None = None
         # Work in the Chrome window on this port when it is open; 0 = always start Playwright's own browser.
         self.chrome_port = chrome_port
         # Wait after each scroll of a profile or hashtag grid for the next posts to load.
@@ -550,7 +631,8 @@ class PlaywrightInstagramScraper:
         if not posts:
             return
         analysis.top_posts = posts
-        analysis.avg_likes = sum(p.likes for p in posts) / len(posts)
+        shown = [p for p in posts if not p.likes_hidden]  # hidden likes are not 0 likes
+        analysis.avg_likes = sum(p.likes for p in shown) / len(shown) if shown else 0.0
         analysis.avg_comments = sum(p.comments for p in posts) / len(posts)
         all_tags = [t for p in posts for t in p.hashtags]
         analysis.top_hashtags = [t for t, _ in Counter(all_tags).most_common(10)]
@@ -723,6 +805,11 @@ class PlaywrightInstagramScraper:
                 post.hashtags = [w.lstrip("#") for w in parsed["caption"].split() if w.startswith("#")]
                 post.top_comments = comments_from_page_json(
                     page.eval_on_selector_all("script[type='application/json']", COMMENT_SCRIPTS_JS))
+                post.likes_hidden = parsed["likes_hidden"]
+                blobs = page.eval_on_selector_all("script[type='application/json']", POST_SCRIPTS_JS)
+                self._apply_page_data(post, post_from_page_json(blobs, shortcode))
+                if self.post_images_dir is not None:
+                    self._save_post_image(page, post, handle, blobs)
             except Exception as exc:
                 logger.debug(f"Failed to read post detail for {link}: {exc}")
             posts.append(post)
@@ -734,6 +821,34 @@ class PlaywrightInstagramScraper:
             logger.debug(f"Failed to return to the grid for {handle}: {exc}")
 
         return posts
+
+    @staticmethod
+    def _apply_page_data(post: PostData, data: dict) -> None:
+        """Fill in what the summary line lacks from the page's own data: the real format (a carousel's link
+        reads like an image's), and the date and comment count when the account hid its likes."""
+        if not data:
+            return
+        post.media_type = data["media_type"] or post.media_type
+        post.likes_hidden = post.likes_hidden or data["likes_hidden"]
+        post.timestamp = post.timestamp or data["timestamp"]
+        if post.likes_hidden and not post.comments and data["comments"]:
+            post.comments = int(data["comments"])
+
+    def _save_post_image(self, page, post: PostData, handle: str, blobs: list[str]) -> None:
+        """Save the open post's first frame for the contact sheet, downloaded through the same browser tab."""
+        post.image_url = cover_from_page_json(blobs, post.post_id)
+        if not post.image_url:
+            return
+        safe = re.sub(r"[^A-Za-z0-9._-]", "_", handle.lstrip("@"))
+        path = Path(self.post_images_dir) / safe / f"{re.sub(r'[^A-Za-z0-9_-]', '_', post.post_id)}.jpg"
+        try:
+            response = page.context.request.get(post.image_url, timeout=15000)
+            if response.ok:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(response.body())
+                post.image_file = str(path)
+        except Exception as exc:  # a missing picture must not cost the post's numbers
+            logger.debug(f"Post picture not saved for {post.url}: {exc}")
 
     def _collect_post_links(self, count: int, max_idle_scrolls: int = 3) -> list[str]:
         """Post and reel links on the open grid, scrolling down until `count` are found.

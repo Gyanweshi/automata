@@ -584,3 +584,64 @@ def test_quotes_are_cut_after_a_whole_word(text, limit, expected):
     from agency_research.outputs import _quote
 
     assert _quote(text, limit) == expected
+
+
+def test_summary_line_with_hidden_likes_keeps_date_and_caption():
+    from agency_research.scrapers.playwright_instagram import parse_og_description
+
+    parsed = parse_og_description('grest.in on December 10, 2026: "Did you know your swipe can do more?".')
+    assert parsed == {"likes": 0, "comments": 0, "timestamp": "December 10, 2026",
+                      "caption": "Did you know your swipe can do more?", "likes_hidden": True}
+    shown = parse_og_description('53 likes, 2 comments - grest.in on December 5, 2026: "Big things".')
+    assert shown["likes"] == 53 and shown["likes_hidden"] is False
+
+
+def _post_page(code, media_type, *, hidden=False, comments=4, taken_at=1796910025):
+    return json.dumps({"data": {"items": [{"code": "OTHER", "media_type": 1}, {
+        "code": code, "media_type": media_type, "taken_at": taken_at, "comment_count": comments,
+        "like_count": 3, "like_and_view_counts_disabled": hidden,
+        "image_versions2": {"candidates": []}}]}})
+
+
+@pytest.mark.parametrize("media_type, expected", [(1, "Image"), (2, "Reel"), (8, "Carousel")])
+def test_page_data_gives_the_real_format(media_type, expected):
+    from agency_research.scrapers.playwright_instagram import post_from_page_json
+
+    data = post_from_page_json(["not json", _post_page("ABC", media_type)], "ABC")
+    assert data["media_type"] == expected and data["comments"] == 4 and data["likes_hidden"] is False
+    assert data["timestamp"] == "December 10, 2026"
+    assert post_from_page_json([_post_page("ABC", 8)], "MISSING") == {}
+
+
+def test_carousel_link_that_reads_like_an_image_is_counted_as_a_carousel():
+    from agency_research.scrapers.playwright_instagram import PlaywrightInstagramScraper, post_from_page_json
+
+    post = PostData(platform="instagram", post_id="ABC", media_type="Image", likes=287, comments=3,
+                    timestamp="November 11, 2025")
+    PlaywrightInstagramScraper._apply_page_data(post, post_from_page_json([_post_page("ABC", 8)], "ABC"))
+    assert (post.media_type, post.likes, post.comments, post.timestamp) == ("Carousel", 287, 3, "November 11, 2025")
+
+
+def test_hidden_likes_post_keeps_its_date_and_comments_and_stays_out_of_the_average():
+    from agency_research.scrapers.playwright_instagram import PlaywrightInstagramScraper, post_from_page_json
+
+    hidden = PostData(platform="instagram", post_id="H", media_type="Reel")
+    PlaywrightInstagramScraper._apply_page_data(hidden, post_from_page_json([_post_page("H", 2, hidden=True)], "H"))
+    assert hidden.likes_hidden and hidden.likes == 0 and hidden.comments == 4
+    assert hidden.timestamp == "December 10, 2026"
+
+    analysis = CompetitorAnalysis(handle="grest.in", platform="instagram")
+    shown = PostData(platform="instagram", post_id="S", likes=53, comments=2, media_type="Image")
+    PlaywrightInstagramScraper._add_posts(analysis, [shown, hidden])
+    assert analysis.avg_likes == 53            # not (53 + 0) / 2
+    assert analysis.avg_comments == 3          # comments are shown on both
+    assert analysis.content_types == {"Image": 1, "Reel": 1}
+
+
+def test_hashtag_average_leaves_hidden_likes_out():
+    from agency_research.analyzers.trends import TrendAnalyzer
+
+    posts = [PostData(platform="instagram", likes=100, hashtags=["phones"]),
+             PostData(platform="instagram", likes=0, likes_hidden=True, hashtags=["phones"])]
+    (trend,) = TrendAnalyzer().trending_hashtags(posts)
+    assert trend.avg_likes == 100

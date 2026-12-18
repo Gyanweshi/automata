@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import os
 import subprocess  # nosec B404 - runs the repo's own bootstrap
 import sys
 from pathlib import Path
