@@ -1,0 +1,75 @@
+argv: ['--auto-schedules', '--skip-browsers']
+exit: 1
+
+--- printed
+
+==> Checking required tools
+OK   Python 3.12.x
+OK   git: /bin/git
+OK   uv: /bin/uv
+OK   node: /bin/node
+OK   npm: /bin/npm
+OK   MCP Node: v22.12.0 /opt/node/bin/node
+
+==> Python environment
+OK   .venv already exists
+OK   agency packages installed from uv.lock
+
+==> Node packages
+WARN npm ci in .
+
+==> Skills and configs
+WARN skill registrations need review (scripts/sync-skills.py --check)
+OK   MCP configs are valid JSON
+WARN skipped Playwright browser installs
+
+==> Vault (where notes, drafts and session logs go)
+OK   vault setting found (python scripts/doctor.py shows which mode)
+
+==> Machine roles (which optional tools this machine needs)
+WARN some tools for this machine's roles could not be installed (see above)
+
+==> API keys
+OK   EXAMPLE_KEY is set
+
+==> Scheduled jobs (vault index 02:30, housekeeper 03:00, vault watchdog at login if a vault is set)
+WARN vault-index: left as is (registered for another checkout)
+WARN housekeeper not scheduled (see message above)
+OK   vault-watchdog scheduled
+
+==> Leftovers from removed components
+OK   nothing to clean
+
+==> Keeping this machine up to date after each git pull
+OK   setup stamp recorded; post-pull hooks installed (a pull that changes the setup re-runs this bootstrap)
+
+==> Codex hook approval (Codex silently skips hooks whose approval is out of date)
+WARN approve them yourself: python scripts/codex_hooks.py --trust (or /hooks in Codex)
+
+==> Checking everything, one step at a time (scripts/doctor.py)
+
+Bootstrap finished with failures (see the summary above). Activate the environment with:  source .venv/bin/activate
+
+--- calls
+refresh PATH
+run node scripts/mcp-npx.mjs --which  [capture_output, text]
+run node --version  [capture_output, text]
+run uv sync --locked --cache-dir ROOT/.uv-cache
+run npm ci --no-audit --no-fund --prefix .
+run ROOT/.venv/bin/python scripts/sync-skills.py --sync
+run PY scripts/deps.py check --pins-only
+run PY scripts/deps.py install-roles
+run VENV -c <schedule probe> vault-index housekeeper vault-watchdog  [capture_output, text]
+run ROOT/.venv/bin/python scripts/schedule.py install housekeeper
+run ROOT/.venv/bin/python scripts/schedule.py install vault-watchdog
+setup_state.record()
+run PY scripts/codex_hooks.py --check
+run PY scripts/doctor.py
+
+--- .env
+OBSIDIAN_VAULT_PATH=/vault
+AUTOMATA_ROLES=research
+EXAMPLE_KEY=abc
+
+--- PATH starts with /usr/bin
+--- AUTOMATA_ROLES=(unset)

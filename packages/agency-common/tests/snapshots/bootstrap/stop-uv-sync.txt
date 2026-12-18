@@ -1,0 +1,28 @@
+argv: ['--yes']
+exit: SystemExit(1)
+
+--- printed
+
+==> Checking required tools
+OK   Python 3.12.x
+OK   git: /bin/git
+OK   uv: /bin/uv
+OK   node: /bin/node
+OK   npm: /bin/npm
+OK   MCP Node: v22.12.0 /opt/node/bin/node
+
+==> Python environment
+OK   .venv already exists
+FAIL uv sync --locked failed (is uv.lock out of date? run `uv lock --check`)
+
+--- calls
+refresh PATH
+run node scripts/mcp-npx.mjs --which  [capture_output, text]
+run node --version  [capture_output, text]
+run uv sync --locked --cache-dir ROOT/.uv-cache
+
+--- .env
+(none)
+
+--- PATH starts with /usr/bin
+--- AUTOMATA_ROLES=(unset)

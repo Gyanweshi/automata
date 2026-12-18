@@ -1,0 +1,27 @@
+argv: ['--yes']
+exit: SystemExit(1)
+
+--- printed
+
+==> Checking required tools
+OK   Python 3.12.x
+OK   git: /bin/git
+OK   uv: /bin/uv
+OK   node: /bin/node
+OK   npm: /bin/npm
+OK   MCP Node: v22.12.0 /opt/node/bin/node
+
+==> Python environment
+FAIL could not create .venv with uv
+
+--- calls
+refresh PATH
+run node scripts/mcp-npx.mjs --which  [capture_output, text]
+run node --version  [capture_output, text]
+run uv venv --seed --python 3.12 .venv
+
+--- .env
+(none)
+
+--- PATH starts with /usr/bin
+--- AUTOMATA_ROLES=(unset)

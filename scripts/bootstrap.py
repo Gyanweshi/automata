@@ -96,14 +96,34 @@ def refresh_path() -> None:
     deps.refresh_path()
 
 
+def ask_yes(question: str, assume_yes: bool) -> bool:
+    """`question [Y/n]`; Enter means yes. With --yes nothing is asked."""
+    answer = "y" if assume_yes else input(f"     {question} [Y/n] ").strip().lower()
+    return answer in ("", "y", "yes")
+
+
+def interactive(assume_yes: bool) -> bool:
+    """Someone is at the terminal and did not pass --yes, so questions can be asked."""
+    return not assume_yes and sys.stdin.isatty()
+
+
+def read_env() -> str:
+    env_file = ROOT / ".env"
+    return env_file.read_text(encoding="utf-8", errors="ignore") if env_file.exists() else ""
+
+
+def env_has(key: str, env_text: str) -> bool:
+    """The setting is in the environment or has a line in .env (an empty value counts: it was chosen)."""
+    return key in os.environ or any(line.strip().startswith(f"{key}=") for line in env_text.splitlines())
+
+
 def ensure(tool: str, dep_id: str, assume_yes: bool, why: str) -> None:
     """Use the tool if it is there; otherwise offer to install it with `deps.py install`, then re-check."""
     if shutil.which(tool):
         ok(f"{tool}: {shutil.which(tool)}")
         return
     print(f"MISS {tool} is not installed ({why}).", flush=True)
-    answer = "y" if assume_yes else input(f"     Install {dep_id} now? [Y/n] ").strip().lower()
-    if answer not in ("", "y", "yes"):
+    if not ask_yes(f"Install {dep_id} now?", assume_yes):
         fail(f"{tool} is required. Install it with: python scripts/deps.py install {dep_id}")
     run([sys.executable, "scripts/deps.py", "install", dep_id])
     refresh_path()
@@ -113,7 +133,7 @@ def ensure(tool: str, dep_id: str, assume_yes: bool, why: str) -> None:
     ok(f"{tool}: {shutil.which(tool)} (just installed)")
 
 
-def main(argv: list[str] | None = None) -> int:
+def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--skip-browsers", "--skip-playwright-browser", action="store_true")
     parser.add_argument("--yes", "-y", action="store_true", help="install missing tools without asking")
@@ -126,8 +146,19 @@ def main(argv: list[str] | None = None) -> int:
     schedules.add_argument("--auto-schedules", dest="schedules", action="store_const", const="auto",
                            help="register jobs that are missing or already belong to this checkout; never take over "
                                 "jobs registered for another checkout (used by the post-pull update)")
-    args = parser.parse_args(argv)
+    return parser.parse_args(argv)
 
+
+# (command name, deps.py id, what it is for): checked in this order, installed when missing
+REQUIRED_TOOLS = (
+    ("git", "git", "repo sync and the cross-platform checks"),
+    ("uv", "uv", "installs the locked Python packages"),
+    ("node", "node", "runs the MCP servers and HTML-to-PPTX"),
+    ("npm", "node", "ships with Node.js"),
+)
+
+
+def check_tools(assume_yes: bool) -> None:
     step("Checking required tools")
     if sys.version_info < (3, 12):
         fail(f"Python 3.12+ is required; this is {sys.version.split()[0]}. "
@@ -137,31 +168,44 @@ def main(argv: list[str] | None = None) -> int:
     if sys.platform == "darwin" and not shutil.which("brew"):
         fail("Homebrew is needed on macOS (it installs Node.js and the optional tools). Install it with the macOS "
              "block in docs/SETUP.md (or https://brew.sh), open a new terminal, then run this again.")
-    ensure("git", "git", args.yes, "repo sync and the cross-platform checks")
-    ensure("uv", "uv", args.yes, "installs the locked Python packages")
-    ensure("node", "node", args.yes, "runs the MCP servers and HTML-to-PPTX")
-    ensure("npm", "node", args.yes, "ships with Node.js")
-    which = run(["node", "scripts/mcp-npx.mjs", "--which"], capture_output=True, text=True)
+    for tool, dep_id, why in REQUIRED_TOOLS:
+        ensure(tool, dep_id, assume_yes, why)
+    use_compatible_node(mcp_node(assume_yes))
+
+
+def mcp_node(assume_yes: bool) -> str:
+    """The Node.js the MCP servers will use (scripts/mcp-npx.mjs --which), installing a newer one if needed."""
+    def find():
+        return run(["node", "scripts/mcp-npx.mjs", "--which"], capture_output=True, text=True)
+
+    which = find()
     if which.returncode != 0:
         print("MISS Node.js is too old for the MCP servers (need ^20.19, ^22.12 or >= 23).", flush=True)
-        answer = "y" if args.yes else input("     Install Node.js LTS now? [Y/n] ").strip().lower()
-        if answer in ("", "y", "yes"):
+        if ask_yes("Install Node.js LTS now?", assume_yes):
             run([sys.executable, "scripts/deps.py", "install", "node"])
             refresh_path()
-            which = run(["node", "scripts/mcp-npx.mjs", "--which"], capture_output=True, text=True)
+            which = find()
     if which.returncode != 0:
         fail("No Node.js ^20.19, ^22.12 or >= 23 found for the MCP servers: python scripts/deps.py install node")
     ok(f"MCP Node: {which.stdout.strip()}")
+    return which.stdout
+
+
+def use_compatible_node(mcp_which: str) -> None:
+    """When the terminal's default `node` is older than 22.12, put the compatible one first on PATH for this run."""
     default_node = run(["node", "--version"], capture_output=True, text=True).stdout.strip()
     parts = tuple(int(x) for x in default_node.lstrip("v").split(".")[:2] if x.isdigit())
-    if parts and parts < (22, 12):
-        good = which.stdout.split()[-1] if which.stdout.split() else ""
-        if good:  # use the compatible Node for every step of this run (npm ci, browser installs, checks)
-            os.environ["PATH"] = os.pathsep.join([str(Path(good).parent), os.environ.get("PATH", "")])
-        warn(f"this terminal's default `node` is {default_node}, older than 22.12; this setup run uses {good or 'it anyway'}. "
-             "Fix the terminal: Linux with fnm, load fnm in ~/.bashrc and open a new terminal (restart Claude Code); "
-             "see the `node` entry in docs/DEPENDENCIES.md.")
+    if not parts or parts >= (22, 12):
+        return
+    good = mcp_which.split()[-1] if mcp_which.split() else ""
+    if good:  # use the compatible Node for every step of this run (npm ci, browser installs, checks)
+        os.environ["PATH"] = os.pathsep.join([str(Path(good).parent), os.environ.get("PATH", "")])
+    warn(f"this terminal's default `node` is {default_node}, older than 22.12; this setup run uses {good or 'it anyway'}. "
+         "Fix the terminal: Linux with fnm, load fnm in ~/.bashrc and open a new terminal (restart Claude Code); "
+         "see the `node` entry in docs/DEPENDENCIES.md.")
 
+
+def python_env() -> None:
     step("Python environment")
     if not VENV_PYTHON.exists():
         # uv makes the venv (no python3-venv package needed on Debian/Ubuntu); --seed adds pip for make targets
@@ -174,12 +218,15 @@ def main(argv: list[str] | None = None) -> int:
         fail("uv sync --locked failed (is uv.lock out of date? run `uv lock --check`)")
     ok("agency packages installed from uv.lock")
 
-    step("Node packages")
-    for prefix in (".",):
-        if (ROOT / prefix / "package-lock.json").exists():
-            result = run(["npm", "ci", "--no-audit", "--no-fund", "--prefix", prefix])
-            (ok if result.returncode == 0 else warn)(f"npm ci in {prefix}")
 
+def node_packages() -> None:
+    step("Node packages")
+    if (ROOT / "package-lock.json").exists():
+        result = run(["npm", "ci", "--no-audit", "--no-fund", "--prefix", "."])
+        (ok if result.returncode == 0 else warn)("npm ci in .")
+
+
+def skills_and_configs() -> None:
     step("Skills and configs")
     if run([str(VENV_PYTHON), "scripts/sync-skills.py", "--sync"]).returncode != 0:
         warn("skill registrations need review (scripts/sync-skills.py --check)")
@@ -194,56 +241,59 @@ def main(argv: list[str] | None = None) -> int:
     if run([sys.executable, "scripts/deps.py", "check", "--pins-only"]).returncode != 0:
         fail("dependency pins disagree between files (see above)")
 
-    if args.skip_browsers:
-        warn("skipped Playwright browser installs")
-    else:
-        step("Playwright browsers (one per playwright version)")
-        node_ok = run(["npx", "--no-install", "playwright", "install", "chromium"]).returncode == 0
-        (ok if node_ok else warn)("Chromium for the Node playwright (html_to_pptx.js)")
-        py_ok = run([str(VENV_PYTHON), "-m", "playwright", "install", "chromium"]).returncode == 0
-        (ok if py_ok else warn)("Chromium for the Python playwright (research scraper)")
 
+def playwright_browsers(skip: bool) -> None:
+    if skip:
+        warn("skipped Playwright browser installs")
+        return
+    step("Playwright browsers (one per playwright version)")
+    node_ok = run(["npx", "--no-install", "playwright", "install", "chromium"]).returncode == 0
+    (ok if node_ok else warn)("Chromium for the Node playwright (html_to_pptx.js)")
+    py_ok = run([str(VENV_PYTHON), "-m", "playwright", "install", "chromium"]).returncode == 0
+    (ok if py_ok else warn)("Chromium for the Python playwright (research scraper)")
+
+
+def vault_setting(assume_yes: bool) -> None:
     step("Vault (where notes, drafts and session logs go)")
-    env_file = ROOT / ".env"
-    env_text = env_file.read_text(encoding="utf-8", errors="ignore") if env_file.exists() else ""
-    has_key = "OBSIDIAN_VAULT_PATH" in os.environ or any(l.strip().startswith("OBSIDIAN_VAULT_PATH=") for l in env_text.splitlines())
-    if has_key:
+    if env_has("OBSIDIAN_VAULT_PATH", read_env()):
         ok("vault setting found (python scripts/doctor.py shows which mode)")
-    elif args.yes or not sys.stdin.isatty():
+        return
+    if not interactive(assume_yes):
         warn("no vault configured: notes stay in workspace/vault. To use an Obsidian vault, add "
              "OBSIDIAN_VAULT_PATH=<folder> to .env")
-    else:
-        answer = input("     Path to your Obsidian vault (Enter = no vault; notes stay in workspace/vault): ").strip().strip('"')
-        if answer and not Path(answer).expanduser().is_dir():
-            warn(f"{answer} is not a folder; keeping notes in workspace/vault for now (fix OBSIDIAN_VAULT_PATH in .env)")
-            answer = ""
-        with env_file.open("a", encoding="utf-8") as fh:
-            fh.write(f"\n# Vault: an Obsidian folder, or empty for no vault (notes stay in workspace/vault)\nOBSIDIAN_VAULT_PATH={answer}\n")
-        ok(f"vault set to {answer}" if answer else "no vault: notes stay in workspace/vault")
+        return
+    answer = input("     Path to your Obsidian vault (Enter = no vault; notes stay in workspace/vault): ").strip().strip('"')
+    if answer and not Path(answer).expanduser().is_dir():
+        warn(f"{answer} is not a folder; keeping notes in workspace/vault for now (fix OBSIDIAN_VAULT_PATH in .env)")
+        answer = ""
+    with (ROOT / ".env").open("a", encoding="utf-8") as fh:
+        fh.write(f"\n# Vault: an Obsidian folder, or empty for no vault (notes stay in workspace/vault)\nOBSIDIAN_VAULT_PATH={answer}\n")
+    ok(f"vault set to {answer}" if answer else "no vault: notes stay in workspace/vault")
 
+
+def machine_roles(roles: str | None, assume_yes: bool) -> None:
     step("Machine roles (which optional tools this machine needs)")
-    env_text = env_file.read_text(encoding="utf-8", errors="ignore") if env_file.exists() else ""
-    has_roles = "AUTOMATA_ROLES" in os.environ or any(l.strip().startswith("AUTOMATA_ROLES=") for l in env_text.splitlines())
-    roles_answer = args.roles
-    if roles_answer is None and not has_roles and not args.yes and sys.stdin.isatty():
+    env_text = read_env()
+    has_roles = env_has("AUTOMATA_ROLES", env_text)
+    if roles is None and not has_roles and interactive(assume_yes):
         print("     research = Chrome, browser-act, Android tools    video = ffmpeg, raea    slides = LibreOffice, Poppler,")
         print("     ImageMagick, Cairo    images = GIMP, ImageMagick    3d = Blender, raea")
-        roles_answer = input("     Roles for this machine (comma list, 'all', or Enter for none): ").strip()
-    if roles_answer is not None:
-        roles_answer = "" if roles_answer.lower() == "none" else roles_answer.replace(" ", "")
-        lines = [l for l in env_text.splitlines() if not l.strip().startswith("AUTOMATA_ROLES=")]
-        lines.append(f"AUTOMATA_ROLES={roles_answer}")
-        env_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
-        os.environ["AUTOMATA_ROLES"] = roles_answer
-        ok(f"roles: {roles_answer or 'none'} (saved to .env; change with --roles)")
+        roles = input("     Roles for this machine (comma list, 'all', or Enter for none): ").strip()
+    if roles is not None:
+        roles = "" if roles.lower() == "none" else roles.replace(" ", "")
+        lines = [line for line in env_text.splitlines() if not line.strip().startswith("AUTOMATA_ROLES=")]
+        (ROOT / ".env").write_text("\n".join([*lines, f"AUTOMATA_ROLES={roles}"]) + "\n", encoding="utf-8")
+        os.environ["AUTOMATA_ROLES"] = roles
+        ok(f"roles: {roles or 'none'} (saved to .env; change with --roles)")
     elif not has_roles:
         warn("no machine roles set: optional tools are not installed (rerun with --roles research,video,... or 'all')")
     if run([sys.executable, "scripts/deps.py", "install-roles"]).returncode:
         warn("some tools for this machine's roles could not be installed (see above)")
 
+
+def api_keys() -> None:
     step("API keys")
-    env_file = ROOT / ".env"
-    dotenv = env_file.read_text(encoding="utf-8", errors="ignore") if env_file.exists() else ""
+    dotenv = read_env()
     for key in API_KEYS:
         found = os.environ.get(key) or any(line.strip().startswith(f"{key}=") and line.split("=", 1)[1].strip()
                                            for line in dotenv.splitlines())
@@ -251,35 +301,51 @@ def main(argv: list[str] | None = None) -> int:
     if not API_KEYS:
         ok("no keys are required; optional ones (Facebook, Meta Ad Library, image/video services) are in env.example")
 
-    step("Scheduled jobs (vault index 02:30, housekeeper 03:00, vault watchdog at login if a vault is set)")
-    wanted = args.schedules
-    if wanted is None and (args.yes or not sys.stdin.isatty()):
-        wanted = "auto"
-    if wanted is None:
-        wanted = input("     Register them with this machine's scheduler now? [Y/n] ").strip().lower() in ("", "y", "yes")
-    if wanted:
-        sys.path.insert(0, str(ROOT / "scripts"))
-        from doctor import vault_configured  # same check the doctor uses
-        jobs = ["vault-index", "housekeeper"] + (["vault-watchdog"] if vault_configured() else [])
-        if "vault-watchdog" not in jobs:
-            warn("no vault configured (OBSIDIAN_VAULT_PATH), so the vault watchdog is not installed")
-        if wanted == "auto":
-            probe = ("import sys, json; sys.path.insert(0, 'packages/agency-common/src');"
-                     "from agency_common.scheduled_jobs import should_install_here;"
-                     "print(json.dumps({j: should_install_here(j) for j in sys.argv[1:]}))")
-            out = run([str(VENV_PYTHON), "-c", probe, *jobs], capture_output=True, text=True)
-            decisions = json.loads(out.stdout) if out.returncode == 0 else {}
-            for job in list(jobs):
-                install, why = decisions.get(job, (False, "could not check the current registration"))
-                if not install:
-                    warn(f"{job}: left as is ({why})")
-                    jobs.remove(job)
-        for job in jobs:
-            done = run([str(VENV_PYTHON), "scripts/schedule.py", "install", job]).returncode == 0
-            (ok if done else warn)(f"{job} {'scheduled' if done else 'not scheduled (see message above)'}")
-    else:
-        warn("nightly jobs not registered (python scripts/schedule.py install vault-index / housekeeper)")
 
+def schedule_jobs(choice: bool | str | None, assume_yes: bool) -> None:
+    """--schedules / --no-schedules / --auto-schedules; with none of them, ask (or "auto" when no one can answer)."""
+    step("Scheduled jobs (vault index 02:30, housekeeper 03:00, vault watchdog at login if a vault is set)")
+    wanted = choice
+    if wanted is None:
+        wanted = ask_yes("Register them with this machine's scheduler now?", False) if interactive(assume_yes) else "auto"
+    if not wanted:
+        warn("nightly jobs not registered (python scripts/schedule.py install vault-index / housekeeper)")
+        return
+    jobs = nightly_jobs()
+    if wanted == "auto":
+        jobs = jobs_this_checkout_may_take(jobs)
+    for job in jobs:
+        done = run([str(VENV_PYTHON), "scripts/schedule.py", "install", job]).returncode == 0
+        (ok if done else warn)(f"{job} {'scheduled' if done else 'not scheduled (see message above)'}")
+
+
+def nightly_jobs() -> list[str]:
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from doctor import vault_configured  # same check the doctor uses
+    if vault_configured():
+        return ["vault-index", "housekeeper", "vault-watchdog"]
+    warn("no vault configured (OBSIDIAN_VAULT_PATH), so the vault watchdog is not installed")
+    return ["vault-index", "housekeeper"]
+
+
+def jobs_this_checkout_may_take(jobs: list[str]) -> list[str]:
+    """Leave out jobs registered for another checkout of the repo (agency_common.scheduled_jobs decides)."""
+    probe = ("import sys, json; sys.path.insert(0, 'packages/agency-common/src');"
+             "from agency_common.scheduled_jobs import should_install_here;"
+             "print(json.dumps({j: should_install_here(j) for j in sys.argv[1:]}))")
+    out = run([str(VENV_PYTHON), "-c", probe, *jobs], capture_output=True, text=True)
+    decisions = json.loads(out.stdout) if out.returncode == 0 else {}
+    kept = []
+    for job in jobs:
+        install, why = decisions.get(job, (False, "could not check the current registration"))
+        if install:
+            kept.append(job)
+        else:
+            warn(f"{job}: left as is ({why})")
+    return kept
+
+
+def leftovers() -> None:
     step("Leftovers from removed components")
     notes = clean_legacy()
     for note in notes:
@@ -287,32 +353,53 @@ def main(argv: list[str] | None = None) -> int:
     if not notes:
         ok("nothing to clean")
 
+
+def post_pull_hooks() -> None:
     step("Keeping this machine up to date after each git pull")
     sys.path.insert(0, str(ROOT / "scripts"))
     import setup_state
 
     setup_state.record()
-    hook_notes = setup_state.install_hooks()
-    for note in hook_notes:
+    for note in setup_state.install_hooks():
         warn(note)
     ok("setup stamp recorded; post-pull hooks installed (a pull that changes the setup re-runs this bootstrap)")
 
+
+def codex_hook_approval(assume_yes: bool) -> None:
     step("Codex hook approval (Codex silently skips hooks whose approval is out of date)")
     if run([sys.executable, "scripts/codex_hooks.py", "--check"]).returncode == 0:
         ok("Codex runs this repo's hooks")
-    elif not args.yes and sys.stdin.isatty():
+    elif interactive(assume_yes):
         run([sys.executable, "scripts/codex_hooks.py", "--trust"])
     else:
         warn("approve them yourself: python scripts/codex_hooks.py --trust (or /hooks in Codex)")
 
+
+def doctor() -> int:
     step("Checking everything, one step at a time (scripts/doctor.py)")
-    doctor = run([sys.executable, "scripts/doctor.py"]).returncode
-
+    result = run([sys.executable, "scripts/doctor.py"]).returncode
     activate = r".\.venv\Scripts\Activate.ps1" if WINDOWS else "source .venv/bin/activate"
-    print(f"\nBootstrap {'complete' if doctor == 0 else 'finished with failures (see the summary above)'}. "
+    print(f"\nBootstrap {'complete' if result == 0 else 'finished with failures (see the summary above)'}. "
           f"Activate the environment with:  {activate}")
-    return doctor
+    return result
 
+
+def main(argv: list[str] | None = None) -> int:
+    """The setup steps in order. A step that cannot go on stops the run with FAIL; others warn and continue."""
+    args = parse_args(argv)
+    check_tools(args.yes)
+    python_env()
+    node_packages()
+    skills_and_configs()
+    playwright_browsers(args.skip_browsers)
+    vault_setting(args.yes)
+    machine_roles(args.roles, args.yes)
+    api_keys()
+    schedule_jobs(args.schedules, args.yes)
+    leftovers()
+    post_pull_hooks()
+    codex_hook_approval(args.yes)
+    return doctor()
 
 if __name__ == "__main__":
     sys.exit(main())

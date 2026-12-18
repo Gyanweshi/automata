@@ -1,0 +1,22 @@
+argv: ['--yes']
+exit: SystemExit(1)
+
+--- printed
+
+==> Checking required tools
+OK   Python 3.12.x
+OK   git: /bin/git
+OK   uv: /bin/uv
+MISS node is not installed (runs the MCP servers and HTML-to-PPTX).
+FAIL node still not found after installing. Open a new terminal and run the bootstrap again (see 'Fresh machine troubleshooting' in README.md).
+
+--- calls
+refresh PATH
+run PY scripts/deps.py install node
+refresh PATH
+
+--- .env
+(none)
+
+--- PATH starts with /usr/bin
+--- AUTOMATA_ROLES=(unset)

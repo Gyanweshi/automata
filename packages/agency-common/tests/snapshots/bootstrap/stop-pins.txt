@@ -1,0 +1,39 @@
+argv: ['--yes']
+exit: SystemExit(1)
+
+--- printed
+
+==> Checking required tools
+OK   Python 3.12.x
+OK   git: /bin/git
+OK   uv: /bin/uv
+OK   node: /bin/node
+OK   npm: /bin/npm
+OK   MCP Node: v22.12.0 /opt/node/bin/node
+
+==> Python environment
+OK   .venv already exists
+OK   agency packages installed from uv.lock
+
+==> Node packages
+OK   npm ci in .
+
+==> Skills and configs
+OK   repo skills registered for Codex and Claude
+OK   MCP configs are valid JSON
+FAIL dependency pins disagree between files (see above)
+
+--- calls
+refresh PATH
+run node scripts/mcp-npx.mjs --which  [capture_output, text]
+run node --version  [capture_output, text]
+run uv sync --locked --cache-dir ROOT/.uv-cache
+run npm ci --no-audit --no-fund --prefix .
+run ROOT/.venv/bin/python scripts/sync-skills.py --sync
+run PY scripts/deps.py check --pins-only
+
+--- .env
+(none)
+
+--- PATH starts with /usr/bin
+--- AUTOMATA_ROLES=(unset)
