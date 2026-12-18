@@ -170,6 +170,8 @@ class PostData(BaseModel):
     # the copy saved for the contact sheet. Empty when the scraper does not read pictures.
     image_url: str = ""
     image_file: str = ""
+    # The account hid this post's like count: likes is not a real 0 and stays out of like averages.
+    likes_hidden: bool = False
 
 
 class CompetitorAnalysis(BaseModel):

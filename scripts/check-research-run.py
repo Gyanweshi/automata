@@ -9,7 +9,8 @@ It opens one tab in that window, reads, and closes the tab; it never reads the l
     ... --sample 10 --compare <earlier run JSON>                                   (second run: same posts?)
 
 It reports, per competitor:
-  - likes, comments and date of sampled posts against each post page's own summary line
+  - likes, comments and date of sampled posts against each post page's own summary line (only the date when
+    the account hid the likes)
   - sampled kept comments: are they on the page as written
   - the newest posts on the profile grid: did the scrape get them all
   - the date of the newest post (an account quiet for 60+ days is flagged) and the joint posts on its grid
@@ -135,15 +136,22 @@ def check(data: dict, port: int, sample: int, seed: int) -> int:
                     time.sleep(3)
                     live = parse_og_description(page.evaluate(
                         "() => document.querySelector('meta[property=\"og:description\"]')?.content || ''"))
-                    same = (counts_match(post["likes"], live["likes"])
-                            and counts_match(post["comments"], live["comments"])
-                            and post_date(post.get("timestamp")) == post_date(live["timestamp"]))
+                    if live["likes_hidden"]:
+                        # the account hid the likes: the page's line has only the date to compare
+                        same = bool(post.get("likes_hidden")) and (
+                            post_date(post.get("timestamp")) == post_date(live["timestamp"]))
+                        counts, page_says = "likes hidden", f"likes hidden, {live['timestamp']}"
+                    else:
+                        same = (counts_match(post["likes"], live["likes"])
+                                and counts_match(post["comments"], live["comments"])
+                                and post_date(post.get("timestamp")) == post_date(live["timestamp"]))
+                        counts = f"{post['likes']} likes, {post['comments']} comments"
+                        page_says = f"{live['likes']} likes, {live['comments']} comments, {live['timestamp']}"
                     checked += 1
                     wrong += not same
-                    note = "" if same else (f"  <- page says {live['likes']} likes, {live['comments']} comments, "
-                                            f"{live['timestamp']}")
-                    print(f"  {'ok' if same else 'XX'} {post['url']}: {post['likes']} likes, {post['comments']} "
-                          f"comments, {post.get('timestamp') or 'no date'}{note}")
+                    note = "" if same else f"  <- page says {page_says}"
+                    print(f"  {'ok' if same else 'XX'} {post['url']}: {counts}, "
+                          f"{post.get('timestamp') or 'no date'}{note}")
                     comments = post.get("top_comments") or []
                     if comments:
                         body = " ".join(page.inner_text("body").split())

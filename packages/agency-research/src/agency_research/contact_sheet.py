@@ -64,7 +64,12 @@ def build_contact_sheet(posts: list[PostData], path: Path, title: str) -> str:
         when = post.timestamp or ""
         line_one = f"{index + 1}" + (f"  {when}" if when else "")
         # likes and date come from the same line of the post page: neither there means the post was not read
-        likes = "likes not read" if not when and not post.likes else f"{post.likes:,} likes"
+        if post.likes_hidden:
+            likes = "likes hidden"
+        elif not when and not post.likes:
+            likes = "likes not read"
+        else:
+            likes = f"{post.likes:,} likes"
         line_two = likes + (f" · {post.media_type}" if post.media_type else "")
         draw.text((left, top + IMAGE_HEIGHT + 6), _fit(line_one, draw, small, CELL_WIDTH), font=small, fill=INK)
         draw.text((left, top + IMAGE_HEIGHT + 24), _fit(line_two, draw, small, CELL_WIDTH), font=small, fill=MUTED)
