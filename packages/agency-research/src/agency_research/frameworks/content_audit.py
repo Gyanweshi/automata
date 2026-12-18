@@ -7,7 +7,7 @@ Pure data computation — no LLM required.
 from __future__ import annotations
 
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timezone
 
 from agency_common.models import (
     BrandProfile,
@@ -67,7 +67,7 @@ class ContentAuditFramework(FrameworkBase):
             summary_parts.append(f"Formats only one competitor posts: {', '.join(coverage_gaps[:4])}.")
 
         return ContentAuditResult(
-            computed_at=datetime.utcnow().isoformat(),
+            computed_at=datetime.now(timezone.utc).replace(tzinfo=None).isoformat(),
             rows=rows,
             coverage_gaps=coverage_gaps,
             summary=" ".join(summary_parts),

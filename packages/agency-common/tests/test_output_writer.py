@@ -31,8 +31,8 @@ def test_vault_markdown_directory_rejects_unsafe_components(tmp_path, component)
 def test_standard_frontmatter_marks_status_and_creation_date(monkeypatch):
     class FixedDateTime(datetime):
         @classmethod
-        def utcnow(cls):
-            return cls(2026, 9, 4)
+        def now(cls, tz=None):
+            return cls(2026, 9, 4, tzinfo=tz)
 
     monkeypatch.setattr("agency_common.output_writer.datetime", FixedDateTime)
 

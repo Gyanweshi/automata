@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 
 from agency_common.config import AgencyConfig
 from agency_common.models import BrandProfile, ResearchOutput, StoryboardOutput
@@ -66,7 +66,7 @@ class StoryboardAgent:
         if brand.memory:
             LOGGER.info("Brand memory loaded for %s (%d entries)", brand.slug, len(brand.memory))
 
-        run_id = datetime.utcnow().strftime("%Y-%m-%d_%H%M%S")
+        run_id = datetime.now(timezone.utc).replace(tzinfo=None).strftime("%Y-%m-%d_%H%M%S")
         scene_builder = SceneBuilder(brand)
         prompt_writer = PromptWriter(brand)
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Type
 
@@ -45,7 +45,7 @@ class WorkspaceManager:
         return path
 
     def _next_run_id(self, agent: str, brand: str) -> str:
-        today = datetime.utcnow().strftime("%Y-%m-%d")
+        today = datetime.now(timezone.utc).replace(tzinfo=None).strftime("%Y-%m-%d")
         dir_path = self._agent_brand_dir(agent, brand)
         existing = sorted(dir_path.glob(f"{today}_*.json"))
         seq = len(existing) + 1

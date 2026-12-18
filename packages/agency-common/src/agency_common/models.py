@@ -1,7 +1,7 @@
 """Shared Pydantic models used as data contracts between all agency agents."""
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Optional, Literal
 from pydantic import BaseModel, Field
 
@@ -366,7 +366,7 @@ class EvidenceReadiness(BaseModel):
 class ResearchOutput(BaseModel):
     brand_slug: str
     run_id: str
-    created_at: str = Field(default_factory=lambda: datetime.utcnow().isoformat())
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).replace(tzinfo=None).isoformat())
     platforms: dict[str, PlatformResearch] = Field(default_factory=dict)
     cross_platform_trends: list[HashtagTrend] = Field(default_factory=list)
     cross_platform_themes: list[ContentTheme] = Field(default_factory=list)
@@ -417,7 +417,7 @@ class GenerationPrompt(BaseModel):
 class StoryboardOutput(BaseModel):
     brand_slug: str
     run_id: str
-    created_at: str = Field(default_factory=lambda: datetime.utcnow().isoformat())
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).replace(tzinfo=None).isoformat())
     content_type: str = ""
     topic: str = ""
     scenes: list[Scene] = Field(default_factory=list)
@@ -444,6 +444,6 @@ class ContentPiece(BaseModel):
 class ContentOutput(BaseModel):
     brand_slug: str
     run_id: str
-    created_at: str = Field(default_factory=lambda: datetime.utcnow().isoformat())
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).replace(tzinfo=None).isoformat())
     pieces: list[ContentPiece] = Field(default_factory=list)
     summary: str = ""

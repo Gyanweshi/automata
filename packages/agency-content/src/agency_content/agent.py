@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 
 from agency_common.config import AgencyConfig
 from agency_common.models import (
@@ -67,7 +67,7 @@ class ContentAgent:
         if brand.memory:
             LOGGER.info("Brand memory loaded for %s (%d entries)", brand.slug, len(brand.memory))
 
-        run_id = datetime.utcnow().strftime("%Y-%m-%d_%H%M%S")
+        run_id = datetime.now(timezone.utc).replace(tzinfo=None).strftime("%Y-%m-%d_%H%M%S")
         pieces: list[ContentPiece] = []
 
         for i in range(1, variations + 1):
@@ -93,7 +93,7 @@ class ContentAgent:
         if brand.memory:
             LOGGER.info("Brand memory loaded for %s (%d entries)", brand.slug, len(brand.memory))
 
-        run_id = datetime.utcnow().strftime("%Y-%m-%d_%H%M%S")
+        run_id = datetime.now(timezone.utc).replace(tzinfo=None).strftime("%Y-%m-%d_%H%M%S")
         pieces: list[ContentPiece] = []
 
         ig = brand.platforms.instagram

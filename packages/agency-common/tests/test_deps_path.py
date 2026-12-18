@@ -59,3 +59,31 @@ def test_python_checks_checkout_runtime_not_path(tmp_path, monkeypatch, os_name,
            "version_regex": r"Python (\d+\.\d+\.\d+)"}
     assert deps.run_check(dep, os_name)[0] == expected
     assert calls == [[str(runtime) if has_venv else "bootstrap-python", "--version"]]
+
+
+@pytest.mark.parametrize("entries", [
+    [r"C:\tools\raea\bin", r"C:\ffmpeg\bin", r"C:\tools\uv"],  # an older install put it first
+    [r"C:\ffmpeg\bin", r"C:\tools\uv"],                            # not there yet
+    [r"C:\ffmpeg\bin", r"C:\tools\raea\bin\\", r"C:\tools\uv"],  # in the middle, trailing slash
+])
+def test_a_release_bin_folder_goes_last_so_its_ffmpeg_and_uv_never_win(entries):
+    folder = Path(r"C:\tools\raea\bin")
+    assert deps.path_with_folder_last(entries, folder) == [r"C:\ffmpeg\bin", r"C:\tools\uv", str(folder)]
+
+
+def test_a_folder_already_last_is_left_alone():
+    entries = [r"C:\ffmpeg\bin", r"C:\tools\raea\bin"]
+    assert deps.path_with_folder_last(entries, Path(entries[-1])) == entries
+
+
+def test_every_setup_run_moves_installed_release_folders_last(tmp_path, monkeypatch):
+    """bootstrap.py runs install-roles; an older install's raea folder gets moved even with no roles set."""
+    home = tmp_path / "home"
+    (home / ".raea" / "bin").mkdir(parents=True)
+    monkeypatch.setattr(Path, "home", lambda: home)
+    monkeypatch.setattr(deps.os, "name", "nt")
+    monkeypatch.setenv("AUTOMATA_ROLES", "")
+    moved = []
+    monkeypatch.setattr(deps, "add_to_windows_user_path", lambda folder: moved.append(folder) or True)
+    deps.cmd_install_roles({"dependency": [], "releases": {"raea": {}, "absent": {}}})
+    assert moved == [home / ".raea" / "bin"]

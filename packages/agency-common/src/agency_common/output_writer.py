@@ -2,9 +2,8 @@
 from __future__ import annotations
 
 import json
-import os
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -72,7 +71,7 @@ class OutputWriter:
         """Return standard frontmatter for agent output notes."""
         if status not in {"draft", "final"}:
             raise ValueError("status must be 'draft' or 'final'")
-        created = datetime.utcnow().strftime("%Y-%m-%d")
+        created = datetime.now(timezone.utc).replace(tzinfo=None).strftime("%Y-%m-%d")
         return {
             "type": agent,
             "brand": brand,

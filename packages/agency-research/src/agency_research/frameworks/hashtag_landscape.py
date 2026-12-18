@@ -6,7 +6,7 @@ Pure data computation — no LLM required.
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 from agency_common.models import (
     BrandProfile,
@@ -128,7 +128,7 @@ class HashtagLandscapeFramework(FrameworkBase):
             summary_parts.append(f"Avoid (oversaturated): {', '.join(oversaturated_tags[:3])}.")
 
         return HashtagLandscapeResult(
-            computed_at=datetime.utcnow().isoformat(),
+            computed_at=datetime.now(timezone.utc).replace(tzinfo=None).isoformat(),
             tiers=tiers,
             opportunity_tags=opportunity_tags,
             oversaturated_tags=oversaturated_tags,

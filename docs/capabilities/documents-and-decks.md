@@ -3,7 +3,7 @@ id: documents-and-decks
 name: Documents and decks (PPTX export, DOCX, PDF images, client checks)
 kind: node-tool
 cost: free
-covers: ["script:tools/pdf_utils/html_to_pptx.js", "script:tools/pdf_utils/deck-delete-mode.js", "script:tools/pdf_utils/extract-pdf-images.js", "script:scripts/extract-pdf-images.js", "script:tools/md2docx/md2docx.js", "script:scripts/check_client_copy.py", "script:scripts/check_deck.py"]
+covers: ["script:tools/pdf_utils/html_to_pptx.js", "script:tools/pdf_utils/deck-delete-mode.js", "script:scripts/extract-pdf-images.js", "script:tools/md2docx/md2docx.js", "script:scripts/check_client_copy.py", "script:scripts/check_deck.py"]
 audited: 2026-12-13
 sources_read: ["html_to_pptx.js header", "md2docx README", "extract-pdf-images.js", "check_client_copy.py and check_deck.py docstrings", "CLAUDE.md HTML to PPTX section"]
 inventory: flags:tools/pdf_utils/html_to_pptx.js+tools/md2docx/md2docx.js
@@ -19,7 +19,7 @@ summary: Turn HTML slide decks into PowerPoint (image slides, or editable native
 - check_client_copy.py: version trails, vault paths, approval status, process notes and third-person client names in html, xlsx, pptx, docx, md.
 - check_deck.py (`--selector`): topic-only titles, labels above titles, footers, slide numbers, repeated logos.
 - md2docx.js: `--input`, `--output` Markdown to Word.
-- extract-pdf-images.js (tools/pdf_utils and scripts copies): embedded images at original quality, or page renders, through Poppler.
+- scripts/extract-pdf-images.js: embedded images at original quality, or page renders, through Poppler.
 - deck-delete-mode.js: browser-side slide delete mode for HTML decks.
 
 ## Combines with
