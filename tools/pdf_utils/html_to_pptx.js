@@ -16,7 +16,12 @@
 //   --wait <ms>          Delay after activating each slide, default 350
 //   --selector <css>     Slide selector, default ".slide"
 //   --keep-shots         Don't delete the intermediate screenshot folder
-//   --links              Overlay each external <a href> as a clickable hotspot on its slide
+//   --links              Overlay each <a href> as a clickable hotspot on its slide: external links open the URL,
+//                        in-deck links (href="#id") jump to the slide holding that id (works in slideshow mode)
+//   --line-spacing relative  (with --editable) Write line spacing as a multiple of each font's own line
+//                        height instead of exact points: use it for decks going to Google Slides
+//   --nowrap-pad <fraction>  (with --editable) Widen one-line text boxes by this share of their width
+//                        (plus 6px) on their free side, since Google Slides always wraps text to its box
 //   --allow-internal     Export even when scripts/check_client_copy.py finds internal-note wording
 //   --allow-furniture    Export even when scripts/check_deck.py finds topic-label titles, labels above titles,
 //                        footers, slide numbers or repeated logos
@@ -100,9 +105,18 @@ function extractSlide({ index, selector }) {
   const isInline = (el) => el.tagName === "BR" || getComputedStyle(el).display === "inline";
   const isPicture = (el) => ["IMG", "SVG", "CANVAS", "VIDEO", "PICTURE", "IFRAME", "OBJECT", "EMBED"]
     .includes(el.tagName.toUpperCase());
+  // A link target as a string: the URL, or "slide:N" for an in-deck link (href="#id") to the slide
+  // that is, or holds, the element with that id.
   const linkOf = (el) => {
     const a = el.closest("a[href]");
-    return a && /^(https?:|mailto:)/.test(a.href) ? a.href : null;
+    if (!a) return null;
+    const href = a.getAttribute("href");
+    if (href.startsWith("#") && href.length > 1) {
+      const target = document.getElementById(decodeURIComponent(href.slice(1)));
+      const n = target ? [...document.querySelectorAll(selector)].findIndex((s) => s === target || s.contains(target)) : -1;
+      return n >= 0 ? `slide:${n + 1}` : null;
+    }
+    return /^(https?:|mailto:)/.test(a.href) ? a.href : null;
   };
 
   const familyOf = (cs) => {
@@ -150,7 +164,7 @@ function extractSlide({ index, selector }) {
               ? { style: "sng", color: flatten(rgba(cs.textDecorationColor) || c, opacity, el) }
               : link ? { style: "none" } : undefined,
             strike: cs.textDecorationLine.includes("line-through") ? "sngStrike" : undefined,
-            hyperlink: link ? { url: link } : undefined,
+            hyperlink: link || undefined,
           },
         });
       } else if (node.nodeType === Node.ELEMENT_NODE) {
@@ -194,6 +208,13 @@ function extractSlide({ index, selector }) {
     if (!rects.length) return;
     const fontPx = parseFloat(cs.fontSize);
     const lineH = cs.lineHeight === "normal" ? fontPx * 1.2 : parseFloat(cs.lineHeight);
+    // The font's own line height ("line-height: normal"), for --line-spacing relative.
+    const probeLine = document.createElement("div");
+    probeLine.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;line-height:normal;font-family:${cs.fontFamily};font-size:${cs.fontSize};font-weight:${cs.fontWeight};font-style:${cs.fontStyle}`;
+    probeLine.textContent = "Hg";
+    document.body.appendChild(probeLine);
+    const naturalH = probeLine.getBoundingClientRect().height || fontPx * 1.2;
+    probeLine.remove();
     const tops = [];
     for (const r of rects) if (!tops.some((t) => Math.abs(t - r.top) < lineH * 0.5)) tops.push(r.top);
     const lines = tops.length;
@@ -220,6 +241,11 @@ function extractSlide({ index, selector }) {
       if (align === "center") x -= slack / 2;
       else if (align === "right") x -= slack;
       w += slack;
+    } else if (align === "left" && tl > x + 1) {
+      // The text starts after something drawn as its own item (an inline-block mark such as "✓"):
+      // start the box where the text starts, or the two overlap.
+      w = Math.max(x + w - tl, tr - tl);
+      x = tl;
     } else {
       x = Math.min(x, tl);
       w = Math.max(w, tr - x);
@@ -232,6 +258,7 @@ function extractSlide({ index, selector }) {
       w,
       h: lines * lineH,
       lineHeightPx: lineH,
+      naturalLineHeightPx: naturalH,
       wrap: softWraps,
       align,
       runs,
@@ -388,7 +415,15 @@ function checkStatus(script, checkArgs) {
   return "unchecked";
 }
 
+// pptxgenjs hyperlink options for a link string from linkOf(): a URL, or "slide:N" for a jump to slide N.
+const hyperlinkOf = (link, tooltip) => {
+  if (!link) return undefined;
+  const m = /^slide:(\d+)$/.exec(link);
+  return m ? { slide: Number(m[1]), tooltip } : { url: link, tooltip };
+};
+
 // Register the relationship pptxgenjs leaves out for a text box's own hyperlink (r:id="rIdundefined").
+// A URL box link carries its URL in the tooltip; a slide-jump box link carries "slide:N".
 async function fixBoxLinks(file) {
   const JSZip = require("jszip");
   const zip = await JSZip.loadAsync(fs.readFileSync(file));
@@ -400,6 +435,12 @@ async function fixBoxLinks(file) {
     let next = Math.max(0, ...[...rels.matchAll(/Id="rId(\d+)"/g)].map((m) => Number(m[1]))) + 1;
     // pptxgenjs also copies the box link into each run, which brings back PowerPoint's underline. Drop those.
     xml = xml.replace(/<a:hlinkClick r:id="rIdundefined" invalidUrl="[^>]*?(?:\/>|>[\s\S]*?<\/a:hlinkClick>)/g, "");
+    xml = xml.replace(/<a:hlinkClick r:id="rIdundefined" action="ppaction:\/\/hlinksldjump"[^>]*?(?:\/>|>[\s\S]*?<\/a:hlinkClick>)/g, "");
+    xml = xml.replace(/<a:hlinkClick r:id="rIdundefined" tooltip="slide:(\d+)" action="ppaction:\/\/hlinksldjump"\/>/g, (_, n) => {
+      const id = `rId${next++}`;
+      rels = rels.replace("</Relationships>", `<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slide${n}.xml"/></Relationships>`);
+      return `<a:hlinkClick r:id="${id}" action="ppaction://hlinksldjump"/>`;
+    });
     // The tooltip is already XML-escaped, which is what the Target attribute needs too.
     xml = xml.replace(/<a:hlinkClick r:id="rIdundefined" tooltip="([^"]*)"/g, (_, tip) => {
       const id = `rId${next++}`;
@@ -558,10 +599,17 @@ async function main() {
     slideLinks.push(args.links && !args.editable ? await page.evaluate(({ index, selector }) => {
       const slide = [...document.querySelectorAll(selector)][index];
       const top = slide.getBoundingClientRect();
-      return [...slide.querySelectorAll('a[href^="http"]')].map((a) => {
+      const all = [...document.querySelectorAll(selector)];
+      return [...slide.querySelectorAll('a[href^="http"], a[href^="#"]')].map((a) => {
         const r = a.getBoundingClientRect();
-        return { url: a.href, x: r.left - top.left, y: r.top - top.top, w: r.width, h: r.height };
-      }).filter((l) => l.w >= 8 && l.h >= 8 && l.x >= 0 && l.y >= 0 && l.x < top.width && l.y < top.height);
+        const box = { x: r.left - top.left, y: r.top - top.top, w: r.width, h: r.height };
+        const href = a.getAttribute("href");
+        if (!href.startsWith("#")) return { url: a.href, ...box };
+        // An in-deck link (#id) jumps to the slide that is, or holds, the element with that id.
+        const target = href.length > 1 ? document.getElementById(decodeURIComponent(href.slice(1))) : null;
+        const n = target ? all.findIndex((s) => s === target || s.contains(target)) : -1;
+        return n >= 0 ? { slide: n + 1, ...box } : null;
+      }).filter((l) => l && l.w >= 8 && l.h >= 8 && l.x >= 0 && l.y >= 0 && l.x < top.width && l.y < top.height);
     }, { index: i, selector: SELECTOR }) : []);
 
     slideVideos.push(args.videos ? await page.evaluate(({ index, selector }) => {
@@ -619,29 +667,44 @@ async function main() {
           slide.addImage({
             path: it.file, x: it.x * IN, y: it.y * IN, w: it.w * IN, h: it.h * IN,
             altText: it.alt || " ",
-            hyperlink: it.link ? { url: it.link } : undefined,
+            hyperlink: hyperlinkOf(it.link),
           });
           if (it.link) linkCount += 1;
         } else if (it.kind === "text") {
           // PowerPoint always underlines a linked run. When the whole box is one plain link,
           // link the box instead so the text keeps the page's look.
           const visible = it.runs.filter((r) => r.text.trim());
-          const url = visible[0].options.hyperlink && visible[0].options.hyperlink.url;
-          const boxLink = url && visible.every((r) => r.options.hyperlink && r.options.hyperlink.url === url
+          const url = visible[0].options.hyperlink;
+          const boxLink = url && visible.every((r) => r.options.hyperlink === url
             && !(r.options.underline && r.options.underline.style === "sng"));
           const runs = it.runs.map((r) => {
             const { fontSizePx, charSpacingPx, ...o } = r.options;
             if (boxLink) { delete o.hyperlink; delete o.underline; }
+            if (o.hyperlink) o.hyperlink = hyperlinkOf(o.hyperlink);
             return { text: r.text, options: { ...o, fontSize: +(fontSizePx * PT).toFixed(1), charSpacing: charSpacingPx ? +(charSpacingPx * PT).toFixed(2) : undefined } };
           });
           linkCount += boxLink ? 1 : runs.filter((r) => r.options.hyperlink).length;
+          // Google Slides always wraps text to its box, so a one-line box sized to Chromium's text breaks when
+          // Slides draws it a hair wider. --nowrap-pad <fraction> widens one-line boxes on their free side.
+          let { x, w } = it;
+          const pad = !it.wrap && args["nowrap-pad"] ? w * Number(args["nowrap-pad"]) + 6 : 0;
+          if (pad) {
+            if (it.align === "right") x -= pad;
+            else if (it.align === "center") x -= pad / 2;
+            w += pad;
+          }
           slide.addText(runs, {
-            x: it.x * IN, y: it.y * IN, w: it.w * IN, h: it.h * IN,
+            x: x * IN, y: it.y * IN, w: w * IN, h: it.h * IN,
             margin: 0, valign: "top", align: it.align, wrap: it.wrap, fit: "none",
-            lineSpacing: +(it.lineHeightPx * PT).toFixed(1), isTextBox: true,
+            // Exact points by default. Google Slides draws line spacing as a multiple of the font's own
+            // line height and loosens exact values, so --line-spacing relative writes that multiple instead.
+            ...(args["line-spacing"] === "relative"
+              ? { lineSpacingMultiple: +(it.lineHeightPx / it.naturalLineHeightPx).toFixed(2) }
+              : { lineSpacing: +(it.lineHeightPx * PT).toFixed(1) }),
+            isTextBox: true,
             // pptxgenjs writes a box link but never registers its target; fixBoxLinks() does,
             // reading the URL back from the tooltip.
-            hyperlink: boxLink ? { url, tooltip: url } : undefined,
+            hyperlink: boxLink ? hyperlinkOf(url, url) : undefined,
           });
           textCount += 1;
         }
@@ -655,7 +718,7 @@ async function main() {
         y: (l.y / HEIGHT) * 7.5,
         w: (l.w / WIDTH) * 13.333,
         h: (l.h / HEIGHT) * 7.5,
-        hyperlink: { url: l.url },
+        hyperlink: l.slide ? { slide: l.slide } : { url: l.url },
         fill: { color: "FFFFFF", transparency: 100 },
         line: { color: "FFFFFF", transparency: 100 },
       });
