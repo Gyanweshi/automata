@@ -383,7 +383,9 @@ def test_joint_posts_are_named_with_their_real_owner():
 
     agent.ig = FakeInstagram()
     research = agent._research_instagram(BrandProfile(slug="maple", name="Maple"), post_count=20)
-    summary = agent._generate_summary(BrandProfile(slug="maple", name="Maple"), {"instagram": research})
+    from agency_research.summary import build_summary
+
+    summary = build_summary(BrandProfile(slug="maple", name="Maple"), {"instagram": research})
 
     assert [p.owner for p in analysis.top_posts] == ["asifhindustanii", "cashify"]
     assert "**Joint posts** (on the competitor's grid, posted by another account): @cashify 1 of 2 (@asifhindustanii)." in summary
