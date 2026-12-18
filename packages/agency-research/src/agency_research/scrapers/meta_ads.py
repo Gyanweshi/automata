@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import logging
 from collections import Counter
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from urllib.parse import quote_plus
 
@@ -50,12 +50,12 @@ class MetaAdsLibraryScraper:
     ) -> AdLibraryReport:
         """Return long-running ads matching keywords with winning angles extracted."""
         if not keywords:
-            return AdLibraryReport(scraped_at=datetime.utcnow().isoformat())
+            return AdLibraryReport(scraped_at=datetime.now(timezone.utc).replace(tzinfo=None).isoformat())
 
         if self.dry_run:
             LOGGER.info("[dry-run] Meta Ad Library audit: keywords=%s", keywords)
             return AdLibraryReport(
-                scraped_at=datetime.utcnow().isoformat(),
+                scraped_at=datetime.now(timezone.utc).replace(tzinfo=None).isoformat(),
                 keywords_searched=keywords,
             )
 
@@ -63,7 +63,7 @@ class MetaAdsLibraryScraper:
             countries = ["US", "GB", "AU", "IN"]
 
         # Only look for ads that started at least min_days_running ago
-        cutoff_date = (datetime.utcnow() - timedelta(days=min_days_running)).strftime("%Y-%m-%d")
+        cutoff_date = (datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=min_days_running)).strftime("%Y-%m-%d")
         all_ads: list[AdLibraryAd] = []
 
         for keyword in keywords:
@@ -197,7 +197,7 @@ class MetaAdsLibraryScraper:
                 break
 
         return AdLibraryReport(
-            scraped_at=datetime.utcnow().isoformat(),
+            scraped_at=datetime.now(timezone.utc).replace(tzinfo=None).isoformat(),
             keywords_searched=keywords,
             ads=long_running,
             top_hooks=hooks[:10],

@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import logging
 import re
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, TypeVar
 
@@ -220,7 +220,7 @@ class ResearchAgent:
             if brand.platforms.linkedin:
                 platforms.append("linkedin")
 
-        run_id = datetime.utcnow().strftime("%Y-%m-%d_%H%M%S")
+        run_id = datetime.now(timezone.utc).replace(tzinfo=None).strftime("%Y-%m-%d_%H%M%S")
         platform_results: dict[str, PlatformResearch] = {}
         all_posts: list[PostData] = []
         self._current_max_workers = max_workers
@@ -356,7 +356,7 @@ class ResearchAgent:
 
         return PlatformResearch(
             platform="instagram",
-            scraped_at=datetime.utcnow().isoformat(),
+            scraped_at=datetime.now(timezone.utc).replace(tzinfo=None).isoformat(),
             competitors=competitors,
             trending_hashtags=self.trend_analyzer.trending_hashtags(all_posts),
             content_themes=self.trend_analyzer.content_themes(competitor_posts),
@@ -393,7 +393,7 @@ class ResearchAgent:
 
         return PlatformResearch(
             platform="linkedin",
-            scraped_at=datetime.utcnow().isoformat(),
+            scraped_at=datetime.now(timezone.utc).replace(tzinfo=None).isoformat(),
             competitors=competitors,
             trending_hashtags=self.trend_analyzer.trending_hashtags(all_posts),
             content_themes=self.trend_analyzer.content_themes(all_posts),
@@ -426,7 +426,7 @@ class ResearchAgent:
 
         return PlatformResearch(
             platform="facebook",
-            scraped_at=datetime.utcnow().isoformat(),
+            scraped_at=datetime.now(timezone.utc).replace(tzinfo=None).isoformat(),
             competitors=competitors,
             content_themes=self.trend_analyzer.content_themes(all_posts),
             raw_posts=all_posts[:100],

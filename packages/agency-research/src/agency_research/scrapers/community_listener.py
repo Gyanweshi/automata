@@ -9,7 +9,7 @@ import logging
 import re
 from defusedxml import ElementTree as ET
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timezone
 
 from typing import Callable
 
@@ -203,7 +203,7 @@ class CommunityListener:
         debate_titles = [d.title for d in debates if d.title]
 
         return ListeningNodeReport(
-            scraped_at=datetime.utcnow().isoformat(),
+            scraped_at=datetime.now(timezone.utc).replace(tzinfo=None).isoformat(),
             sources=sources,
             posts=posts,
             top_questions=questions,
