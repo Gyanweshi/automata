@@ -38,6 +38,7 @@ dependencies = [
     "moviepy<2",
     "httpx",
     "imageio-ffmpeg",
+    "faster-whisper>=1.2",  # local speech-to-text: scripts/transcribe.py
     "aiohttp>=3.14.3",
     "cryptography>=50.0.0",
     "jupyter-server>=2.20.0",

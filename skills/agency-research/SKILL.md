@@ -139,17 +139,19 @@ Rules:
    paying for; many versions of one ad show what they test. The Ad Library shows that a brand pays to run an
    ad and since when, not how much: Meta shows spend only for political and social-issue ads.
 5. Spoken lines in a video: use the captions published with it (YouTube captions) if there are any.
-   `raea words` transcribes on the machine only on a Mac. On Windows and Linux it sends the audio to a raea
-   cloud box: use it there only after the user says yes, and say what will be sent. Otherwise inspect frames
-   and on-screen text, and write "spoken audio not transcribed". Never write voiceover lines from memory or
+   Otherwise transcribe the file on this machine: `python scripts/transcribe.py FILE` (Whisper medium, free,
+   nothing uploaded; `models install` once). Listen to every line you quote: it misheard one word in a 63 s
+   ad. `raea words` transcribes on the machine only on a Mac; on Windows and Linux it sends the audio to a
+   raea cloud box, so use it there only after the user says yes. If no transcript can be made, inspect frames
+   and on-screen text and write "spoken audio not transcribed". Never write voiceover lines from memory or
    guesswork.
 6. Say each finding plainly with its example. When a fact is not in the sources, write that it is not there;
    do not estimate it.
 7. Do not report an engagement rate for accounts we do not own (see Steps, item 5).
 
 Tools: Playwright or Chrome DevTools MCP to read pages (saved logged-in profile); NotebookLM to hold many
-sources and ask questions with citations; ffmpeg frame sheets to watch video ads; `agency-research --audit-ads`
-for the Meta Ad Library.
+sources and ask questions with citations; ffmpeg frame sheets to watch video ads; `scripts/transcribe.py` for
+what they say; `agency-research --audit-ads` for the Meta Ad Library.
 
 ## Standalone Use
 

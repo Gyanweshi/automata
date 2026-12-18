@@ -52,6 +52,10 @@ stylize:
 animate-still:
 	$(PYTHON) scripts/animate_still.py $(ARGS)
 
+.PHONY: transcribe
+transcribe:
+	$(PYTHON) scripts/transcribe.py $(ARGS)
+
 .PHONY: shader-loop
 shader-loop:
 	$(PYTHON) scripts/shader_loop.py $(ARGS)
@@ -106,6 +110,7 @@ help:
 	@echo "  make brand-context BRAND=x  List all vault and workspace context for a brand"
 	@echo "  make note BRAND=x TITLE=\"...\" BODY=f.md [TYPE=Research]  Save in-session work as a vault draft + canvas (TOPIC=y for non-brand research)"
 	@echo "  make canvas NOTE=path      Make a .canvas board for an existing note"
+	@echo "  make transcribe ARGS=\"FILE\"  Speech to text on this machine (models install once)"
 	@echo "  make check-wiring          Fail on new scripts that nothing calls"
 	@echo "  make check-client-copy FILE=x  Flag internal-note wording in a client deck/calendar/doc"
 	@echo "  make check-deck FILE=x  Flag topic-label titles, labels above titles, footers and slide numbers"

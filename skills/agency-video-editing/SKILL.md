@@ -33,9 +33,10 @@ use [footage-curation](../footage-curation/SKILL.md). Carry the selected visual 
 shot gaps, destination crop and intended use into its search; bring back source
 licences, review status and verified usable ranges before adding assets to the cut.
 
-1. Create a time-aligned transcript from supplied captions or an available transcription
-   tool. Check speech, names and numbers by listening. If no transcription tool is
-   available, manually time the needed material or identify the specific dependency;
+1. Create a time-aligned transcript from supplied captions, or on this machine with
+   `python scripts/transcribe.py FILE` (Whisper medium; words.json with word times and an
+   .srt; `models install` once). Check speech, names and numbers by listening. If no
+   transcription tool is available, manually time the needed material or identify the specific dependency;
    do not present estimated word times as measured. Uploading footage to a service
    must stay within the user's authorization.
 2. Select takes and build the base cut. Keep an edit decision list with source path,

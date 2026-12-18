@@ -41,6 +41,7 @@ opencv-python-headless
 moviepy<2
 httpx
 imageio-ffmpeg
+faster-whisper>=1.2
 
 # Security floors for transitive dependencies (pip-audit, 2026-09-04)
 aiohttp>=3.14.3
