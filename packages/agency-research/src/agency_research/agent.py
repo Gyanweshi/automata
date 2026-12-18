@@ -31,6 +31,7 @@ from agency_common.models import (
     ResearchOutput,
 )
 from .frameworks import FrameworkOrchestrator
+from .contact_sheet import build_contact_sheet
 from .analyzers import (
     CompetitorAnalyzer,
     SentimentAnalyzer,
@@ -103,6 +104,7 @@ class ResearchAgent:
         workspace_root: str | Path | None = None,
         chrome_port: int = DEFAULT_CHROME_PORT,
         hashtag_pages: bool = False,
+        contact_sheets: bool = True,
     ):
         self.config = config or AgencyConfig.from_env()
         # Instagram hashtag pages show a mix of old popular posts from any account, and hashtags no longer bring
@@ -111,6 +113,8 @@ class ResearchAgent:
         # Where scrapers save evidence screenshots (workspace/<brand>/research/evidence/<run_id>/).
         self.workspace_root = workspace_root
         self.evidence_screenshots = evidence_screenshots
+        # One labelled picture of every Instagram post per competitor, for looking at the visual style.
+        self.contact_sheets = contact_sheets
         self.dry_run = dry_run
         self.browser_act_proxy_region = browser_act_proxy_region or self.config.browser_act_proxy_region or ""
         self.instagram_login_mode = instagram_login_mode
@@ -348,12 +352,20 @@ class ResearchAgent:
             self.ig.max_workers = max(1, getattr(self, "_current_max_workers", 4))
         if hasattr(self.ig, "evidence_dir"):
             self.ig.evidence_dir = self._evidence_dir(brand)
+        if hasattr(self.ig, "post_images_dir"):
+            self.ig.post_images_dir = self._evidence_dir(brand) / "posts" if self.contact_sheets else None
 
         competitors, hashtag_posts = self.ig.research_brand(
             competitor_handles=brand.competitors.instagram,
             hashtags=hashtags,
             post_count=post_count,
         )
+        if self.contact_sheets and not self.dry_run:
+            for a in competitors:
+                handle = a.handle.lstrip("@")
+                a.contact_sheet = build_contact_sheet(
+                    a.top_posts, self._evidence_dir(brand) / f"contact-instagram-{re.sub(r'[^A-Za-z0-9._-]', '_', handle)}.jpg",
+                    f"@{handle} on Instagram")
         competitor_posts: list[PostData] = []
         for a in competitors:
             for post in a.top_posts:

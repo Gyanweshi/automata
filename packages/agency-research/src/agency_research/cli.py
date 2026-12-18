@@ -132,6 +132,13 @@ def build_parser() -> argparse.ArgumentParser:
              "show old popular posts from any account; competitors' own tags are always counted).",
     )
     p.add_argument(
+        "--no-contact-sheets",
+        dest="contact_sheets",
+        action="store_false",
+        help="Instagram (Playwright): skip saving each post's picture and the one labelled sheet per competitor "
+             "that the note shows for looking at the visual style (about 0.2 s and 20 KB a post).",
+    )
+    p.add_argument(
         "--parallel",
         action="store_true",
         help="Run independent platform/source/analyzer jobs concurrently.",
@@ -282,6 +289,7 @@ def main():
         evidence_screenshots=args.evidence_screenshots,
         chrome_port=args.chrome_port,
         hashtag_pages=args.hashtag_pages,
+        contact_sheets=args.contact_sheets,
         workspace_root=args.workspace,
     )
     parallel_note = f", parallel: {args.max_workers} workers" if args.parallel else ""

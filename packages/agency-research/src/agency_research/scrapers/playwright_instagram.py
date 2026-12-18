@@ -40,6 +40,9 @@ _SHORTCODE_RE = re.compile(r"/(?:p|reel)/([^/?#]+)")
 COMMENT_SCRIPTS_JS = (
     "els => els.map(e => e.textContent).filter(t => t.includes('comment_like_count'))"
 )
+IMAGE_SCRIPTS_JS = "els => els.map(e => e.textContent).filter(t => t.includes('image_versions2'))"
+# Smallest picture at least this wide: enough to see the style on a contact sheet, about 20 KB a post.
+COVER_MIN_WIDTH = 480
 # Mentions, tags, links and anything with a digit (giveaway order codes like ESODHHOTBG85) are not words.
 _NOT_WORDS = re.compile(r"(@[\w.]+|#\w+|https?://\S+|\S*\d\S*)")
 # A word has at least this many letters (vowel signs and other marks count with their letter).
@@ -103,6 +106,37 @@ def comments_from_page_json(blobs: list[str]) -> list[PostComment]:
         except (ValueError, TypeError):
             continue
     return sorted(found.values(), key=lambda c: c.likes, reverse=True)
+
+
+def cover_from_page_json(blobs: list[str], shortcode: str) -> str:
+    """URL of the post's whole first frame from the post page's embedded JSON: the smallest size at least
+    COVER_MIN_WIDTH wide. Instagram's og:image is a square crop, so a 4:5 post loses its edges there."""
+    def walk(obj):
+        if isinstance(obj, dict):
+            if obj.get("code") == shortcode and isinstance(obj.get("image_versions2"), dict):
+                return obj["image_versions2"].get("candidates") or []
+            values = obj.values()
+        elif isinstance(obj, list):
+            values = obj
+        else:
+            return None
+        for value in values:
+            found = walk(value)
+            if found:
+                return found
+        return None
+
+    for blob in blobs:
+        try:
+            candidates = walk(json.loads(blob))
+        except (ValueError, TypeError):
+            continue
+        sized = [c for c in candidates or [] if c.get("url") and int(c.get("width") or 0) >= COVER_MIN_WIDTH]
+        if sized:
+            return min(sized, key=lambda c: int(c["width"]))["url"]
+        if candidates:
+            return max(candidates, key=lambda c: int(c.get("width") or 0)).get("url", "")
+    return ""
 
 
 def chrome_reachable(port: int) -> bool:
@@ -187,6 +221,9 @@ class PlaywrightInstagramScraper:
         # "all": every profile. The agent sets evidence_dir per run; None means no screenshots.
         self.evidence_screenshots = evidence_screenshots
         self.evidence_dir: Path | None = None
+        # Where each post's picture is saved for the contact sheets (<dir>/<handle>/<shortcode>.jpg); the agent
+        # sets it per run. None: pictures are not read.
+        self.post_images_dir: Path | None = None
         # Work in the Chrome window on this port when it is open; 0 = always start Playwright's own browser.
         self.chrome_port = chrome_port
         # Wait after each scroll of a profile or hashtag grid for the next posts to load.
@@ -723,6 +760,8 @@ class PlaywrightInstagramScraper:
                 post.hashtags = [w.lstrip("#") for w in parsed["caption"].split() if w.startswith("#")]
                 post.top_comments = comments_from_page_json(
                     page.eval_on_selector_all("script[type='application/json']", COMMENT_SCRIPTS_JS))
+                if self.post_images_dir is not None:
+                    self._save_post_image(page, post, handle)
             except Exception as exc:
                 logger.debug(f"Failed to read post detail for {link}: {exc}")
             posts.append(post)
@@ -734,6 +773,23 @@ class PlaywrightInstagramScraper:
             logger.debug(f"Failed to return to the grid for {handle}: {exc}")
 
         return posts
+
+    def _save_post_image(self, page, post: PostData, handle: str) -> None:
+        """Save the open post's first frame for the contact sheet, downloaded through the same browser tab."""
+        post.image_url = cover_from_page_json(
+            page.eval_on_selector_all("script[type='application/json']", IMAGE_SCRIPTS_JS), post.post_id)
+        if not post.image_url:
+            return
+        safe = re.sub(r"[^A-Za-z0-9._-]", "_", handle.lstrip("@"))
+        path = Path(self.post_images_dir) / safe / f"{re.sub(r'[^A-Za-z0-9_-]', '_', post.post_id)}.jpg"
+        try:
+            response = page.context.request.get(post.image_url, timeout=15000)
+            if response.ok:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(response.body())
+                post.image_file = str(path)
+        except Exception as exc:  # a missing picture must not cost the post's numbers
+            logger.debug(f"Post picture not saved for {post.url}: {exc}")
 
     def _collect_post_links(self, count: int, max_idle_scrolls: int = 3) -> list[str]:
         """Post and reel links on the open grid, scrolling down until `count` are found.

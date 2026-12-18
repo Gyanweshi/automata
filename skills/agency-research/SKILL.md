@@ -89,7 +89,9 @@ You are the research agent. When the user runs `/agency research`, collect compe
      from the competitors' captions. The note's "What Commenters Said" quotes the most liked Instagram comments
      per competitor; the JSON (`top_comments` on each post) has about 15 per post. Read across posts before
      concluding: one viral complaint thread is not the whole audience. For visual style, look at the post images
-     yourself. Nothing summarises either automatically
+     yourself: the note's "Post Images" has one contact sheet per Instagram competitor (every post read, its
+     whole first frame, numbered in grid order with date, likes and format; `--no-contact-sheets` skips them).
+     Open the sheet with the Read tool and say only what is on it. Nothing summarises either automatically
    - Recommendations for the brand based on findings
 
    Every research run must also emit an `evidence_readiness` object in the JSON and

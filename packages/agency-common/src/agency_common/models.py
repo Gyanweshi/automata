@@ -166,6 +166,10 @@ class PostData(BaseModel):
     # Comments the post page itself carries (Instagram embeds about 15, most liked first), giveaway entries,
     # bare tags and emoji-only comments left out.
     top_comments: list[PostComment] = Field(default_factory=list)
+    # The post's whole first frame (a carousel's first slide, a reel's cover) from the post page's own data, and
+    # the copy saved for the contact sheet. Empty when the scraper does not read pictures.
+    image_url: str = ""
+    image_file: str = ""
 
 
 class CompetitorAnalysis(BaseModel):
@@ -191,6 +195,8 @@ class CompetitorAnalysis(BaseModel):
     profile_source_text: str = ""
     profile_seen_at: str = ""
     evidence_screenshot: str = ""
+    # One picture of every post read, in grid order, labelled: for looking at the visual style yourself.
+    contact_sheet: str = ""
 
 
 class HashtagTrend(BaseModel):
