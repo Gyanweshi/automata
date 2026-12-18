@@ -204,71 +204,130 @@ def apart(item: dict, items: list[dict], H: float) -> bool:
     return not on_picture and (not above or item["top"] - max(above) >= 0.02 * H)
 
 
-def analyse(slides: list[dict], chrome: list[str]) -> list[str]:
-    findings = []
-    small_repeats: dict[str, set[int]] = defaultdict(set)
-    logo_repeats: dict[str, set[int]] = defaultdict(set)
-    last = len(slides)
-    for n, s in enumerate(slides, 1):
-        H, W = s["height"] or 1, s["width"] or 1
-        title = s["title"]
-        texts = [i for i in s["items"] if i["kind"] == "text"]
-        if not title and texts:
-            big = max(texts, key=lambda i: i["fontSize"])
-            title = {**big, "text": big["text"]}
-        tf = title["fontSize"] if title else max((i["fontSize"] for i in texts), default=16)
-        total_words = sum(words(i["text"]) for i in texts)
-        divider = total_words <= 20 and len(texts) <= 4
-        cover = n == 1
-        here = []
-        zero_padded = [i for i in texts if re.fullmatch(r"0\d", i["text"])]
-        for i in texts:
-            if i.get("isTitle") or REQUIRED_LABELS.search(i["text"]):
-                continue
-            small = i["fontSize"] <= 0.6 * tf
-            in_top = i["bottom"] <= 0.15 * H
-            in_bottom = i["top"] >= 0.86 * H
-            above_title = (title is not None and i["bottom"] <= title["top"] + 4 and words(i["text"]) <= 10
-                           and i["left"] < title["right"] and i["right"] > title["left"])
-            short = i["text"][:70]
-            if small and (in_top or in_bottom):
-                small_repeats[re.sub(r"\d+", "#", i["text"].lower())].add(n)
-            if (small and (in_top or in_bottom) and re.fullmatch(r"\d{1,3}\s*(/|of)\s*\d{1,3}", i["text"], re.I)) or (
-                    words(i["text"]) <= 10 and re.search(r"(?i)[·|]\s*\d{1,3}\s*(of|/)\s*\d{1,3}\b|^\d{1,3}\s*(of|/)\s*\d{1,3}\s*[·|]", i["text"])):
-                here.append(f"slide counter '{short}': drop it; the reader does not need to count slides")
-            elif re.fullmatch(r"\d{1,3}", i["text"]) and (in_top or in_bottom) and small:
-                here.append(f"slide number '{short}': drop it")
-            elif len(zero_padded) == 1 and i is zero_padded[0]:
-                here.append(f"section number '{short}': drop it")
-            elif cover or divider or n == last:
-                continue
-            elif small and (above_title or in_top):
-                here.append(f"label above the title '{short}': drop it; the title carries the point")
-            elif small and in_bottom and apart(i, s["items"], H):
-                here.append(f"footer '{short}': drop it; sources and caveats go in the companion note")
-        for i in s["items"]:
-            if i["kind"] == "image" and i["width"] <= 0.25 * W and (i["bottom"] <= 0.18 * H or i["top"] >= 0.82 * H):
-                logo_repeats[i["src"]].add(n)
-        if title and words(title["text"]) and not cover and not divider:
-            for fix in title_findings(title["text"]):
-                here.append(f"title '{title['text'][:90]}': {fix}")
-        if divider and title and not cover and n != last and re.fullmatch(r"(?i)(part|section|chapter)?\s*\d+.*", title["text"]):
-            here.append(f"numbered section title '{title['text'][:60]}': drop the number")
-        findings += [f"  slide {n}: {h}" for h in dict.fromkeys(here)]
+COUNTER = re.compile(r"(?i)\d{1,3}\s*(/|of)\s*\d{1,3}")  # "3 / 12", "3 of 12"
+COUNTER_IN_TEXT = re.compile(r"(?i)[·|]\s*\d{1,3}\s*(of|/)\s*\d{1,3}\b|^\d{1,3}\s*(of|/)\s*\d{1,3}\s*[·|]")
 
+
+class Frame:
+    """One measured slide and what the rules need to know about it. (A plain class, not a dataclass: tests and
+    tools load this script by file path, where dataclasses cannot resolve its annotations.)"""
+
+    def __init__(self, n: int, s: dict, last: int):
+        self.n, self.items = n, s["items"]
+        self.width, self.height = s["width"] or 1, s["height"] or 1
+        self.texts = [i for i in self.items if i["kind"] == "text"]
+        title = s["title"]
+        if not title and self.texts:  # no h1/h2: the biggest text stands in for the title
+            title = dict(max(self.texts, key=lambda i: i["fontSize"]))
+        self.title = title
+        self.title_size = title["fontSize"] if title else max((i["fontSize"] for i in self.texts), default=16)
+        self.divider = sum(words(i["text"]) for i in self.texts) <= 20 and len(self.texts) <= 4
+        self.cover, self.closing = n == 1, n == last
+
+    def small(self, item: dict) -> bool:
+        return item["fontSize"] <= 0.6 * self.title_size
+
+    def in_top(self, item: dict) -> bool:
+        return item["bottom"] <= 0.15 * self.height
+
+    def in_bottom(self, item: dict) -> bool:
+        return item["top"] >= 0.86 * self.height
+
+    def at_edge(self, item: dict) -> bool:
+        return self.in_top(item) or self.in_bottom(item)
+
+    def above_title(self, item: dict) -> bool:
+        t = self.title
+        return (t is not None and item["bottom"] <= t["top"] + 4 and words(item["text"]) <= 10
+                and item["left"] < t["right"] and item["right"] > t["left"])
+
+    def checked_texts(self) -> list[dict]:
+        """Body text the furniture rules look at: not the title, not a label the picture must carry."""
+        return [i for i in self.texts if not i.get("isTitle") and not REQUIRED_LABELS.search(i["text"])]
+
+
+def item_finding(item: dict, f: Frame, section_number: dict | None) -> str | None:
+    """What is wrong with one piece of text on the slide, if anything. Counters and numbers are flagged on every
+    slide; labels and footers are allowed on the cover, section dividers and the closing slide."""
+    text, small, short = item["text"], f.small(item), item["text"][:70]
+    if (small and f.at_edge(item) and COUNTER.fullmatch(text)) or (words(text) <= 10 and COUNTER_IN_TEXT.search(text)):
+        return f"slide counter '{short}': drop it; the reader does not need to count slides"
+    if re.fullmatch(r"\d{1,3}", text) and f.at_edge(item) and small:
+        return f"slide number '{short}': drop it"
+    if item is section_number:
+        return f"section number '{short}': drop it"
+    if f.cover or f.divider or f.closing:
+        return None
+    if small and (f.above_title(item) or f.in_top(item)):
+        return f"label above the title '{short}': drop it; the title carries the point"
+    if small and f.in_bottom(item) and apart(item, f.items, f.height):
+        return f"footer '{short}': drop it; sources and caveats go in the companion note"
+    return None
+
+
+def title_lines(f: Frame) -> list[str]:
+    t = f.title
+    if not t or f.cover:
+        return []
+    if not f.divider:
+        return [f"title '{t['text'][:90]}': {fix}" for fix in title_findings(t["text"])] if words(t["text"]) else []
+    if not f.closing and re.fullmatch(r"(?i)(part|section|chapter)?\s*\d+.*", t["text"]):
+        return [f"numbered section title '{t['text'][:60]}': drop the number"]
+    return []
+
+
+def slide_lines(f: Frame) -> list[str]:
+    zero_padded = [i for i in f.texts if re.fullmatch(r"0\d", i["text"])]
+    section_number = zero_padded[0] if len(zero_padded) == 1 else None  # one "03" is a section number, a list is not
+    found = [item_finding(i, f, section_number) for i in f.checked_texts()]
+    return list(dict.fromkeys([x for x in found if x] + title_lines(f)))
+
+
+def slide_list(numbers: list[int]) -> str:
+    return f"{', '.join(map(str, numbers[:8]))}{'…' if len(numbers) > 8 else ''}"
+
+
+def repeated_text(small_repeats: dict[str, set[int]]) -> list[str]:
+    out = []
     for text, where in small_repeats.items():
         if len(where) >= 3 and len(text) > 2 and not re.fullmatch(r"[#\s/of]+", text):
             nums = sorted(where)
-            findings.append(f"  slides {', '.join(map(str, nums[:8]))}{'…' if len(nums) > 8 else ''}: the same small "
-                            f"text repeats on {len(nums)} slides ('{text[:60]}'): running header or footer, drop it")
-    for src, where in logo_repeats.items():
+            out.append(f"  slides {slide_list(nums)}: the same small text repeats on {len(nums)} slides "
+                       f"('{text[:60]}'): running header or footer, drop it")
+    return out
+
+
+def repeated_logos(logo_repeats: dict[str, set[int]], last: int) -> list[str]:
+    out = []
+    for where in logo_repeats.values():
         rest = sorted(where - {1, last})
         if len(rest) >= 2:
-            findings.append(f"  slides {', '.join(map(str, rest[:8]))}{'…' if len(rest) > 8 else ''}: the same logo sits "
-                            f"in the header or footer on {len(rest)} slides; keep it on the cover and closing slide only")
-    for text in dict.fromkeys(chrome):
-        findings.append(f"  on screen outside the slides: '{text}' (slide counter or progress): drop it")
-    return findings
+            out.append(f"  slides {slide_list(rest)}: the same logo sits in the header or footer on {len(rest)} "
+                       "slides; keep it on the cover and closing slide only")
+    return out
+
+
+def outside_slides(chrome: list[str]) -> list[str]:
+    return [f"  on screen outside the slides: '{text}' (slide counter or progress): drop it"
+            for text in dict.fromkeys(chrome)]
+
+
+def analyse(slides: list[dict], chrome: list[str]) -> list[str]:
+    """Findings for each slide in order, then furniture repeated across slides, then text outside the slides."""
+    findings: list[str] = []
+    small_repeats: dict[str, set[int]] = defaultdict(set)  # small text at the top or bottom edge -> slide numbers
+    logo_repeats: dict[str, set[int]] = defaultdict(set)   # small picture at the top or bottom edge -> slide numbers
+    for n, s in enumerate(slides, 1):
+        f = Frame(n, s, len(slides))
+        findings += [f"  slide {n}: {line}" for line in slide_lines(f)]
+        for i in f.checked_texts():
+            if f.small(i) and f.at_edge(i):
+                small_repeats[re.sub(r"\d+", "#", i["text"].lower())].add(n)
+        for i in f.items:
+            if i["kind"] == "image" and i["width"] <= 0.25 * f.width and (
+                    i["bottom"] <= 0.18 * f.height or i["top"] >= 0.82 * f.height):
+                logo_repeats[i["src"]].add(n)
+    return findings + repeated_text(small_repeats) + repeated_logos(logo_repeats, len(slides)) + outside_slides(chrome)
 
 
 def use_repo_python() -> int | None:
