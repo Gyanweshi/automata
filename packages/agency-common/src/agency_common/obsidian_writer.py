@@ -144,6 +144,11 @@ _MEMORY_LOCK_TIMEOUT_SECONDS = 10.0
 _MEMORY_LOCK_STALE_SECONDS = 60.0
 
 
+# On Windows a lock file another writer has just deleted stays "delete pending" for a moment: creating or deleting
+# it then fails with PermissionError, not FileExistsError. That means "busy, try again", not "cannot write".
+_BUSY_ERRORS: tuple[type[OSError], ...] = (FileExistsError, PermissionError) if os.name == "nt" else (FileExistsError,)
+
+
 class _FileLock:
     """Tiny cross-platform lock for short metadata writes."""
 
@@ -162,7 +167,7 @@ class _FileLock:
                 self._fd = os.open(str(self.lock_path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
                 os.write(self._fd, str(os.getpid()).encode("ascii", errors="ignore"))
                 return self
-            except FileExistsError:
+            except _BUSY_ERRORS:
                 self._clear_stale_lock()
                 if time.monotonic() >= deadline:
                     raise TimeoutError(f"Timed out waiting for lock: {self.lock_path}")
@@ -172,21 +177,28 @@ class _FileLock:
         if self._fd is not None:
             os.close(self._fd)
             self._fd = None
-        try:
-            self.lock_path.unlink()
-        except FileNotFoundError:
-            pass
+        for _ in range(40):  # up to ~2 s while Windows still holds the file
+            try:
+                self.lock_path.unlink()
+                return
+            except FileNotFoundError:
+                return
+            except PermissionError:
+                if os.name != "nt":
+                    raise
+                time.sleep(0.05)
+        self.lock_path.unlink(missing_ok=True)
 
     def _clear_stale_lock(self) -> None:
         try:
             age = time.time() - self.lock_path.stat().st_mtime
-        except FileNotFoundError:
+        except (FileNotFoundError, PermissionError):
             return
         if age > self.stale_seconds:
             try:
                 self.lock_path.unlink()
-            except FileNotFoundError:
-                pass
+            except (FileNotFoundError, PermissionError):
+                pass  # gone already, or another writer holds it: the caller waits and tries again
 
 
 def update_brand_memory(

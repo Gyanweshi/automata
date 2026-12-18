@@ -1,5 +1,8 @@
 from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor
+import os
+import time
+from pathlib import Path
 
 import frontmatter
 import pytest
@@ -285,3 +288,57 @@ def test_vault_commit_requires_a_reason(tmp_path):
 
     with pytest.raises(VaultWriteBlockedError, match="non-empty commit reason"):
         update_brand_memory("maple", "insight", vault_path=tmp_path, commit_vault=True)
+
+
+def _flaky(real, error, times, *, on_lock=True):
+    """Wrap ``real`` so its first ``times`` calls on the .lock file raise ``error``."""
+    calls = {"n": 0}
+
+    def wrapped(path, *args, **kwargs):
+        if (not on_lock or str(path).endswith(".lock")) and calls["n"] < times:
+            calls["n"] += 1
+            raise error
+        return real(path, *args, **kwargs)
+    return wrapped, calls
+
+
+@pytest.mark.skipif(os.name != "nt", reason="the delete-pending lock file is a Windows behaviour")
+def test_memory_write_waits_while_windows_still_deletes_the_lock(tmp_path, monkeypatch):
+    """Windows: creating a lock file another writer just deleted fails with PermissionError for a moment.
+    That is "busy": the write waits and goes through instead of losing the Memory line."""
+    (tmp_path / "Brands").mkdir()
+    brand_md = tmp_path / "Brands" / "maple.md"
+    brand_md.write_text("# Maple\n\n## Memory\n\n", encoding="utf-8")
+    flaky_open, calls = _flaky(os.open, PermissionError(13, "Access is denied"), 3)
+    monkeypatch.setattr(os, "open", flaky_open)
+
+    assert update_brand_memory("maple", "kept insight.", vault_path=tmp_path,
+                               commit_vault=True, commit_reason="approved test output")
+    assert calls["n"] == 3
+    assert "kept insight." in brand_md.read_text(encoding="utf-8")
+    assert not brand_md.with_suffix(".md.lock").exists()
+
+
+@pytest.mark.skipif(os.name != "nt", reason="the delete-pending lock file is a Windows behaviour")
+def test_lock_release_retries_while_windows_holds_the_file(tmp_path, monkeypatch):
+    from agency_common.obsidian_writer import _FileLock
+
+    lock_path = tmp_path / "x.md.lock"
+    flaky_unlink, calls = _flaky(Path.unlink, PermissionError(13, "Access is denied"), 2)
+    monkeypatch.setattr(Path, "unlink", flaky_unlink)
+    with _FileLock(lock_path, timeout_seconds=1, stale_seconds=60):
+        assert lock_path.exists()
+    assert calls["n"] == 2 and not lock_path.exists()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="on Linux and macOS PermissionError means the folder is not writable")
+def test_memory_write_does_not_wait_on_a_real_permission_error(tmp_path, monkeypatch):
+    (tmp_path / "Brands").mkdir()
+    (tmp_path / "Brands" / "maple.md").write_text("# Maple\n\n## Memory\n\n", encoding="utf-8")
+    flaky_open, _ = _flaky(os.open, PermissionError(13, "Permission denied"), 1000)
+    monkeypatch.setattr(os, "open", flaky_open)
+
+    started = time.monotonic()
+    assert not update_brand_memory("maple", "x.", vault_path=tmp_path,
+                                   commit_vault=True, commit_reason="approved test output")
+    assert time.monotonic() - started < 1
