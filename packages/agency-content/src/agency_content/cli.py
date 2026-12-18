@@ -146,9 +146,11 @@ def main():
         markdown_dir=md_dir,
         status=note_status,
     )
-    print(f"Content briefs written: {json_path}")
+    # With --format json, stdout carries only the JSON; status lines go to stderr.
+    status_out = sys.stderr if args.format == "json" else sys.stdout
+    print(f"Content briefs written: {json_path}", file=status_out)
     if md_path:
-        print(f"Markdown: {md_path}")
+        print(f"Markdown: {md_path}", file=status_out)
 
     if args.commit_vault:
         from agency_common.obsidian_writer import update_brand_memory
@@ -158,7 +160,7 @@ def main():
             commit_vault=True,
             commit_reason=args.commit_reason,
         )
-        print("Vault finalization committed.")
+        print("Vault finalization committed.", file=status_out)
 
     if args.format == "json":
         print(json.dumps(output.model_dump(), indent=2, default=str))
