@@ -1,10 +1,11 @@
-# {"id": "agent-runners", "source": "cli:agency-autonomous+scripts/run-agent.py", "refreshed": "2026-12-13", "pins": {}}
+# {"id": "agent-runners", "source": "cli:agency-autonomous+scripts/run-agent.py", "refreshed": "2026-12-16", "pins": {}}
 --agent
 --brand
 --brands-dir
 --browser-act-browser
 --browser-act-mode
 --browser-act-session-name
+--chrome-port
 --client-path
 --commit-reason
 --commit-vault
@@ -23,7 +24,6 @@
 --workspace
 auto
 browser-act
-cdp
 content
 dry-run
 manual

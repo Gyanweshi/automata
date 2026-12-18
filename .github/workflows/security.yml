@@ -64,7 +64,6 @@ jobs:
       matrix:
         directory:
           - .
-          - agents/automata_core/ig-research
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

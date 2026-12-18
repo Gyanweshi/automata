@@ -1,4 +1,4 @@
-.PHONY: install install-skills bootstrap doctor deps deps-install deps-outdated deps-update check-skills check-cross-platform list-workflows install-housekeeper-watchdog uninstall test vault-index install-vault-index vault-search brand-context note canvas check-wiring check-client-copy check-deck rag-eval research storyboard content pipeline week dry-run clean help
+.PHONY: install install-skills bootstrap doctor deps deps-install deps-outdated deps-update check-skills check-cross-platform list-workflows install-housekeeper-watchdog uninstall test vault-index install-vault-index vault-search brand-context note canvas check-wiring check-client-copy check-deck rag-eval research check-research storyboard content pipeline week dry-run clean help
 
 BRAND ?= example-brand
 TOPIC ?= "5 tips for entrepreneurs"
@@ -7,7 +7,7 @@ WORKSPACE ?= ./workspace
 BRANDS_DIR ?= ./brands
 PARALLEL ?= 0
 MAX_WORKERS ?= 4
-SCRAPER ?= cdp
+SCRAPER ?= playwright
 INSTAGRAM_LOGIN_MODE ?= auto
 BROWSER_ACT_MODE ?= stealth
 BROWSER_ACT_SESSION_NAME ?=
@@ -90,8 +90,8 @@ help:
 	@echo "  make research       Run research agent"
 	@echo "  make research PARALLEL=1 MAX_WORKERS=4  Run research with bounded concurrency"
 	@echo "  make research SCRAPER=browser-act PARALLEL=1  Run research with browser-act stealth extraction"
-	@echo "  make research SCRAPER=cdp PLATFORMS=ig  Run research against an open Chrome CDP Instagram session"
-	@echo "  make research SCRAPER=playwright INSTAGRAM_LOGIN_MODE=manual  Run research with a manual Instagram login session"
+	@echo "  make research PLATFORMS=ig  Instagram research in the Chrome window from scripts/open-instagram-session.py"
+	@echo "  make check-research BRAND=x  Check the newest Instagram run against the live pages (after every run)"
 	@echo "  make storyboard     Run storyboard agent"
 	@echo "  make content        Run content agent"
 	@echo "  make pipeline       Run all three agents in sequence"
@@ -166,6 +166,9 @@ AGENT_FLAGS = --brand $(BRAND) --type $(TYPE) --topic $(TOPIC) --workspace $(WOR
 
 research storyboard content pipeline week dry-run:
 	$(RUN_AGENT) $@ $(AGENT_FLAGS)
+
+check-research:
+	$(PYTHON) scripts/check-research-run.py --brand "$(BRAND)"
 
 status:
 	$(PIP) show agency-common agency-research agency-storyboard agency-content 2>/dev/null | grep -E "^(Name|Version|Location)"

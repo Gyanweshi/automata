@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 from pathlib import Path
 
 
@@ -49,9 +50,19 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--commit-reason", help="Required approval/finalization reason for --commit-vault.")
     p.add_argument(
         "--scraper",
-        choices=["playwright", "browser-act", "cdp"],
-        default="cdp",
-        help="Instagram scraper backend (default: cdp)",
+        choices=["playwright", "browser-act"],
+        default="playwright",
+        help="Instagram scraper backend (default: playwright, which works in the open Chrome window when there is one)",
+    )
+    p.add_argument(
+        "--chrome-port",
+        type=int,
+        default=9224,  # = playwright_instagram.DEFAULT_CHROME_PORT and the session opener's --cdp-port (tested)
+        help=(
+            "Port of the logged-in Chrome window that scripts/open-instagram-session.py opens "
+            "(default 9224). The playwright scraper works in it; "
+            "0 makes playwright always start its own browser."
+        ),
     )
     p.add_argument(
         "--browser-act-proxy-region",
@@ -82,6 +93,14 @@ def build_parser() -> argparse.ArgumentParser:
         "(Playwright scraper only). Increase if captions come back empty on a slow connection.",
     )
     p.add_argument(
+        "--evidence-screenshots",
+        choices=["failures", "all"],
+        default="failures",
+        help="Playwright Instagram: screenshot a profile only when its counts could not be read (login wall or "
+        "count missing), or every profile with 'all' (for client-facing proof). Copied next to the vault note "
+        "in attachments/.",
+    )
+    p.add_argument(
         "--instagram-login-mode",
         choices=["auto", "manual"],
         default="auto",
@@ -107,6 +126,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="Feed research output into NotebookLM for AI synthesis",
     )
     p.add_argument(
+        "--hashtag-pages",
+        action="store_true",
+        help="Instagram: also read the pages of the brand's first 3 niche hashtags (off by default: slow, and they "
+             "show old popular posts from any account; competitors' own tags are always counted).",
+    )
+    p.add_argument(
         "--parallel",
         action="store_true",
         help="Run independent platform/source/analyzer jobs concurrently.",
@@ -121,14 +146,14 @@ def build_parser() -> argparse.ArgumentParser:
     # Deep research pipeline flags (auto-enabled when brand YAML has relevant config)
     intel = p.add_argument_group(
         "deep intelligence",
-        "Steps 1-5 of the extended research pipeline. Each auto-enables when the "
+        "Listening (1) and ad audit (2). Each auto-enables when the "
         "brand YAML has the relevant config (subreddits, meta_ads.keywords, etc). "
         "Use --all-intel to force-enable all, or the individual flags to override.",
     )
     intel.add_argument(
         "--all-intel",
         action="store_true",
-        help="Force-enable all five deep intelligence steps",
+        help="Force-enable the listening and ad audit steps",
     )
     intel.add_argument(
         "--listen",
@@ -151,27 +176,6 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-audit-ads",
         action="store_true",
         help="Disable Step 2 even if brand has meta_ads.keywords",
-    )
-    intel.add_argument(
-        "--no-visual-dna",
-        action="store_true",
-        help="Skip Step 3: Visual DNA extraction (runs by default when posts are available)",
-    )
-    intel.add_argument(
-        "--no-comments",
-        action="store_true",
-        help="Skip Step 4: LLM comment / audience analysis",
-    )
-    intel.add_argument(
-        "--adjacencies",
-        action="store_true",
-        default=None,
-        help="Step 5: Cross-industry adjacency mapping",
-    )
-    intel.add_argument(
-        "--no-adjacencies",
-        action="store_true",
-        help="Disable Step 5 even if brand has adjacent_industries",
     )
     return p
 
@@ -225,7 +229,7 @@ def main():
         print(f"[dry-run] Workspace: {workspace.root.resolve()}")
         print(f"[dry-run] Community subreddits: {brand.community.subreddits}")
         print(f"[dry-run] Meta Ad Library keywords: {brand.meta_ads.keywords}")
-        print(f"[dry-run] Adjacent industries: {brand.adjacent_industries}")
+        print(f"[dry-run] Adjacent industries (search by hand): {brand.adjacent_industries}")
         if args.scraper == "browser-act":
             proxy_region = args.browser_act_proxy_region or config.browser_act_proxy_region
             print(f"[dry-run] Browser-act proxy region: {proxy_region or 'none'}")
@@ -254,9 +258,6 @@ def main():
 
     enable_listening = _flag("listen", "no_listen")
     enable_ads = _flag("audit_ads", "no_audit_ads")
-    enable_visual_dna = False if getattr(args, "no_visual_dna", False) else (True if force_all else None)
-    enable_comments = False if getattr(args, "no_comments", False) else (True if force_all else None)
-    enable_adjacencies = _flag("adjacencies", "no_adjacencies")
 
     browser_act_proxy_region = (
         args.browser_act_proxy_region if args.browser_act_proxy_region is not None else config.browser_act_proxy_region
@@ -278,18 +279,20 @@ def main():
         browser_act_browser=args.browser_act_browser or None,
         social_backend=args.social_backend,
         social_login_mode=args.social_login_mode,
+        evidence_screenshots=args.evidence_screenshots,
+        chrome_port=args.chrome_port,
+        hashtag_pages=args.hashtag_pages,
+        workspace_root=args.workspace,
     )
     parallel_note = f", parallel: {args.max_workers} workers" if args.parallel else ""
     print(f"Running research for '{brand.name}' (scraper: {args.scraper}{parallel_note})...")
+    started = time.monotonic()
     output = agent.run(
         brand,
         platforms=platforms,
         post_count=args.post_count,
         enable_listening=enable_listening,
         enable_ads=enable_ads,
-        enable_visual_dna=enable_visual_dna,
-        enable_comments=enable_comments,
-        enable_adjacencies=enable_adjacencies,
         parallel=args.parallel,
         max_workers=args.max_workers,
     )
@@ -312,7 +315,7 @@ def main():
         markdown_dir=md_dir,
         status=note_status,
     )
-    print(f"Research complete. Output: {json_path}")
+    print(f"Research complete in {time.monotonic() - started:.0f} s. Output: {json_path}")
     if md_path:
         print(f"Markdown report: {md_path}")
         if md_path.with_suffix(".canvas").exists():
@@ -331,7 +334,9 @@ def main():
                 print(f"  Top tags: {', '.join(h.tag for h in top)}")
             if research.sentiment:
                 s = research.sentiment
-                print(f"  Sentiment: {s.positive_pct}% positive, {s.negative_pct}% negative")
+                print(f"  Caption tone: {s.positive_pct}% positive, {s.negative_pct}% negative")
+        if "instagram" in output.platforms:
+            print(f"\nCheck it against the live pages: python scripts/check-research-run.py --brand {args.brand}")
 
     # Canonical session and Memory updates remain approval-gated.
     if args.commit_vault:

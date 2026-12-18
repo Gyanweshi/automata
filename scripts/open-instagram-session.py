@@ -7,8 +7,9 @@
     ... --site linkedin|facebook|x|reddit                          # another site (default instagram)
     ... --wait                                                     # pause until you press Enter
 
-CDP mode uses the persistent profile ~/.agency/chrome-instagram-cdp, the same one the Playwright MCP is
-configured with, so a login done once is reused. Keep the window open while research runs.
+CDP mode (the default) opens Chrome on debugging port 9224 with the persistent profile
+~/.agency/chrome-instagram-cdp, the same one the Playwright MCP is configured with, so a login done once is
+reused. Instagram research works in a tab of this window: keep it open while research runs.
 """
 from __future__ import annotations
 
@@ -136,9 +137,11 @@ def main(argv: list[str] | None = None) -> int:
         return open_cdp(args.cdp_port, args.profile.expanduser(), args.wait, LOGIN_URLS[args.site])
     if args.mode == "browser-act":
         return open_browser_act(args.browser_act_browser, args.browser_act_session_name, args.wait)
-    print(f"[instagram-session] Playwright manual login saves state to {Path.home() / '.agency' / 'ig_session.json'}")
-    print("[instagram-session] Run: python scripts/run-agent.py research --brand <brand> --scraper playwright "
-          "--instagram-login-mode manual --platforms ig")
+    print("[instagram-session] Instagram often stops logins in Playwright's own browser with a 'not a robot' check.")
+    print("[instagram-session] Log in in the Chrome window instead (research works in it): "
+          "python scripts/open-instagram-session.py")
+    print(f"[instagram-session] To try anyway: python scripts/run-agent.py research --brand <brand> "
+          f"--chrome-port 0 --instagram-login-mode manual --platforms ig (saves {Path.home() / '.agency' / 'ig_session.json'})")
     return 0
 
 

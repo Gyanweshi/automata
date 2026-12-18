@@ -1,4 +1,4 @@
-# {"id": "instagram-mobile", "source": "python:scripts/bluestacks_instagram_search.py+scripts/open-instagram-session.py", "refreshed": "2026-12-13", "pins": {"adb": "", "ig-research-packages": ""}}
+# {"id": "instagram-mobile", "source": "python:scripts/bluestacks_instagram_search.py+scripts/open-instagram-session.py", "refreshed": "2026-12-16", "pins": {"adb": ""}}
 --brand
 --browser-act-browser
 --browser-act-session-name

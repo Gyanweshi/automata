@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from agency_common.models import BrandProfile, GenerationPrompt, Scene, ConsistencyBible
-from agency_common.models import VisualDNA
 
 
 # Supported tool schemas
@@ -267,14 +266,12 @@ class PromptWriter:
         tool: str = "nano_banana_2",
         aspect_ratio: str | None = None,
         detail_mode: str = "standard",
-        visual_dna: VisualDNA | None = None,
     ) -> GenerationPrompt:
         """Build a standalone (non-storyboard) image prompt.
 
         Follows the 5-element framework from skills/visual-image
         (subject, setting, action, composition, style) layered with the brand's
-        visual identity and, if available, the market's Visual DNA from research
-        (dominant aesthetic, color trend, pattern-interrupt opportunity).
+        visual identity.
 
         ``detail_mode``: concise | standard | verbose | cinematic_verbose.
         ``cinematic_verbose`` adds the micro-detail layer (surface wear,
@@ -298,15 +295,6 @@ class PromptWriter:
             or schema["default_aspect"]
         )
         brand_style = self._brand_style_string()
-
-        creative_direction: list[str] = []
-        if visual_dna:
-            if visual_dna.pattern_interrupt_opportunity:
-                creative_direction.append(visual_dna.pattern_interrupt_opportunity)
-            if visual_dna.color_palette_trend:
-                creative_direction.append(f"color direction: {visual_dna.color_palette_trend}")
-            if visual_dna.typography_trend and "text" in (subject + action + composition).lower():
-                creative_direction.append(f"typography direction: {visual_dna.typography_trend}")
 
         avoid = ", ".join(self.brand.visual.avoid_visuals)
         negative = f"{UNIVERSAL_NEGATIVE}, {avoid}".strip(", ")
@@ -332,7 +320,7 @@ class PromptWriter:
             scene = setting or "studio setting consistent with the brand's photography style"
             subject_line = subject + (f", {action}" if action else "")
             important_details = ", ".join(
-                filter(None, [composition, brand_style, *creative_direction])
+                filter(None, [composition, brand_style])
             )
             if detail_mode == "cinematic_verbose":
                 important_details = ", ".join(filter(None, [important_details, cinematic_layer]))
@@ -377,7 +365,6 @@ class PromptWriter:
             parts.append(f"for {use_case}")
             if brand_style:
                 parts.append(brand_style)
-            parts.extend(creative_direction)
             if detail_mode == "cinematic_verbose":
                 parts.append(cinematic_layer)
             additional = {"detail_mode": detail_mode}

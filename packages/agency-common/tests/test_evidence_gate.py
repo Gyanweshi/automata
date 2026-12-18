@@ -3,8 +3,8 @@ from datetime import datetime, timedelta, timezone
 from agency_common.decide import DecisionLog, LLMBackend
 from agency_common.evidence_gate import assess_evidence, build_digest, readiness_label
 from agency_common.models import (
-    AdLibraryAd, AdLibraryReport, BrandProfile, CommentAnalysis, CommentCluster, CompetitorAnalysis,
-    ListeningNodeReport, PlatformResearch, ResearchOutput, VisualDNA,
+    AdLibraryAd, AdLibraryReport, BrandProfile, CommunityPost, CompetitorAnalysis, ListeningNodeReport,
+    PlatformResearch, ResearchOutput,
 )
 
 NOW = datetime(2026, 9, 24, tzinfo=timezone.utc)
@@ -28,15 +28,13 @@ def strong_research(stamp=FRESH):
             platform="instagram", scraped_at=stamp,
             competitors=[CompetitorAnalysis(handle=f"c{i}", platform="instagram", scrape_status="ok") for i in range(4)],
         )},
-        comment_analysis=CommentAnalysis(
-            analyzed_at=stamp, comment_count=120,
-            clusters=[CommentCluster(category="fears", items=["a", "b", "c", "d", "e", "f"])],
+        listening_node=ListeningNodeReport(
+            scraped_at=stamp, top_questions=["q1", "q2", "q3"],
+            posts=[CommunityPost(source="reddit", title=f"Thread {i}") for i in range(40)],
         ),
-        listening_node=ListeningNodeReport(scraped_at=stamp, top_questions=["q1", "q2", "q3"]),
         ad_library=AdLibraryReport(scraped_at=stamp, ads=[
             AdLibraryAd(ad_id=f"a{i}", days_running=45) for i in range(6)
         ]),
-        visual_dna=VisualDNA(analyzed_at=stamp, dominant_aesthetic="clean", pattern_interrupt_opportunity="warm"),
     )
 
 
@@ -45,7 +43,7 @@ def test_strong_fresh_research_is_ready_and_acts():
     assert result.evidence_readiness == "ready"
     assert {result.audience.status, result.problem.status, result.proposition.status} == {"supported"}
     assert result.decision.route == "act"
-    assert "comment_analysis" in result.audience.evidence_ids
+    assert result.audience.evidence_ids == ["listening_node"]
     assert result.recommended_next_step.startswith("Proceed to ideation")
 
 
@@ -62,7 +60,7 @@ def test_old_research_is_stale_not_supported():
     result = assess_evidence(strong_research(OLD), brand(), now=NOW)
     assert result.audience.status == "stale"
     assert result.evidence_readiness == "blocked"
-    assert "comment_analysis" in result.stale_inputs
+    assert "listening_node" in result.stale_inputs
 
 
 def test_dry_run_data_is_never_trusted():
@@ -76,7 +74,6 @@ def test_gated_competitors_are_unreliable():
     research = strong_research()
     for competitor in research.platforms["instagram"].competitors:
         competitor.scrape_status = "gated"
-    research.visual_dna = None
     result = assess_evidence(research, brand(), now=NOW)
     assert result.differentiation.status == "unreliable"
     assert any("gated" in item for item in result.irrelevant_or_unreliable)
@@ -84,8 +81,7 @@ def test_gated_competitors_are_unreliable():
 
 def test_borderline_evidence_asks_for_review_instead_of_acting():
     research = strong_research()
-    research.comment_analysis.comment_count = 29
-    research.listening_node.posts = []
+    research.listening_node.posts = research.listening_node.posts[:29]
     result = assess_evidence(research, brand(), now=NOW)
     assert result.audience.status == "provisional"
     assert result.audience.confidence < 0.6
@@ -113,8 +109,7 @@ def test_llm_only_consulted_for_unsure_dimensions():
     assert calls == []
 
     research = strong_research()
-    research.comment_analysis.comment_count = 29
-    research.listening_node.posts = []
+    research.listening_node.posts = research.listening_node.posts[:29]
     result = assess_evidence(research, brand(), backend=llm, now=NOW)
     assert calls and result.audience.status == "supported"
     assert "llm" in result.decision.source

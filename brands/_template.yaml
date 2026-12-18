@@ -154,9 +154,8 @@ meta_ads:
     - "GB"
     - "AU"
 
-# Step 5: Cross-industry adjacency mapping
-# Premium adjacent categories whose narrative/visual trends to scan.
-# Steps 3 (visual DNA) and 4 (comment analysis) run automatically from scraped posts.
+# Adjacent industries to search by hand (web, with links and dates) for campaign ideas to borrow.
+# No automatic step reads this: the LLM steps that guessed trends, visual style and audience themes were removed.
 adjacent_industries:
   - "luxury hospitality"
   - "premium automotive"

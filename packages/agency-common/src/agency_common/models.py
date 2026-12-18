@@ -127,7 +127,7 @@ class BrandProfile(BaseModel):
     )
     adjacent_industries: list[str] = Field(
         default_factory=list,
-        description="Premium adjacent industries to scan for cross-pollination trends",
+        description="Adjacent industries to search by hand for ideas to borrow (no automatic step)",
     )
     memory: list[str] = Field(
         default_factory=list,
@@ -140,6 +140,15 @@ class BrandProfile(BaseModel):
 # Research Output
 # ---------------------------------------------------------------------------
 
+class PostComment(BaseModel):
+    """A comment as the post page carries it: what a real person wrote, not a summary of it."""
+    author: str = ""
+    text: str = ""
+    likes: int = 0
+    posted_at: str = ""  # ISO date
+    replies: int = 0
+
+
 class PostData(BaseModel):
     platform: str
     post_id: str = ""
@@ -151,7 +160,12 @@ class PostData(BaseModel):
     timestamp: Optional[str] = None
     hashtags: list[str] = Field(default_factory=list)
     media_type: str = ""
-    engagement_rate: float = 0.0
+    # Account that posted it, read from the link (instagram.com/<owner>/reel/<id>/). A joint (collab) post shows
+    # on a competitor's grid but can belong to another account; empty when the link does not say.
+    owner: str = ""
+    # Comments the post page itself carries (Instagram embeds about 15, most liked first), giveaway entries,
+    # bare tags and emoji-only comments left out.
+    top_comments: list[PostComment] = Field(default_factory=list)
 
 
 class CompetitorAnalysis(BaseModel):
@@ -162,7 +176,6 @@ class CompetitorAnalysis(BaseModel):
     post_count: int = 0
     avg_likes: float = 0.0
     avg_comments: float = 0.0
-    avg_engagement_rate: float = 0.0
     top_posts: list[PostData] = Field(default_factory=list)
     top_hashtags: list[str] = Field(default_factory=list)
     content_types: dict[str, int] = Field(default_factory=dict)
@@ -172,6 +185,11 @@ class CompetitorAnalysis(BaseModel):
         default="",
         description="Scrape outcome for the source: ok, partial, gated, empty, error.",
     )
+    # Evidence for the counts: the profile page's own words, when it was read (UTC, ISO), and a screenshot
+    # saved when the read failed or every profile was asked for. Empty for scrapers that do not record them.
+    profile_source_text: str = ""
+    profile_seen_at: str = ""
+    evidence_screenshot: str = ""
 
 
 class HashtagTrend(BaseModel):
@@ -262,81 +280,12 @@ class AdLibraryReport(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# Visual DNA (Step 3)
-# ---------------------------------------------------------------------------
-
-class VisualDNA(BaseModel):
-    analyzed_at: str = ""
-    dominant_aesthetic: str = ""
-    color_palette_trend: str = ""
-    typography_trend: str = ""
-    pacing_trend: str = ""
-    industry_standard_aesthetic: str = ""
-    pattern_interrupt_opportunity: str = ""
-    raw_analysis: str = ""
-
-
-# ---------------------------------------------------------------------------
-# Comment / Audience Analysis (Step 4)
-# ---------------------------------------------------------------------------
-
-class CommentCluster(BaseModel):
-    category: str  # "fears" | "recurring_questions" | "knowledge_gaps" | "desires"
-    items: list[str] = Field(default_factory=list)
-    sentiment: str = ""
-
-
-class CommentAnalysis(BaseModel):
-    analyzed_at: str = ""
-    source_posts: list[str] = Field(default_factory=list)
-    comment_count: int = 0
-    clusters: list[CommentCluster] = Field(default_factory=list)
-    content_pillars: list[str] = Field(default_factory=list)
-    raw_analysis: str = ""
-
-
-# ---------------------------------------------------------------------------
-# Cross-Industry Adjacency Mapping (Step 5)
-# ---------------------------------------------------------------------------
-
-class AdjacencyInsight(BaseModel):
-    source_industry: str
-    trend_or_narrative: str = ""
-    how_to_adapt: str = ""
-    readiness_to_cross: str = ""  # "peaked" | "crossing now" | "emerging"
-
-
-class AdjacencyReport(BaseModel):
-    analyzed_at: str = ""
-    adjacent_industries: list[str] = Field(default_factory=list)
-    insights: list[AdjacencyInsight] = Field(default_factory=list)
-    top_opportunities: list[str] = Field(default_factory=list)
-
-
-# ---------------------------------------------------------------------------
 # Research Output
 # ---------------------------------------------------------------------------
 
 # ---------------------------------------------------------------------------
 # Framework Analysis Layer (Step 6)
 # ---------------------------------------------------------------------------
-
-class CompetitorEngagementRow(BaseModel):
-    handle: str
-    platform: str
-    follower_count: int = 0
-    avg_engagement_rate: float = 0.0
-    er_vs_industry_avg: float = 0.0
-    primary_format: str = ""
-
-
-class EngagementBenchmark(BaseModel):
-    computed_at: str = ""
-    industry_avg_er: float = 0.0
-    rows: list[CompetitorEngagementRow] = Field(default_factory=list)
-    top_format_by_er: str = ""
-    summary: str = ""
-
 
 class ContentAuditRow(BaseModel):
     handle: str
@@ -345,14 +294,12 @@ class ContentAuditRow(BaseModel):
     format_mix: dict[str, int] = Field(default_factory=dict)
     posting_frequency: str = ""
     primary_themes: list[str] = Field(default_factory=list)
-    engagement_leader: bool = False
 
 
 class ContentAuditResult(BaseModel):
     computed_at: str = ""
     rows: list[ContentAuditRow] = Field(default_factory=list)
     coverage_gaps: list[str] = Field(default_factory=list)
-    opportunity_formats: list[str] = Field(default_factory=list)
     summary: str = ""
 
 
@@ -373,7 +320,6 @@ class HashtagLandscapeResult(BaseModel):
 
 class FrameworksOutput(BaseModel):
     brand_slug: str
-    engagement_benchmark: Optional[EngagementBenchmark] = None
     content_audit: Optional[ContentAuditResult] = None
     hashtag_landscape: Optional[HashtagLandscapeResult] = None
 
@@ -426,9 +372,6 @@ class ResearchOutput(BaseModel):
     cross_platform_themes: list[ContentTheme] = Field(default_factory=list)
     listening_node: Optional[ListeningNodeReport] = None
     ad_library: Optional[AdLibraryReport] = None
-    visual_dna: Optional[VisualDNA] = None
-    comment_analysis: Optional[CommentAnalysis] = None
-    adjacency_report: Optional[AdjacencyReport] = None
     frameworks: Optional[FrameworksOutput] = None
     evidence_readiness: Optional[EvidenceReadiness] = None
     summary: str = ""

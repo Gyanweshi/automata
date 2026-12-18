@@ -3,8 +3,8 @@ id: instagram-mobile
 name: Instagram mobile search and research logins
 kind: script
 cost: free
-covers: ["script:scripts/bluestacks_instagram_search.py", "script:scripts/open-instagram-session.py", "dep:adb", "dep:ig-research-packages"]
-deps: ["adb", "ig-research-packages"]
+covers: ["script:scripts/bluestacks_instagram_search.py", "script:scripts/open-instagram-session.py", "dep:adb"]
+deps: ["adb"]
 audited: 2026-12-13
 sources_read: ["both scripts' help and docstrings", "memory: redroid Instagram mobile, check saved logins first"]
 inventory: python:scripts/bluestacks_instagram_search.py+scripts/open-instagram-session.py

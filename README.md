@@ -44,7 +44,7 @@ automata/
 │   ├── agency-housekeeper/        ← Workspace & vault retention hygiene
 │   └── [image, video, design...]  ← Image editing, generation, upscaling, slides
 │
-├── 🤖 agents/automata_core/       ← ig-research (CDP Instagram scraper used by agency-research)
+├── 🤖 agents/automata_core/       ← extract-pdf-images.js (same file as in tools/pdf_utils/)
 ├── 🔌 mcp/                        ← Agent-scoped Model Context Protocol manifests
 ├── 🛠️ scripts/                    ← One cross-platform toolchain: bootstrap, doctor, deps, schedule, run-agent
 ├── 🏷️ brands/                     ← Brand configuration template
@@ -77,7 +77,7 @@ tools and parts fit a request.
 | Agent / skill | 🎯 Role | What It Delivers |
 |---|---|---|
 | 🎛️ **Orchestrator** | Router | Onboards brands and routes research, storyboard, content, calendar and full-pipeline requests. |
-| 🔬 **Research** | Evidence Researcher | Competitor audits, social trends, audience sentiment, engagement benchmarks. |
+| 🔬 **Research** | Evidence Researcher | Competitor audits, social trends, audience sentiment, ad library audits. |
 | 💡 **Ideation** | Strategist | Problem framing, propositions and campaign concepts from sourced frameworks. |
 | 🎬 **Storyboard** | Visual Director | Scene plans, visual direction, image/video prompts, and 3D previz. |
 | ✍️ **Content** | Copywriter | Brand-voice captions, carousels, posts, articles and weekly calendars. |
@@ -240,11 +240,11 @@ py scripts\run-agent.py pipeline --brand example-brand --type carousel --topic "
 
 **Persistent Instagram Login Helper (Windows):**
 ```powershell
-# Open persistent CDP Chrome profile for one-time login:
-py scripts\open-instagram-session.py --cdp-port 9224 --wait
+# Open the Chrome window Instagram research works in; log in there once and keep it open:
+py scripts\open-instagram-session.py --wait
 
-# Run CDP-backed research:
-py scripts\run-agent.py research --brand example-brand --scraper cdp --platforms ig
+# Run Instagram research (default scraper: playwright, in that window):
+py scripts\run-agent.py research --brand example-brand --platforms ig
 ```
 
 </details>

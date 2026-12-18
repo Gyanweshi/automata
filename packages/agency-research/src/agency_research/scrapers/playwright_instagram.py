@@ -1,24 +1,117 @@
 """Instagram scraper using Playwright browser automation.
 
-Falls back gracefully on any per-handle error. Saves session cookies to
-~/.agency/ig_session.json so login only happens once. A manual-login mode can
-open a visible browser, let the user sign in once, and reuse the saved session
-on later runs.
+Works in the Chrome window that scripts/open-instagram-session.py opens (port 9224) when it is open:
+a real, logged-in Chrome that Instagram does not challenge. The scraper opens one tab there, closes it
+at the end and never copies the login out of Chrome.
+
+With no such window it starts Playwright's own Chromium. Instagram often shows that browser logged out
+(fewer posts) and asks it to prove it is not a robot at login. That browser saves its cookies to
+~/.agency/ig_session.json; a manual-login mode opens it visibly for a one-time sign-in.
+
+Falls back gracefully on any per-handle error.
 """
 from __future__ import annotations
 
 import json
 import logging
 import re
+import unicodedata
 import time
+import urllib.request
 from pathlib import Path
 from collections import Counter, defaultdict
+from datetime import datetime, timezone
 
-from agency_common.models import CompetitorAnalysis, PostData
+from agency_common.models import CompetitorAnalysis, PostComment, PostData
+
+from .social_parsers import parse_labelled_count
 
 logger = logging.getLogger(__name__)
 
 SESSION_PATH = Path.home() / ".agency" / "ig_session.json"
+# The debugging port of the Chrome window scripts/open-instagram-session.py opens (its --cdp-port default).
+DEFAULT_CHROME_PORT = 9224
+POST_LINKS = "a[href*='/p/'], a[href*='/reel/']"
+# Only a logged-in page links to messages; checked 2026-12-17 on the home, profile and post pages, both ways.
+LOGGED_IN_MARK = "a[href^='/direct/inbox']"
+LOGGED_OUT_PATHS = ("/accounts/login", "/challenge/", "/checkpoint/", "/accounts/suspended")
+_SHORTCODE_RE = re.compile(r"/(?:p|reel)/([^/?#]+)")
+# The post page embeds its first comments as JSON in <script type="application/json"> tags.
+COMMENT_SCRIPTS_JS = (
+    "els => els.map(e => e.textContent).filter(t => t.includes('comment_like_count'))"
+)
+# Mentions, tags, links and anything with a digit (giveaway order codes like ESODHHOTBG85) are not words.
+_NOT_WORDS = re.compile(r"(@[\w.]+|#\w+|https?://\S+|\S*\d\S*)")
+# A word has at least this many letters (vowel signs and other marks count with their letter).
+_MIN_WORD = 3
+# A one-word comment still counts when this many people liked it ("Tiffin💔😫", 294 likes).
+LIKED_SHORT_COMMENT = 20
+
+
+def _words(text: str) -> list[str]:
+    """Runs of letters plus the marks attached to them.
+
+    Python's \\w does not match combining marks (Unicode Mn/Mc), so a regex word splits Devanagari, Tamil and
+    other Indic words at every vowel sign: "बहुत अच्छा" would read as fragments too short to count, and a Hindi
+    comment as no words at all. Digits, underscores and punctuation such as the danda end a word.
+    """
+    words, current = [], []
+    for ch in text:
+        if ch.isalpha() or (current and unicodedata.category(ch).startswith("M")):
+            current.append(ch)
+        elif current:
+            words.append("".join(current))
+            current = []
+    if current:
+        words.append("".join(current))
+    return words
+
+
+def is_real_comment(text: str, likes: int = 0) -> bool:
+    """False for giveaway entries, bare @mentions and #tags, and emoji-only comments."""
+    words = [w for w in _words(_NOT_WORDS.sub(" ", text or "")) if len(w) >= _MIN_WORD]
+    return len(words) >= 2 or (len(words) == 1 and likes >= LIKED_SHORT_COMMENT)
+
+
+def comments_from_page_json(blobs: list[str]) -> list[PostComment]:
+    """The real comments in a post page's embedded JSON, once each, most liked first."""
+    found: dict[str, PostComment] = {}
+
+    def walk(obj):
+        if isinstance(obj, dict):
+            if "comment_like_count" in obj and "text" in obj:
+                key = str(obj.get("pk") or obj.get("id") or obj["text"])
+                likes = int(obj.get("comment_like_count") or 0)
+                if key not in found and is_real_comment(obj["text"], likes):
+                    stamp = obj.get("created_at")
+                    found[key] = PostComment(
+                        author=((obj.get("user") or {}).get("username") or ""),
+                        text=str(obj["text"]).strip(),
+                        likes=likes,
+                        posted_at=datetime.fromtimestamp(int(stamp), timezone.utc).date().isoformat() if stamp else "",
+                        replies=int(obj.get("child_comment_count") or 0),
+                    )
+            for value in obj.values():
+                walk(value)
+        elif isinstance(obj, list):
+            for value in obj:
+                walk(value)
+
+    for blob in blobs:
+        try:
+            walk(json.loads(blob))
+        except (ValueError, TypeError):
+            continue
+    return sorted(found.values(), key=lambda c: c.likes, reverse=True)
+
+
+def chrome_reachable(port: int) -> bool:
+    """True when a Chrome with remote debugging answers on this local port."""
+    try:
+        urllib.request.urlopen(f"http://127.0.0.1:{port}/json/version", timeout=2)  # nosec B310 - loopback only
+        return True
+    except OSError:
+        return False
 
 # Instagram's og:description / meta description on every post and reel page
 # follows this exact shape, e.g.:
@@ -63,10 +156,10 @@ def parse_og_description(text: str) -> dict:
 
 
 class PlaywrightInstagramScraper:
-    """Scrape Instagram via a real browser session (Playwright Chromium).
+    """Scrape Instagram in a real browser: the open Chrome window when there is one, else Playwright Chromium.
 
-    On first use, opens a visible browser for login if no saved session exists.
-    Subsequent runs reuse the saved session cookies — no re-login needed.
+    Playwright's own browser reuses the cookies saved in ~/.agency/ig_session.json, so a login made there
+    once is kept; the Chrome window keeps its own login.
     """
 
     def __init__(
@@ -77,6 +170,9 @@ class PlaywrightInstagramScraper:
         headless: bool = True,
         manual_login: bool = False,
         post_dwell_seconds: float = 1.5,
+        evidence_screenshots: str = "failures",
+        chrome_port: int = DEFAULT_CHROME_PORT,
+        scroll_pause_seconds: float = 1.5,
     ):
         self.username = username
         self.password = password
@@ -87,6 +183,15 @@ class PlaywrightInstagramScraper:
         # og:description meta tag. Bump this if captions/likes come back
         # empty on a slow connection.
         self.post_dwell_seconds = post_dwell_seconds
+        # "failures": screenshot a profile only when its counts could not be read (login wall, count missing);
+        # "all": every profile. The agent sets evidence_dir per run; None means no screenshots.
+        self.evidence_screenshots = evidence_screenshots
+        self.evidence_dir: Path | None = None
+        # Work in the Chrome window on this port when it is open; 0 = always start Playwright's own browser.
+        self.chrome_port = chrome_port
+        # Wait after each scroll of a profile or hashtag grid for the next posts to load.
+        self.scroll_pause_seconds = scroll_pause_seconds
+        self.attached = False  # True while working in a tab of the open Chrome window
         self._browser = None
         self._context = None
         self._page = None
@@ -98,6 +203,21 @@ class PlaywrightInstagramScraper:
     def _start(self):
         from playwright.sync_api import sync_playwright
         self._pw = sync_playwright().start()
+        if self.chrome_port and chrome_reachable(self.chrome_port):
+            # A new tab in the user's logged-in Chrome. Its cookies stay in Chrome: nothing is saved or copied.
+            self._browser = self._pw.chromium.connect_over_cdp(f"http://127.0.0.1:{self.chrome_port}")
+            self._context = self._browser.contexts[0] if self._browser.contexts else self._browser.new_context()
+            self._page = self._context.new_page()
+            self.attached = True
+            logger.info("Instagram: working in the open Chrome window (port %d).", self.chrome_port)
+            return
+        if self.chrome_port:
+            logger.warning(
+                "Instagram: no Chrome window on port %d, so Playwright's own browser is used. Instagram shows it "
+                "logged out, and then nothing is read. Open the window with "
+                "`python scripts/open-instagram-session.py`, log in once and keep it open.",
+                self.chrome_port,
+            )
         self._browser = self._pw.chromium.launch(
             headless=self.headless,
             args=["--no-sandbox", "--disable-setuid-sandbox"],
@@ -116,6 +236,18 @@ class PlaywrightInstagramScraper:
         self._page = self._context.new_page()
 
     def _stop(self):
+        if self.attached:
+            # Close only the tab this run opened. The Chrome window, its other tabs and its login stay.
+            try:
+                if self._page:
+                    self._page.close()
+            except Exception as exc:
+                logger.debug(f"Closing the research tab failed: {exc}")
+            if hasattr(self, "_pw"):
+                self._pw.stop()
+            self._browser = self._context = self._page = None
+            self.attached = False
+            return
         if self._context:
             try:
                 SESSION_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -192,8 +324,37 @@ class PlaywrightInstagramScraper:
 
         return True
 
+    def _login_required(self, handle: str) -> CompetitorAnalysis:
+        """Nothing was read: marked gated, so the report and the evidence check never count it as read.
+
+        Instagram research needs the logged-in Chrome window; Playwright's own browser is shown logged out.
+        """
+        if not getattr(self, "_login_warned", False):
+            self._login_warned = True
+            if self.attached:
+                logger.warning("Instagram: the Chrome window on port %d is not logged in, so nothing was read. "
+                               "Log in to Instagram in that window, keep it open and run the research again.",
+                               self.chrome_port)
+            else:
+                logger.warning("Instagram: nothing was read. Instagram research needs the logged-in Chrome window: "
+                               "run `python scripts/open-instagram-session.py`, log in once, keep the window open "
+                               "and run the research again.")
+        return CompetitorAnalysis(handle=handle, platform="instagram", bio="Error: login required",
+                                  scrape_status="gated")
+
     def _is_logged_in(self, page) -> bool:
-        return "accounts/login" not in page.url and not page.query_selector('input[name="username"]')
+        """True only when the page shows the logged-in navigation (the link to messages).
+
+        Logged-out pages have no username box until "Log in" is clicked, so the box alone said "logged in" on them;
+        robot-check and suspended pages are not logged in either.
+        """
+        if any(part in page.url for part in LOGGED_OUT_PATHS):
+            return False
+        try:
+            page.wait_for_selector(LOGGED_IN_MARK, state="attached", timeout=5000)
+            return True
+        except Exception:
+            return False
 
     def _wait_for_manual_login(self, page, timeout_seconds: int = 300) -> bool:
         """Wait for a human to complete Instagram login in the visible browser."""
@@ -233,15 +394,14 @@ class PlaywrightInstagramScraper:
         try:
             self._start()
             if not self._ensure_logged_in():
-                return CompetitorAnalysis(handle=handle, platform="instagram", bio="Error: login required")
+                return self._login_required(handle)
 
             url = f"https://www.instagram.com/{handle}/"
             self._page.goto(url, wait_until="domcontentloaded", timeout=30000)
             time.sleep(2)
 
             # Extract from meta tags / page JSON
-            data = self._extract_profile_json(handle)
-            return data
+            return self._read_profile(handle)
         except Exception as exc:
             logger.error(f"Playwright profile scrape failed for @{handle}: {exc}")
             return CompetitorAnalysis(handle=handle, platform="instagram", bio=f"Error: {exc}")
@@ -315,10 +475,7 @@ class PlaywrightInstagramScraper:
         try:
             self._start()
             if not self._ensure_logged_in():
-                for h in competitor_handles:
-                    competitors.append(CompetitorAnalysis(
-                        handle=h.lstrip("@"), platform="instagram", bio="Error: login required"
-                    ))
+                competitors = [self._login_required(h.lstrip("@")) for h in competitor_handles]
                 return competitors, hashtag_posts
 
             # Scrape each competitor profile + posts
@@ -328,23 +485,8 @@ class PlaywrightInstagramScraper:
                     url = f"https://www.instagram.com/{handle}/"
                     self._page.goto(url, wait_until="domcontentloaded", timeout=30000)
                     time.sleep(2)
-                    analysis = self._extract_profile_json(handle)
-                    posts = self._extract_posts_from_page(handle, post_count)
-                    if posts:
-                        analysis.top_posts = posts[:5]
-                        analysis.avg_likes = sum(p.likes for p in posts) / len(posts)
-                        analysis.avg_comments = sum(p.comments for p in posts) / len(posts)
-                        if analysis.follower_count and analysis.follower_count > 0:
-                            analysis.avg_engagement_rate = (
-                                (analysis.avg_likes + analysis.avg_comments)
-                                / analysis.follower_count * 100
-                            )
-                        all_tags = [t for p in posts for t in p.hashtags]
-                        analysis.top_hashtags = [t for t, _ in Counter(all_tags).most_common(10)]
-                        type_counts: dict = defaultdict(int)
-                        for p in posts:
-                            type_counts[p.media_type or "unknown"] += 1
-                        analysis.content_types = dict(type_counts)
+                    analysis = self._read_profile(handle)
+                    self._add_posts(analysis, self._extract_posts_from_page(handle, post_count))
                     competitors.append(analysis)
                 except Exception as exc:
                     logger.error(f"Failed scraping @{handle}: {exc}")
@@ -381,32 +523,16 @@ class PlaywrightInstagramScraper:
         try:
             self._start()
             if not self._ensure_logged_in():
-                return CompetitorAnalysis(handle=handle, platform="instagram", bio="Error: login required")
+                return self._login_required(handle)
 
             # Profile
             url = f"https://www.instagram.com/{handle}/"
             self._page.goto(url, wait_until="domcontentloaded", timeout=30000)
             time.sleep(2)
-            analysis = self._extract_profile_json(handle)
+            analysis = self._read_profile(handle)
 
             # Posts
-            posts = self._extract_posts_from_page(handle, post_count)
-            if posts:
-                analysis.top_posts = posts[:5]
-                analysis.avg_likes = sum(p.likes for p in posts) / len(posts)
-                analysis.avg_comments = sum(p.comments for p in posts) / len(posts)
-                if analysis.follower_count and analysis.follower_count > 0:
-                    analysis.avg_engagement_rate = (
-                        (analysis.avg_likes + analysis.avg_comments)
-                        / analysis.follower_count * 100
-                    )
-                all_tags = [t for p in posts for t in p.hashtags]
-                analysis.top_hashtags = [t for t, _ in Counter(all_tags).most_common(10)]
-                type_counts: dict = defaultdict(int)
-                for p in posts:
-                    type_counts[p.media_type or "unknown"] += 1
-                analysis.content_types = dict(type_counts)
-
+            self._add_posts(analysis, self._extract_posts_from_page(handle, post_count))
             return analysis
         except Exception as exc:
             logger.error(f"Playwright competitor analysis failed for @{handle}: {exc}")
@@ -417,6 +543,47 @@ class PlaywrightInstagramScraper:
     # ------------------------------------------------------------------
     # Internal extraction helpers
     # ------------------------------------------------------------------
+
+    @staticmethod
+    def _add_posts(analysis: CompetitorAnalysis, posts: list[PostData]) -> None:
+        """Keep every post read (grid order: pinned, then newest) and the averages, hashtags and formats."""
+        if not posts:
+            return
+        analysis.top_posts = posts
+        analysis.avg_likes = sum(p.likes for p in posts) / len(posts)
+        analysis.avg_comments = sum(p.comments for p in posts) / len(posts)
+        all_tags = [t for p in posts for t in p.hashtags]
+        analysis.top_hashtags = [t for t, _ in Counter(all_tags).most_common(10)]
+        type_counts: dict = defaultdict(int)
+        for p in posts:
+            type_counts[p.media_type or "unknown"] += 1
+        analysis.content_types = dict(type_counts)
+
+    def _read_profile(self, handle: str) -> CompetitorAnalysis:
+        """Read the open profile page: record what it said and when, and screenshot it when the read failed."""
+        seen_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        analysis = self._extract_profile_json(handle)
+        if analysis.follower_count > 0:
+            analysis.scrape_status = "ok"  # a login pop-up over a profile that still shows its counts is fine
+        else:
+            analysis.scrape_status = "partial" if self._is_logged_in(self._page) else "gated"
+        analysis.profile_seen_at = seen_at
+        if analysis.scrape_status != "ok" or self.evidence_screenshots == "all":
+            analysis.evidence_screenshot = self._save_evidence(handle)
+        return analysis
+
+    def _save_evidence(self, handle: str) -> str:
+        """Save a JPEG of the visible page to evidence_dir; return its path, or "" when not saving or it failed."""
+        if self.evidence_dir is None:
+            return ""
+        path = Path(self.evidence_dir) / f"instagram-{re.sub(r'[^A-Za-z0-9._-]', '_', handle)}.jpg"
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            self._page.screenshot(path=str(path), type="jpeg", quality=60)
+        except Exception as exc:
+            logger.warning(f"Evidence screenshot failed for @{handle}: {exc}")
+            return ""
+        return str(path)
 
     def _extract_profile_json(self, handle: str) -> CompetitorAnalysis:
         """Try to pull profile stats from the page's inline JSON or meta tags."""
@@ -461,27 +628,34 @@ class PlaywrightInstagramScraper:
             if os.environ.get("AGENCY_DEBUG") == "1":
                 logging.getLogger(__name__).error(e, exc_info=True)
 
-        # Fallback: meta description often has "X Followers, Y Following, Z Posts"
-        if followers == 0:
-            try:
-                desc = page.evaluate(
-                    "() => document.querySelector('meta[name=\"description\"]')?.content || ''"
-                )
-                import re
-                m = re.search(r"([\d,]+)\s+Followers", desc or "")
-                if m:
-                    followers = int(m.group(1).replace(",", ""))
-                m2 = re.search(r"([\d,]+)\s+Following", desc or "")
-                if m2:
-                    following = int(m2.group(1).replace(",", ""))
-                m3 = re.search(r"([\d,]+)\s+Posts", desc or "")
-                if m3:
-                    post_count = int(m3.group(1).replace(",", ""))
-            except Exception as e:
-                import os
-                import logging
-                if os.environ.get("AGENCY_DEBUG") == "1":
-                    logging.getLogger(__name__).error(e, exc_info=True)
+        # Counts come abbreviated (133K, 1.2M), so read them with the shared reader. Prefer the visible header
+        # ("133K followers\n17 following"): the meta description ("134K Followers, 20 Following, 2,924 Posts - ...")
+        # can be an older copy that nobody sees, so it is only the fallback and its evidence says so.
+        source_text = ""
+        try:
+            desc = page.evaluate(
+                "() => document.querySelector('meta[name=\"description\"]')?.content || ''"
+            ) or ""
+            head = desc.split(" - ")[0].strip()[:200]
+            if re.search(r"followers", head, re.I):
+                source_text = f"page metadata: {head}"
+            if followers == 0:
+                followers = parse_labelled_count(desc, "followers")
+                following = parse_labelled_count(desc, "following")
+                post_count = parse_labelled_count(desc, "posts")
+            header = page.evaluate("() => document.querySelector('header')?.innerText || ''") or ""
+            if parse_labelled_count(header, "followers"):
+                followers = parse_labelled_count(header, "followers")
+                following = parse_labelled_count(header, "following") or following
+                post_count = parse_labelled_count(header, "posts") or post_count
+                count_lines = [line.strip() for line in header.splitlines()
+                               if re.search(r"\d.*\b(followers|following|posts)\b", line, re.I)]
+                source_text = " · ".join(count_lines)[:200]
+        except Exception as e:
+            import os
+            import logging
+            if os.environ.get("AGENCY_DEBUG") == "1":
+                logging.getLogger(__name__).error(e, exc_info=True)
 
         return CompetitorAnalysis(
             handle=handle,
@@ -490,6 +664,7 @@ class PlaywrightInstagramScraper:
             following_count=following,
             post_count=post_count,
             bio=bio,
+            profile_source_text=source_text,
         )
 
     def _dig(self, obj, key: str):
@@ -514,24 +689,14 @@ class PlaywrightInstagramScraper:
         """
         page = self._page
         posts: list[PostData] = []
+        grid_url = page.url
         try:
-            # Collect post + reel links from the grid
-            page.wait_for_selector("a[href*='/p/'], a[href*='/reel/']", timeout=10000)
-            links = page.eval_on_selector_all(
-                "a[href*='/p/'], a[href*='/reel/']",
-                "els => els.map(e => e.href)"
-            )
-            seen = set()
-            unique_links = []
-            for link in links:
-                if link not in seen:
-                    seen.add(link)
-                    unique_links.append(link)
+            unique_links = self._collect_post_links(count)
         except Exception as exc:
             logger.debug(f"Post link collection from profile page failed: {exc}")
             return posts
 
-        for link in unique_links[:count]:
+        for link in unique_links:
             shortcode = link.rstrip("/").split("/")[-1]
             media_type = "Reel" if "/reel/" in link else "Image"
             post = PostData(
@@ -556,17 +721,47 @@ class PlaywrightInstagramScraper:
                 post.comments = parsed["comments"]
                 post.timestamp = parsed["timestamp"]
                 post.hashtags = [w.lstrip("#") for w in parsed["caption"].split() if w.startswith("#")]
+                post.top_comments = comments_from_page_json(
+                    page.eval_on_selector_all("script[type='application/json']", COMMENT_SCRIPTS_JS))
             except Exception as exc:
                 logger.debug(f"Failed to read post detail for {link}: {exc}")
             posts.append(post)
 
-        # Return to the profile page so any subsequent grid reads stay valid.
+        # Return to the grid (profile or hashtag page) so any subsequent grid reads stay valid.
         try:
-            page.goto(f"https://www.instagram.com/{handle}/", wait_until="domcontentloaded", timeout=30000)
+            page.goto(grid_url, wait_until="domcontentloaded", timeout=30000)
         except Exception as exc:
-            logger.debug(f"Failed to return to profile page for @{handle}: {exc}")
+            logger.debug(f"Failed to return to the grid for {handle}: {exc}")
 
         return posts
+
+    def _collect_post_links(self, count: int, max_idle_scrolls: int = 3) -> list[str]:
+        """Post and reel links on the open grid, scrolling down until `count` are found.
+
+        Stops early when `max_idle_scrolls` scrolls in a row load nothing new: the account has no more posts,
+        or a login wall stopped the grid. Links are kept once per post, in grid order.
+        """
+        page = self._page
+        page.wait_for_selector(POST_LINKS, timeout=10000)
+        links: list[str] = []
+        seen: set[str] = set()
+        idle = 0
+        while True:
+            before = len(links)
+            for href in page.eval_on_selector_all(POST_LINKS, "els => els.map(e => e.href)"):
+                match = _SHORTCODE_RE.search(href or "")
+                if match and match.group(1) not in seen:
+                    seen.add(match.group(1))
+                    links.append(href)
+            if len(links) >= count:
+                break
+            idle = idle + 1 if len(links) == before else 0
+            if idle >= max_idle_scrolls:
+                logger.info("Instagram grid stopped at %d of %d posts.", len(links), count)
+                break
+            page.evaluate("() => window.scrollTo(0, document.body.scrollHeight)")
+            time.sleep(self.scroll_pause_seconds)
+        return links[:count]
 
     def _extract_hashtag_posts(self, tag: str, count: int) -> list[PostData]:
         """Extract visible post links from a hashtag explore page."""

@@ -1,18 +1,22 @@
 """ResearchAgent — orchestrates scrapers and analyzers for a brand.
 
-Five-step deep research pipeline:
+Deep research steps:
   1. Listening node   — Reddit, YouTube RSS, X/Twitter community posts
   2. Meta Ad Library  — active ads running 30+ days (what converts)
-  3. Visual DNA       — aesthetic trend analysis and pattern interrupt opportunity
-  4. Comment analysis — LLM-extracted fears, questions, knowledge gaps, content pillars
-  5. Adjacency map    — cross-industry narrative/visual trends bleeding into the category
+
+Steps 3-5 (visual DNA, comment analysis, adjacency map) were removed on 2026-12-17. They sent an LLM captions and like
+counts, or only industry names, and reported colour palettes, audience psychology and "current" trends from them.
+Visual style, what customers say and other industries' campaigns are read from real images, comments and web sources
+in the session (skills/agency-research/SKILL.md).
 """
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import logging
+import re
 from collections import Counter
 from datetime import datetime
+from pathlib import Path
 from typing import Callable, TypeVar
 
 from agency_common.config import AgencyConfig
@@ -20,27 +24,20 @@ from agency_common.decide import DecisionLog
 from agency_common.evidence_gate import assess_evidence
 from agency_common.models import (
     AdLibraryReport,
-    AdjacencyReport,
     BrandProfile,
-    CommentAnalysis,
     ListeningNodeReport,
     PlatformResearch,
     PostData,
     ResearchOutput,
-    VisualDNA,
 )
 from .frameworks import FrameworkOrchestrator
 from .analyzers import (
-    AdjacencyMapper,
-    CommentAnalyzer,
     CompetitorAnalyzer,
     SentimentAnalyzer,
     TrendAnalyzer,
-    VisualAnalyzer,
 )
 from .scrapers import (
     BrowserActInstagramScraper,
-    CDPInstagramScraper,
     CommunityListener,
     FacebookScraper,
     LinkedInScraper,
@@ -48,14 +45,41 @@ from .scrapers import (
     PlaywrightInstagramScraper,
 )
 from .scrapers.page_fetch import PageFetcher, make_fetcher
+from .scrapers.playwright_instagram import DEFAULT_CHROME_PORT
 
 LOGGER = logging.getLogger(__name__)
 T = TypeVar("T")
 
+_POST_OWNER = re.compile(r"instagram\.com/([A-Za-z0-9._]+)/(?:p|reel|tv)/")
+
+
+def instagram_post_owner(url: str) -> str:
+    """The account named in a post link (instagram.com/<owner>/reel/<id>/); empty for /p/<id>/ links."""
+    match = _POST_OWNER.search(url or "")
+    return match.group(1) if match and match.group(1) not in ("p", "reel", "tv") else ""
+
+
+def _is_joint(post: PostData, handle: str) -> bool:
+    """A post on the competitor's grid that another account posted (a collab)."""
+    return bool(post.owner) and post.owner.lower() != handle.lstrip("@").lower()
+
+
+def _joint_posts_line(competitors) -> str:
+    """One summary line naming, per competitor, the posts another account owns."""
+    found = []
+    for c in competitors:
+        owners = sorted({p.owner for p in c.top_posts if _is_joint(p, c.handle)})
+        joint = sum(_is_joint(p, c.handle) for p in c.top_posts)
+        if joint:
+            names = ", ".join(f"@{o}" for o in owners)
+            found.append(f"@{c.handle.lstrip('@')} {joint} of {len(c.top_posts)} ({names})")
+    if not found:
+        return ""
+    return ("**Joint posts** (on the competitor's grid, posted by another account): " + "; ".join(found) + ".")
+
 INSTAGRAM_SCRAPERS = {
     "playwright": PlaywrightInstagramScraper,
     "browser-act": BrowserActInstagramScraper,
-    "cdp": CDPInstagramScraper,
 }
 
 
@@ -66,7 +90,7 @@ class ResearchAgent:
         self,
         config: AgencyConfig | None = None,
         dry_run: bool = False,
-        scraper: str = "cdp",
+        scraper: str = "playwright",
         browser_act_proxy_region: str | None = None,
         instagram_login_mode: str = "auto",
         browser_act_mode: str = "stealth",
@@ -75,8 +99,17 @@ class ResearchAgent:
         browser_act_browser: str | None = None,
         social_backend: str | None = None,
         social_login_mode: str = "auto",
+        evidence_screenshots: str = "failures",
+        workspace_root: str | Path | None = None,
+        chrome_port: int = DEFAULT_CHROME_PORT,
+        hashtag_pages: bool = False,
     ):
         self.config = config or AgencyConfig.from_env()
+        # Instagram hashtag pages show a mix of old popular posts from any account, and hashtags no longer bring
+        # reach (Mosseri; Socialinsider). Off by default: they took 3 of 5 minutes of a two-competitor run.
+        self.hashtag_pages = hashtag_pages
+        # Where scrapers save evidence screenshots (workspace/<brand>/research/evidence/<run_id>/).
+        self.workspace_root = workspace_root
         self.dry_run = dry_run
         self.browser_act_proxy_region = browser_act_proxy_region or self.config.browser_act_proxy_region or ""
         self.instagram_login_mode = instagram_login_mode
@@ -84,7 +117,7 @@ class ResearchAgent:
         self.browser_act_session_name = browser_act_session_name or self.config.browser_act_session_name or ""
         self.browser_act_browser = browser_act_browser or self.config.browser_act_browser or ""
 
-        ig_cls = INSTAGRAM_SCRAPERS.get(scraper, CDPInstagramScraper)
+        ig_cls = INSTAGRAM_SCRAPERS.get(scraper, PlaywrightInstagramScraper)
         if ig_cls is BrowserActInstagramScraper:
             self.ig = ig_cls(
                 dry_run=dry_run,
@@ -93,13 +126,13 @@ class ResearchAgent:
                 session_name=self.browser_act_session_name or None,
                 browser=self.browser_act_browser or None,
             )
-        elif ig_cls is CDPInstagramScraper:
-            self.ig = ig_cls(dry_run=dry_run)
         elif scraper == "playwright":
             self.ig = ig_cls(
                 dry_run=dry_run,
                 manual_login=self.instagram_login_mode == "manual",
                 post_dwell_seconds=playwright_post_dwell_seconds,
+                evidence_screenshots=evidence_screenshots,
+                chrome_port=chrome_port,
             )
         else:
             self.ig = ig_cls(dry_run=dry_run)
@@ -130,26 +163,6 @@ class ResearchAgent:
         self.trend_analyzer = TrendAnalyzer()
         self.sentiment_analyzer = SentimentAnalyzer()
 
-        # Steps 3–5 analyzers
-        self.visual_analyzer = VisualAnalyzer(
-            anthropic_api_key=self.config.anthropic_api_key,
-            openai_api_base=self.config.openai_api_base,
-            openai_api_key=self.config.openai_api_key,
-            dry_run=dry_run,
-        )
-        self.comment_analyzer = CommentAnalyzer(
-            anthropic_api_key=self.config.anthropic_api_key,
-            openai_api_base=self.config.openai_api_base,
-            openai_api_key=self.config.openai_api_key,
-            dry_run=dry_run,
-        )
-        self.adjacency_mapper = AdjacencyMapper(
-            anthropic_api_key=self.config.anthropic_api_key,
-            openai_api_base=self.config.openai_api_base,
-            openai_api_key=self.config.openai_api_key,
-            dry_run=dry_run,
-        )
-
         # Step 6: Framework analysis layer
         self.framework_orchestrator = FrameworkOrchestrator(dry_run=dry_run)
 
@@ -171,9 +184,6 @@ class ResearchAgent:
         post_count: int = 20,
         enable_listening: bool | None = None,
         enable_ads: bool | None = None,
-        enable_visual_dna: bool | None = None,
-        enable_comments: bool | None = None,
-        enable_adjacencies: bool | None = None,
         parallel: bool = False,
         max_workers: int = 4,
     ) -> ResearchOutput:
@@ -188,9 +198,6 @@ class ResearchAgent:
             post_count: posts per competitor
             enable_listening: Step 1 — community listening node
             enable_ads: Step 2 — Meta Ad Library audit
-            enable_visual_dna: Step 3 — visual DNA extraction
-            enable_comments: Step 4 — LLM comment analysis
-            enable_adjacencies: Step 5 — cross-industry adjacency map
             parallel: run independent platform/source/analyzer jobs concurrently
             max_workers: upper bound for concurrent jobs when parallel is enabled
         """
@@ -205,9 +212,6 @@ class ResearchAgent:
             brand.community.subreddits or brand.community.youtube_channels or brand.community.x_lists
         )
         do_ads = enable_ads if enable_ads is not None else bool(brand.meta_ads.keywords)
-        do_visual_dna = enable_visual_dna if enable_visual_dna is not None else True
-        do_comments = enable_comments if enable_comments is not None else True
-        do_adjacencies = enable_adjacencies if enable_adjacencies is not None else bool(brand.adjacent_industries)
 
         if platforms is None:
             platforms = []
@@ -220,6 +224,7 @@ class ResearchAgent:
         platform_results: dict[str, PlatformResearch] = {}
         all_posts: list[PostData] = []
         self._current_max_workers = max_workers
+        self._current_run_id = run_id
 
         # ---- Platform scraping (existing pipeline) ----
         platform_tasks: dict[str, Callable[[], PlatformResearch]] = {}
@@ -238,11 +243,15 @@ class ResearchAgent:
                 for name, task in platform_tasks.items()
             }
 
+        # Posts from the competitors' own pages; all_posts adds hashtag-page posts, which any account made.
+        competitor_posts: list[PostData] = []
         for research in platform_results.values():
             all_posts += research.raw_posts
+            for analysis in research.competitors:
+                competitor_posts += analysis.top_posts
 
         cross_trends = self.trend_analyzer.trending_hashtags(all_posts, top_n=20)
-        cross_themes = self.trend_analyzer.content_themes(all_posts, top_n=10)
+        cross_themes = self.trend_analyzer.content_themes(competitor_posts, top_n=10)
 
         # ---- Step 1: Listening node ----
         listening_node: ListeningNodeReport | None = None
@@ -276,39 +285,6 @@ class ResearchAgent:
             listening_node = source_results.get("listening_node") if do_listening else None
             ad_library = source_results.get("ad_library") if do_ads else None
 
-        # ---- Step 3: Visual DNA ----
-        visual_dna: VisualDNA | None = None
-        # ---- Step 4: Comment / audience analysis ----
-        comment_analysis: CommentAnalysis | None = None
-        # ---- Step 5: Adjacency mapping ----
-        adjacency_report: AdjacencyReport | None = None
-        analysis_tasks: dict[str, Callable[[], VisualDNA | CommentAnalysis | AdjacencyReport]] = {}
-        if do_visual_dna and all_posts:
-            LOGGER.info("Step 3: Extracting visual DNA from %d posts", len(all_posts))
-            analysis_tasks["visual_dna"] = lambda: self.visual_analyzer.analyze(all_posts)
-        if do_comments and all_posts:
-            LOGGER.info("Step 4: Running LLM comment analysis on %d posts", len(all_posts))
-            analysis_tasks["comment_analysis"] = lambda: self.comment_analyzer.analyze(
-                posts=all_posts,
-                subject=f"{brand.name} — {brand.audience.primary}",
-            )
-        if do_adjacencies:
-            LOGGER.info("Step 5: Mapping cross-industry adjacencies for %s", brand.slug)
-            analysis_tasks["adjacency_report"] = lambda: self.adjacency_mapper.map(
-                primary_category=brand.name,
-                adjacent_industries=brand.adjacent_industries,
-            )
-
-        if analysis_tasks:
-            analysis_results = (
-                self._run_named_tasks(analysis_tasks, max_workers=max_workers)
-                if parallel
-                else {name: task() for name, task in analysis_tasks.items()}
-            )
-            visual_dna = analysis_results.get("visual_dna") if do_visual_dna else None
-            comment_analysis = analysis_results.get("comment_analysis") if do_comments else None
-            adjacency_report = analysis_results.get("adjacency_report") if do_adjacencies else None
-
         # ---- Step 6: Framework analysis layer ----
         LOGGER.info("Step 6: Running framework analysis layer for %s", brand.slug)
         frameworks_output = self.framework_orchestrator.run(
@@ -320,9 +296,6 @@ class ResearchAgent:
                 cross_platform_themes=cross_themes,
                 listening_node=listening_node,
                 ad_library=ad_library,
-                visual_dna=visual_dna,
-                comment_analysis=comment_analysis,
-                adjacency_report=adjacency_report,
             ),
             brand=brand,
         )
@@ -335,18 +308,12 @@ class ResearchAgent:
             cross_platform_themes=cross_themes,
             listening_node=listening_node,
             ad_library=ad_library,
-            visual_dna=visual_dna,
-            comment_analysis=comment_analysis,
-            adjacency_report=adjacency_report,
             frameworks=frameworks_output,
             summary=self._generate_summary(
                 brand,
                 platform_results,
                 listening_node=listening_node,
                 ad_library=ad_library,
-                visual_dna=visual_dna,
-                comment_analysis=comment_analysis,
-                adjacency_report=adjacency_report,
             ),
         )
 
@@ -365,29 +332,37 @@ class ResearchAgent:
 
     def _research_instagram(self, brand: BrandProfile, post_count: int) -> PlatformResearch:
         ig_config = brand.platforms.instagram
-        hashtags = ig_config.hashtag_groups.niche[:3] if ig_config else []
+        hashtags = ig_config.hashtag_groups.niche[:3] if ig_config and self.hashtag_pages else []
 
         if hasattr(self.ig, "max_workers"):
             self.ig.max_workers = max(1, getattr(self, "_current_max_workers", 4))
+        if hasattr(self.ig, "evidence_dir"):
+            root = Path(self.workspace_root or self.config.workspace)
+            self.ig.evidence_dir = root / brand.slug / "research" / "evidence" / getattr(self, "_current_run_id", "run")
 
         competitors, hashtag_posts = self.ig.research_brand(
             competitor_handles=brand.competitors.instagram,
             hashtags=hashtags,
             post_count=post_count,
         )
-        all_posts: list[PostData] = []
+        competitor_posts: list[PostData] = []
         for a in competitors:
-            all_posts += a.top_posts
-        all_posts += hashtag_posts
+            for post in a.top_posts:
+                post.owner = post.owner or instagram_post_owner(post.url)
+            competitor_posts += a.top_posts
+        # Hashtag-page posts come from any account (some years old): they count toward the hashtag table only,
+        # never toward what the competitors post or how their captions read.
+        all_posts = competitor_posts + hashtag_posts
 
         return PlatformResearch(
             platform="instagram",
             scraped_at=datetime.utcnow().isoformat(),
             competitors=competitors,
             trending_hashtags=self.trend_analyzer.trending_hashtags(all_posts),
-            content_themes=self.trend_analyzer.content_themes(all_posts),
-            sentiment=self.sentiment_analyzer.analyze_posts(all_posts),
-            raw_posts=all_posts[:100],
+            content_themes=self.trend_analyzer.content_themes(competitor_posts),
+            sentiment=self.sentiment_analyzer.analyze_posts(competitor_posts),
+            # Every post: each competitor passes on all it read, so a cap would drop the hashtag posts added last.
+            raw_posts=all_posts,
         )
 
     def _research_linkedin(
@@ -490,27 +465,19 @@ class ResearchAgent:
         results: dict[str, PlatformResearch],
         listening_node: ListeningNodeReport | None = None,
         ad_library: AdLibraryReport | None = None,
-        visual_dna: VisualDNA | None = None,
-        comment_analysis: CommentAnalysis | None = None,
-        adjacency_report: AdjacencyReport | None = None,
     ) -> str:
         parts = [f"# Research Summary: {brand.name}\n"]
 
         # ---- Platform sections ----
         for platform, research in results.items():
             comp_count = len(research.competitors)
-            post_count = len(research.raw_posts)
-            parts.append(f"## {platform.capitalize()} ({comp_count} competitors, {post_count} posts)\n")
-
-            active = [c for c in research.competitors if c.avg_engagement_rate > 0]
-            if active:
-                top = max(active, key=lambda c: c.avg_engagement_rate)
-                parts.append(
-                    f"**Highest engagement**: {top.handle} "
-                    f"({top.avg_engagement_rate:.2%} avg) — "
-                    f"{top.follower_count:,} followers, "
-                    f"posting {top.posting_frequency or 'unknown frequency'}."
-                )
+            # Posts read from each competitor's own page; raw_posts also holds posts from hashtag pages,
+            # which any account can have made.
+            competitor_posts = [(c.handle, p) for c in research.competitors for p in c.top_posts]
+            other_count = max(0, len(research.raw_posts) - len(competitor_posts))
+            heading = f"## {platform.capitalize()} ({comp_count} competitors, {len(competitor_posts)} competitor posts"
+            heading += f", {other_count} from hashtag pages)\n" if other_count else ")\n"
+            parts.append(heading)
 
             format_counter: Counter = Counter()
             for c in research.competitors:
@@ -525,6 +492,16 @@ class ResearchAgent:
                 themes = [t.theme for t in research.content_themes[:6]]
                 parts.append(f"**Competitor content themes**: {', '.join(themes)}.")
 
+            joint = _joint_posts_line(research.competitors)
+            if joint:
+                parts.append(joint)
+
+            read = [(post, c) for handle, post in competitor_posts for c in post.top_comments
+                    if c.author.lower() != handle.lstrip("@").lower()]
+            if read:
+                parts.append(f"**Comments read**: {len(read)} real comments on "
+                             f"{len({post.url for post, _ in read})} posts (in the research note).")
+
             if research.trending_hashtags:
                 rising = [h for h in research.trending_hashtags if h.trend_direction == "rising"]
                 stable = [h for h in research.trending_hashtags if h.trend_direction == "stable"]
@@ -533,16 +510,22 @@ class ResearchAgent:
                 if stable:
                     parts.append(f"**Established tags**: {', '.join(h.tag for h in stable[:5])}.")
 
-            top_posts = sorted(research.raw_posts, key=lambda p: p.likes + p.comments * 3, reverse=True)[:3]
+            # Ranked by likes as the page shows them; a boosted post ranks here too, so this is not "best performing".
+            # Competitor posts only: a hashtag page's top post belongs to some other account.
+            top_posts = sorted(competitor_posts, key=lambda hp: (hp[1].likes, hp[1].comments), reverse=True)[:3]
             if top_posts:
-                parts.append("\n**Top performing posts:**")
-                for post in top_posts:
+                parts.append("\n**Most liked competitor posts:**")
+                for handle, post in top_posts:
                     snippet = post.caption[:120].replace("\n", " ").strip()
                     if len(post.caption) > 120:
                         snippet += "..."
+                    link = f" {post.url}" if post.url else ""
+                    who = f"@{handle.lstrip('@')}"
+                    if _is_joint(post, handle):
+                        who += f" (joint post, posted by @{post.owner})"
                     parts.append(
-                        f"- {post.likes:,} likes / {post.comments:,} comments "
-                        f"[{post.media_type or 'post'}]: \"{snippet}\""
+                        f"- {who}, {post.likes:,} likes / {post.comments:,} comments "
+                        f"[{post.media_type or 'post'}]: \"{snippet}\"{link}"
                     )
 
             parts.append("")
@@ -589,52 +572,5 @@ class ResearchAgent:
                 parts.append("")
             if ad_library.top_ctas:
                 parts.append(f"**Dominant CTAs**: {', '.join(ad_library.top_ctas[:4])}\n")
-
-        # ---- Step 3: Visual DNA ----
-        if visual_dna and visual_dna.dominant_aesthetic:
-            parts.append("## Visual DNA\n")
-            parts.append(f"**Dominant aesthetic**: {visual_dna.dominant_aesthetic}")
-            if visual_dna.color_palette_trend:
-                parts.append(f"**Color direction**: {visual_dna.color_palette_trend}")
-            if visual_dna.pacing_trend:
-                parts.append(f"**Content pacing**: {visual_dna.pacing_trend}")
-            if visual_dna.industry_standard_aesthetic:
-                parts.append(f"**Industry standard**: {visual_dna.industry_standard_aesthetic}")
-            if visual_dna.pattern_interrupt_opportunity:
-                parts.append(f"\n**Pattern interrupt opportunity**: {visual_dna.pattern_interrupt_opportunity}")
-            parts.append("")
-
-        # ---- Step 4: Comment / audience analysis ----
-        if comment_analysis and comment_analysis.clusters:
-            parts.append("## Audience Intelligence (LLM Comment Analysis)\n")
-            for cluster in comment_analysis.clusters:
-                if cluster.items:
-                    label = cluster.category.replace("_", " ").title()
-                    parts.append(f"**{label}:**")
-                    for item in cluster.items[:5]:
-                        parts.append(f"- {item}")
-                    parts.append("")
-            if comment_analysis.content_pillars:
-                parts.append("**Suggested content pillars:**")
-                for pillar in comment_analysis.content_pillars:
-                    parts.append(f"- {pillar}")
-                parts.append("")
-
-        # ---- Step 5: Adjacency report ----
-        if adjacency_report and adjacency_report.insights:
-            parts.append("## Cross-Industry Adjacency Map\n")
-            for insight in adjacency_report.insights[:5]:
-                readiness = insight.readiness_to_cross or "unknown"
-                parts.append(
-                    f"**{insight.source_industry}** ({readiness}): "
-                    f"{insight.trend_or_narrative}"
-                )
-                parts.append(f"  → *Adapt as*: {insight.how_to_adapt}")
-                parts.append("")
-            if adjacency_report.top_opportunities:
-                parts.append("**Top cross-industry opportunities:**")
-                for opp in adjacency_report.top_opportunities[:4]:
-                    parts.append(f"- {opp}")
-                parts.append("")
 
         return "\n".join(parts)

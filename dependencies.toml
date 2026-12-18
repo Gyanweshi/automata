@@ -77,8 +77,8 @@ id = "node"
 name = "Node.js"
 kind = "runtime"
 category = "Runtimes"
-purpose = "Runs npm MCP servers through scripts/mcp-npx.mjs, the HTML-to-PPTX tool and the ig-research scraper."
-used_by = ["research MCPs", "tools/pdf_utils/html_to_pptx.js", "agents/automata_core/ig-research"]
+purpose = "Runs npm MCP servers through scripts/mcp-npx.mjs and the HTML-to-PPTX tool."
+used_by = ["research MCPs", "tools/pdf_utils/html_to_pptx.js"]
 required = true
 min_version = "22.12"
 check = ["node", "--version"]
@@ -159,19 +159,6 @@ pin_files = [{ file = "package-lock.json" }]
 install = { all = "npm ci" }
 update = "npm install PKG@VERSION (updates package-lock.json), run the tool once, commit both files. After a playwright bump also run `npx playwright install chromium`."
 on_break = "npm ci restores node_modules exactly from package-lock.json."
-
-[[dependency]]
-id = "ig-research-packages"
-name = "Node packages (ig-research scraper)"
-kind = "node-lock"
-category = "Libraries"
-purpose = "puppeteer-core for the CDP Instagram scraper."
-used_by = ["agency-research --scraper cdp"]
-required = false
-pin_files = [{ file = "agents/automata_core/ig-research/package-lock.json" }]
-install = { all = "npm ci --prefix agents/automata_core/ig-research" }
-update = "npm install puppeteer-core@VERSION --prefix agents/automata_core/ig-research"
-on_break = "npm ci --prefix agents/automata_core/ig-research"
 
 [[dependency]]
 id = "playwright-browsers"
@@ -516,12 +503,12 @@ roles = ["research"]
 name = "Google Chrome or Microsoft Edge"
 kind = "app"
 category = "Apps"
-purpose = "Persistent logged-in Instagram profile for CDP research."
-used_by = ["scripts/open-instagram-session.py", "agency-research --scraper cdp"]
+purpose = "The logged-in Chrome window Instagram research works in (debugging port 9224, persistent profile)."
+used_by = ["scripts/open-instagram-session.py", "agency-research Instagram research (--scraper playwright)"]
 required = false
 install = { linux = "manual: install google-chrome or chromium", windows = "winget install -e --accept-source-agreements --accept-package-agreements --id Google.Chrome", macos = "brew install --cask google-chrome" }
 update = "Updates itself."
-on_break = "CDP not reachable: run `python scripts/open-instagram-session.py` and keep that window open."
+on_break = "Chrome not reachable on port 9224: run `python scripts/open-instagram-session.py`, log in and keep that window open."
 
 [[dependency]]
 id = "gimp"

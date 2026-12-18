@@ -74,18 +74,9 @@ def build_digest(
             return False
         return True
 
-    ca = research.comment_analysis
+    # Audience and problem evidence comes from real community posts only. The old LLM "comment analysis" read the
+    # competitors' captions, not comments, and was removed with visual DNA on 2026-12-17.
     problem_items = 0
-    comments_fresh = 0
-    if ca and stamped("comment_analysis", ca.analyzed_at, "audience", "problem"):
-        comments_fresh = ca.comment_count
-        problem_items += sum(
-            len(c.items) for c in ca.clusters if c.category in {"fears", "recurring_questions", "knowledge_gaps"}
-        )
-        evidence_ids["audience"].append("comment_analysis")
-        if problem_items:
-            evidence_ids["problem"].append("comment_analysis")
-
     ln = research.listening_node
     listening_posts = 0
     if ln and stamped("listening_node", ln.scraped_at, "audience", "problem"):
@@ -115,14 +106,6 @@ def build_digest(
             else:
                 usable_competitors += 1
                 evidence_ids["differentiation"].append(f"competitor:{platform}:{competitor.handle}")
-    vd = research.visual_dna
-    has_visual_dna = bool(
-        vd and (vd.pattern_interrupt_opportunity or vd.dominant_aesthetic)
-        and stamped("visual_dna", vd.analyzed_at, "differentiation")
-    )
-    if has_visual_dna:
-        evidence_ids["differentiation"].append("visual_dna")
-
     brand_constraints = 0
     if brand:
         brand_constraints = sum(bool(x) for x in (
@@ -136,14 +119,12 @@ def build_digest(
         "brand": brand.slug if brand else research.brand_slug,
         "signals": {
             "synthetic": dry_run,
-            "comment_count": comments_fresh,
             "listening_posts": listening_posts,
             "problem_items": problem_items,
             "long_running_ads": long_running,
             "usable_competitors": usable_competitors,
             "failed_competitors": failed_competitors,
             "fresh_platforms": fresh_platforms,
-            "has_visual_dna": has_visual_dna,
             "brand_constraints": brand_constraints,
             "brand_known": brand is not None,
         },
@@ -179,7 +160,7 @@ def _with_context(digest: Mapping[str, Any], dimension: str, base: dict[str, flo
 
 
 def _audience(d: Mapping[str, Any]) -> dict[str, float]:
-    return _with_context(d, "audience", _graded(d["signals"]["comment_count"] + d["signals"]["listening_posts"], 30))
+    return _with_context(d, "audience", _graded(d["signals"]["listening_posts"], 30))
 
 
 def _problem(d: Mapping[str, Any]) -> dict[str, float]:
@@ -194,8 +175,7 @@ def _differentiation(d: Mapping[str, Any]) -> dict[str, float]:
     sig = d["signals"]
     if not sig["synthetic"] and sig["usable_competitors"] == 0 and sig["failed_competitors"] > 0:
         return {"unreliable": 0.9, "missing": 0.1}
-    count = sig["usable_competitors"] + (2 if sig["has_visual_dna"] else 0)
-    return _with_context(d, "differentiation", _graded(count, 4))
+    return _with_context(d, "differentiation", _graded(sig["usable_competitors"], 4))
 
 
 def _constraints(d: Mapping[str, Any]) -> dict[str, float]:
@@ -269,8 +249,8 @@ def assess_evidence(
     sources = "+".join(sorted({d.source for d in decisions.values()}))
 
     weak_sections = {
-        "audience": "comment_analysis or listening_node", "problem": "comment_analysis or listening_node",
-        "proposition": "ad_library", "differentiation": "competitor scrape or visual_dna",
+        "audience": "listening_node (real community posts)", "problem": "listening_node (real community posts)",
+        "proposition": "ad_library", "differentiation": "competitor scrape",
         "constraints": "brand profile writing rules",
     }
     notes = {

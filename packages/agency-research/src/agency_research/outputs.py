@@ -1,6 +1,9 @@
 """Write research output as workspace JSON and a human-readable Markdown note."""
 from __future__ import annotations
 
+import re
+import shutil
+import unicodedata
 from pathlib import Path
 
 from agency_common.canvas import CARD_WIDTH, CYAN, PURPLE, Canvas, card_height, section_grid, vault_relative
@@ -26,7 +29,8 @@ def write_research_output(
     md_path = None
     if markdown_dir:
         md_path = markdown_dir / f"{output.run_id}-research.md"
-        md_content = _render_markdown(output)
+        links = _copy_evidence(output, markdown_dir / "attachments")
+        md_content = _render_markdown(output, evidence_links=links)
         frontmatter = OutputWriter.standard_frontmatter(
             "research", output.brand_slug, output.run_id,
             tags=["competitor-analysis"] + list(output.platforms.keys()),
@@ -56,13 +60,89 @@ def _bullets(items, limit: int = 10) -> str:
     return "\n".join(f"- {item}" for item in list(items)[:limit])
 
 
+def _followers_and_likes(c) -> tuple[str, str]:
+    """
+    Raw public counts only; no engagement rate, since public counts mix in paid boosts.
+    A 0 means the scrape did not get the count (or likes are hidden), so show n/a rather than a fake 0.
+    """
+    followers = f"{c.follower_count:,}" if c.follower_count > 0 else "n/a"
+    likes = f"{c.avg_likes:.0f}" if c.avg_likes > 0 else "n/a"
+    return followers, likes
+
+
+def _copy_evidence(output: ResearchOutput, attachments_dir: Path) -> dict[tuple[str, str], str]:
+    """Copy evidence screenshots from the workspace next to the note; return vault links keyed by (platform, handle)."""
+    links: dict[tuple[str, str], str] = {}
+    for platform, research in output.platforms.items():
+        for c in research.competitors:
+            source = Path(c.evidence_screenshot) if c.evidence_screenshot else None
+            if source is None or not source.is_file():
+                continue
+            name = f"{output.run_id}-{platform}-{re.sub(r'[^A-Za-z0-9._-]', '_', c.handle.lstrip('@'))}{source.suffix}"
+            attachments_dir.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, attachments_dir / name)
+            links[(platform, c.handle)] = vault_relative(attachments_dir / name)
+    return links
+
+
+def _evidence_lines(platform: str, competitors, links: dict[tuple[str, str], str]) -> list[str]:
+    """Per competitor read by a scraper that records evidence: the page's own words, or why there are none."""
+    lines = []
+    for c in competitors:
+        if not c.profile_seen_at:
+            continue
+        seen = f"seen {c.profile_seen_at[:10]} {c.profile_seen_at[11:16]} UTC"
+        if c.scrape_status == "gated":
+            what = "login wall, counts not read"
+        elif c.profile_source_text:
+            what = f'"{c.profile_source_text}"'
+        else:
+            what = "follower count not found on the page"
+        link = links.get((platform, c.handle))
+        if link:
+            label = "screenshot of the login wall" if c.scrape_status == "gated" else "screenshot"
+            what += f" ([[{link}|{label}]])"
+        lines.append(f"- {c.handle}: {what} ({seen})")
+    return lines
+
+
+COMMENTS_PER_COMPETITOR = 8
+
+
+def top_comments(competitor, limit: int = COMMENTS_PER_COMPETITOR) -> list[tuple[object, object]]:
+    """(post, comment) pairs across a competitor's posts, most liked first; the competitor's own replies left out."""
+    own = competitor.handle.lstrip("@").lower()
+    pairs = [(post, c) for post in competitor.top_posts for c in post.top_comments if c.author.lower() != own]
+    return sorted(pairs, key=lambda pc: pc[1].likes, reverse=True)[:limit]
+
+
+def _quote(text: str, limit: int = 200) -> str:
+    """One line, at most ``limit`` characters, cut after a whole word.
+
+    Never mid-word: in Hindi, Tamil or Bengali a cut inside a word can split a letter from its vowel sign and
+    leave a broken letter. Text with no spaces (Chinese, one long tag) is cut before any trailing mark instead.
+    """
+    one_line = " ".join(text.split()).replace("|", "/")
+    if len(one_line) <= limit:
+        return one_line
+    cut = one_line[:limit]
+    if one_line[limit] != " " and " " in cut:
+        cut = cut[:cut.rfind(" ")]
+    else:
+        end = limit
+        while end > 0 and unicodedata.category(one_line[end]).startswith("M"):
+            end -= 1
+        cut = one_line[:end]
+    return cut.rstrip() + "..."
+
+
 def _research_sections(output: ResearchOutput) -> list[tuple[str, list[str]]]:
     sections: list[tuple[str, list[str]]] = []
     for platform, research in output.platforms.items():
         cards = []
         if research.competitors:
-            rows = ["| Handle | Followers | Avg ER% |", "|---|---|---|"]
-            rows += [f"| {c.handle} | {c.follower_count:,} | {c.avg_engagement_rate:.2f}% |"
+            rows = ["| Handle | Followers | Avg likes |", "|---|---|---|"]
+            rows += ["| {} | {} | {} |".format(c.handle, *_followers_and_likes(c))
                      for c in research.competitors[:10]]
             cards.append("**Competitors**\n\n" + "\n".join(rows))
         if research.trending_hashtags:
@@ -70,8 +150,13 @@ def _research_sections(output: ResearchOutput) -> list[tuple[str, list[str]]]:
                 f"{h.tag} ({h.trend_direction})" for h in research.trending_hashtags))
         if research.sentiment:
             s = research.sentiment
-            cards.append(f"**Sentiment** ({s.sample_size} posts)\n- Positive {s.positive_pct}%\n"
+            cards.append(f"**Caption tone** ({s.sample_size} competitor posts)\n- Positive {s.positive_pct}%\n"
                          f"- Neutral {s.neutral_pct}%\n- Negative {s.negative_pct}%")
+        for c in research.competitors:
+            pairs = top_comments(c, 5)
+            if pairs:
+                cards.append(f"**What commenters said on {c.handle}**\n" + _bullets(
+                    f'"{_quote(cm.text, 120)}" ({cm.likes} likes)' for _, cm in pairs))
         if cards:
             sections.append((platform.capitalize(), cards))
     if output.cross_platform_themes:
@@ -93,30 +178,10 @@ def _research_sections(output: ResearchOutput) -> list[tuple[str, list[str]]]:
         if al.top_ctas:
             cards.append("**Dominant CTAs**\n" + _bullets(al.top_ctas, 5))
         sections.append(("Ad library", cards))
-    vd = output.visual_dna
-    if vd and vd.dominant_aesthetic:
-        rows = [("Aesthetic", vd.dominant_aesthetic), ("Colour", vd.color_palette_trend),
-                ("Typography", vd.typography_trend), ("Pacing", vd.pacing_trend),
-                ("Industry standard", vd.industry_standard_aesthetic)]
-        card = "\n".join(f"- **{k}**: {v}" for k, v in rows if v)
-        if vd.pattern_interrupt_opportunity:
-            card += f"\n\n> **Pattern interrupt**: {vd.pattern_interrupt_opportunity}"
-        sections.append(("Visual DNA", [card]))
-    ca = output.comment_analysis
-    if ca and ca.clusters:
-        cards = [f"**{c.category.replace('_', ' ').title()}**\n" + _bullets(c.items, 6)
-                 for c in ca.clusters if c.items]
-        if ca.content_pillars:
-            cards.append("**Content pillars**\n" + _bullets(ca.content_pillars))
-        if cards:
-            sections.append(("Audience", cards))
-    ar = output.adjacency_report
-    if ar and ar.top_opportunities:
-        sections.append(("Adjacent opportunities", [_bullets(ar.top_opportunities)]))
     return sections
 
 
-def _render_markdown(output: ResearchOutput) -> str:
+def _render_markdown(output: ResearchOutput, evidence_links: dict[tuple[str, str], str] | None = None) -> str:
     lines = [f"# Research Report: {output.brand_slug}", f"**Run ID**: {output.run_id}\n"]
 
     if output.summary:
@@ -126,31 +191,52 @@ def _render_markdown(output: ResearchOutput) -> str:
         lines.append(f"## {platform.capitalize()}")
         if research.competitors:
             lines.append("### Competitors\n")
-            lines.append("| Handle | Followers | Avg Likes | Avg ER% |")
-            lines.append("|--------|-----------|-----------|---------|")
+            lines.append("| Handle | Followers | Avg Likes |")
+            lines.append("|--------|-----------|-----------|")
             for c in research.competitors:
-                lines.append(
-                    f"| {c.handle} | {c.follower_count:,} | "
-                    f"{c.avg_likes:.0f} | {c.avg_engagement_rate:.2f}% |"
-                )
+                followers, likes = _followers_and_likes(c)
+                lines.append(f"| {c.handle} | {followers} | {likes} |")
             lines.append("")
+            evidence = _evidence_lines(platform, research.competitors, evidence_links or {})
+            if evidence:
+                lines.append("Counts as the profile page showed them:")
+                lines += evidence
+                lines.append("")
 
         if research.trending_hashtags:
             lines.append("### Trending Hashtags\n")
+            lines.append("Tags on the competitors' own posts, plus any hashtag pages read (--hashtag-pages), "
+                         "which any account can post to.\n")
             lines.append("| Hashtag | Posts | Avg Likes | Direction |")
             lines.append("|---------|-------|-----------|-----------|")
             for h in research.trending_hashtags[:10]:
                 lines.append(f"| {h.tag} | {h.post_count} | {h.avg_likes:.0f} | {h.trend_direction} |")
             lines.append("")
 
+        commented = [(c, top_comments(c)) for c in research.competitors]
+        commented = [(c, pairs) for c, pairs in commented if pairs]
+        if commented:
+            lines.append("### What Commenters Said\n")
+            lines.append("Comments as written under the competitors' posts, most liked first. Giveaway entries, "
+                         "bare tags and emoji-only comments are left out. Read them in full before drawing a "
+                         "conclusion: a few loud complaints are not the whole audience.\n")
+            for c, pairs in commented:
+                lines.append(f"**{c.handle}**\n")
+                for post, cm in pairs:
+                    when = f", {cm.posted_at}" if cm.posted_at else ""
+                    on = f" ([post]({post.url}))" if post.url else ""
+                    lines.append(f'- "{_quote(cm.text)}" (@{cm.author}, {cm.likes} likes{when}){on}')
+                lines.append("")
+
         if research.sentiment:
             s = research.sentiment
             lines += [
-                "### Audience Sentiment",
+                "### Caption Tone",
+                "How the competitors' own captions read, word by word; not what their audience says.",
                 f"- Positive: {s.positive_pct}%",
                 f"- Neutral: {s.neutral_pct}%",
                 f"- Negative: {s.negative_pct}%",
-                f"- Sample size: {s.sample_size} posts",
+                f"- Sample size: {s.sample_size} competitor posts",
                 "",
             ]
 
@@ -197,58 +283,6 @@ def _render_markdown(output: ResearchOutput) -> str:
             for ad in sorted(al.ads, key=lambda a: a.days_running, reverse=True)[:8]:
                 hook = (ad.hook or ad.ad_copy)[:60].replace("|", "/")
                 lines.append(f"| {ad.page_name} | {ad.days_running} | {hook} |")
-            lines.append("")
-
-    # ---- Step 3: Visual DNA ----
-    vd = output.visual_dna
-    if vd and vd.dominant_aesthetic:
-        lines.append("## Visual DNA\n")
-        lines.append("| Dimension | Analysis |")
-        lines.append("|-----------|----------|")
-        lines.append(f"| Dominant aesthetic | {vd.dominant_aesthetic} |")
-        if vd.color_palette_trend:
-            lines.append(f"| Color direction | {vd.color_palette_trend} |")
-        if vd.typography_trend:
-            lines.append(f"| Typography | {vd.typography_trend} |")
-        if vd.pacing_trend:
-            lines.append(f"| Pacing | {vd.pacing_trend} |")
-        if vd.industry_standard_aesthetic:
-            lines.append(f"| Industry standard | {vd.industry_standard_aesthetic} |")
-        lines.append("")
-        if vd.pattern_interrupt_opportunity:
-            lines.append(f"> **Pattern interrupt opportunity**: {vd.pattern_interrupt_opportunity}\n")
-
-    # ---- Step 4: Audience intelligence ----
-    ca = output.comment_analysis
-    if ca and ca.clusters:
-        lines.append("## Audience Intelligence (LLM Analysis)\n")
-        for cluster in ca.clusters:
-            if not cluster.items:
-                continue
-            label = cluster.category.replace("_", " ").title()
-            lines.append(f"### {label}\n")
-            for item in cluster.items:
-                lines.append(f"- {item}")
-            lines.append("")
-        if ca.content_pillars:
-            lines.append("### Suggested Content Pillars\n")
-            for pillar in ca.content_pillars:
-                lines.append(f"- {pillar}")
-            lines.append("")
-
-    # ---- Step 5: Adjacency map ----
-    ar = output.adjacency_report
-    if ar and ar.insights:
-        lines.append("## Cross-Industry Adjacency Map\n")
-        for insight in ar.insights:
-            readiness = insight.readiness_to_cross or "?"
-            lines.append(f"### {insight.source_industry} _{readiness}_\n")
-            lines.append(f"**Trend**: {insight.trend_or_narrative}")
-            lines.append(f"**Adapt as**: {insight.how_to_adapt}\n")
-        if ar.top_opportunities:
-            lines.append("### Top Opportunities\n")
-            for opp in ar.top_opportunities:
-                lines.append(f"- {opp}")
             lines.append("")
 
     lines.append("---\n*Generated by Research Agent. Review before sharing.*")

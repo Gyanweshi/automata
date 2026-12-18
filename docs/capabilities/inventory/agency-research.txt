@@ -1,5 +1,4 @@
-# {"id": "agency-research", "source": "cli:agency-research", "refreshed": "2026-12-13", "pins": {}}
---adjacencies
+# {"id": "agency-research", "source": "cli:agency-research", "refreshed": "2026-12-17", "pins": {}}
 --all-intel
 --audit-ads
 --brand
@@ -8,23 +7,23 @@
 --browser-act-mode
 --browser-act-proxy-region
 --browser-act-session-name
+--chrome-port
 --commit
 --commit-reason
 --commit-vault
 --dry-run
+--evidence-screenshots
 --format
+--hashtag-pages
 --instagram-login-mode
 --latest
 --list
 --listen
 --max-workers
 --mode
---no-adjacencies
 --no-audit-ads
---no-comments
 --no-listen
 --no-markdown
---no-visual-dna
 --notebooklm
 --parallel
 --platforms
@@ -35,9 +34,10 @@
 --social-backend
 --social-login-mode
 --workspace
+all
 auto
 browser-act
-cdp
+failures
 json
 manual
 playwright

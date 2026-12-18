@@ -33,7 +33,6 @@ jobs:
       - name: Install Node packages as locked
         run: |
           npm ci --no-audit --no-fund
-          npm ci --no-audit --no-fund --prefix agents/automata_core/ig-research
       - name: Compute safe updates
         run: python scripts/deps.py update --cooldown-days "${{ inputs.cooldown_days || '14' }}" --report "$RUNNER_TEMP/report.md"
       - name: Collect changed files

@@ -12,13 +12,11 @@ class CompetitorAnalyzer:
         if not competitors:
             return {}
         followers = [c.follower_count for c in competitors if c.follower_count > 0]
-        engagement_rates = [c.avg_engagement_rate for c in competitors if c.avg_engagement_rate > 0]
         result = {
             "count": len(competitors),
             "avg_followers": round(sum(followers) / len(followers), 0) if followers else 0,
             "max_followers": max(followers) if followers else 0,
             "min_followers": min(followers) if followers else 0,
-            "avg_engagement_rate": round(sum(engagement_rates) / len(engagement_rates), 4) if engagement_rates else 0,
             "top_competitor": max(competitors, key=lambda c: c.follower_count, default=None),
         }
         if result["top_competitor"]:

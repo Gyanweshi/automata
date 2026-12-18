@@ -37,7 +37,7 @@ SITES: dict[str, dict] = {
     "x": {"login": "https://x.com/i/flow/login", "cookie": "auth_token",
           "walls": ("/i/flow/login", "/login", "/account/access")},
     "reddit": {"login": "https://www.reddit.com/login", "cookie": "reddit_session", "walls": ("/login",)},
-}  # Instagram has its own scrapers (playwright_instagram, browser_act_instagram, cdp_instagram)
+}  # Instagram has its own scrapers (playwright_instagram, browser_act_instagram)
 USER_AGENT = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
               "Chrome/131.0.0.0 Safari/537.36")
 

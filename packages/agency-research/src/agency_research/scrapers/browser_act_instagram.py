@@ -25,6 +25,8 @@ from bs4 import BeautifulSoup
 
 from agency_common.models import CompetitorAnalysis, PostData
 
+from .social_parsers import parse_labelled_count
+
 LOGGER = logging.getLogger(__name__)
 
 PROFILE_URL = "https://www.instagram.com/{handle}/"
@@ -162,7 +164,7 @@ class BrowserActInstagramScraper:
         posts = self._document_to_posts(extracted.text, extracted.content_type, default_caption="", limit=post_count)
 
         if posts:
-            analysis.top_posts = posts[:5]
+            analysis.top_posts = posts  # every post read, not a sample
             all_tags = [tag for post in posts for tag in post.hashtags]
             analysis.top_hashtags = [tag for tag, _ in Counter(all_tags).most_common(10)]
             type_counts: dict[str, int] = defaultdict(int)
@@ -412,18 +414,7 @@ class BrowserActInstagramScraper:
         return f"https://www.instagram.com/{href.lstrip('/')}"
 
     def _extract_count(self, markdown: str, label: str) -> int:
-        pattern = re.compile(rf"([\d,.]+)\s*([kKmM]?)\s+{re.escape(label)}", re.IGNORECASE)
-        match = pattern.search(markdown)
-        if not match:
-            return 0
-
-        value = float(match.group(1).replace(",", ""))
-        suffix = match.group(2).lower()
-        if suffix == "k":
-            value *= 1_000
-        elif suffix == "m":
-            value *= 1_000_000
-        return int(value)
+        return parse_labelled_count(markdown, label)
 
     def _extract_bio(self, markdown: str, handle: str) -> str:
         stripped_lines = [line.strip() for line in markdown.splitlines() if line.strip()]
