@@ -547,3 +547,40 @@ def test_logged_out_run_marks_every_competitor_gated_and_reads_nothing(monkeypat
 ])
 def test_the_run_check_expects_only_the_posts_a_run_reads(grid, read, posts_read, expected, missing):
     assert _check_script().grid_gaps(grid, read, posts_read) == (expected, missing)
+
+
+def test_indian_script_comments_reach_the_research_note_whole():
+    """Hindi, Tamil and Bengali comments are quoted in the note as written; a long one ends on a whole word."""
+    from agency_common.models import CompetitorAnalysis, PlatformResearch, PostData, ResearchOutput
+    from agency_research.outputs import _quote, _render_markdown
+    from agency_research.scrapers.playwright_instagram import comments_from_page_json
+
+    def c(pk, text, likes):
+        return {"node": {"pk": pk, "user": {"username": f"u{pk}"}, "text": text, "comment_like_count": likes,
+                         "created_at": 1796039338}}
+
+    long_hindi = "डिलीवरी में 9 दिन लगे और कोई जवाब नहीं आया। " * 8
+    page = {"data": {"edges": [c("1", "बहुत अच्छा प्रोडक्ट है", 412), c("2", "மிகவும் நல்லது", 33),
+                               c("3", "খুব ভালো জিনিস", 21), c("4", long_hindi, 57)]}}
+    post = PostData(platform="instagram", url="https://www.instagram.com/p/p1/",
+                    top_comments=comments_from_page_json([json.dumps(page)]))
+    note = _render_markdown(ResearchOutput(brand_slug="x", run_id="r", platforms={"instagram": PlatformResearch(
+        platform="instagram", competitors=[CompetitorAnalysis(handle="alpha", platform="instagram",
+                                                              top_posts=[post])])}))
+    for text in ("बहुत अच्छा प्रोडक्ट है", "மிகவும் நல்லது", "খুব ভালো জিনিস"):
+        assert f'"{text}"' in note
+    quoted = _quote(long_hindi)
+    assert quoted in note and quoted.endswith("...")
+    assert long_hindi.startswith(quoted[:-3]) and long_hindi[len(quoted) - 3] == " "  # cut at a space
+
+
+@pytest.mark.parametrize("text, limit, expected", [
+    ("short one", 200, "short one"),
+    ("alpha beta gamma", 12, "alpha beta..."),
+    ("x" * 30, 10, "x" * 10 + "..."),
+    ("कि" * 10, 5, "किकि..."),   # no spaces: never ends on a vowel sign left without its letter
+])
+def test_quotes_are_cut_after_a_whole_word(text, limit, expected):
+    from agency_research.outputs import _quote
+
+    assert _quote(text, limit) == expected

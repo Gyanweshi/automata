@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 import shutil
+import unicodedata
 from pathlib import Path
 
 from agency_common.canvas import CARD_WIDTH, CYAN, PURPLE, Canvas, card_height, section_grid, vault_relative
@@ -116,8 +117,23 @@ def top_comments(competitor, limit: int = COMMENTS_PER_COMPETITOR) -> list[tuple
 
 
 def _quote(text: str, limit: int = 200) -> str:
+    """One line, at most ``limit`` characters, cut after a whole word.
+
+    Never mid-word: in Hindi, Tamil or Bengali a cut inside a word can split a letter from its vowel sign and
+    leave a broken letter. Text with no spaces (Chinese, one long tag) is cut before any trailing mark instead.
+    """
     one_line = " ".join(text.split()).replace("|", "/")
-    return one_line if len(one_line) <= limit else one_line[:limit].rstrip() + "..."
+    if len(one_line) <= limit:
+        return one_line
+    cut = one_line[:limit]
+    if one_line[limit] != " " and " " in cut:
+        cut = cut[:cut.rfind(" ")]
+    else:
+        end = limit
+        while end > 0 and unicodedata.category(one_line[end]).startswith("M"):
+            end -= 1
+        cut = one_line[:end]
+    return cut.rstrip() + "..."
 
 
 def _research_sections(output: ResearchOutput) -> list[tuple[str, list[str]]]:
