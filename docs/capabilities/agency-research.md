@@ -41,6 +41,7 @@ summary: Competitor and audience research for a brand - scrapes competitor socia
 ## Log
 
 - 2026-12-13: Card written from the CLI help.
+- 2026-12-17: Login check needs the logged-in navigation; the Chrome window can be minimised (5 @grest.in posts, same data and time either way); @grest.in added to Maple: 3 competitors, 60 posts, 203 s, 19 of 19 checks matched.
 - 2026-12-17: `make check-research BRAND=x` (scripts/check-research-run.py) checks a run against the live pages; the CLI prints the run time. Maple: 18 of 18 checks matched, all 12 newest grid posts read, @buytetro flagged quiet (415 days).
 - 2026-12-17: Instagram scrape keeps the real comments on each post; the note quotes the most liked per competitor.
 - 2026-12-17: Hashtag pages off by default; speed and accuracy from the Maple run.
