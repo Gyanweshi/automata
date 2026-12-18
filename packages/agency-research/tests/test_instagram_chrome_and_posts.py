@@ -645,3 +645,18 @@ def test_hashtag_average_leaves_hidden_likes_out():
              PostData(platform="instagram", likes=0, likes_hidden=True, hashtags=["phones"])]
     (trend,) = TrendAnalyzer().trending_hashtags(posts)
     assert trend.avg_likes == 100
+
+
+def test_a_browser_that_will_not_launch_leaves_no_playwright_running(fake_playwright, monkeypatch):
+    """Left running, Playwright's event loop breaks the LinkedIn, Facebook and Ad Library reads that follow in
+    the same thread ("Sync API inside the asyncio loop")."""
+    monkeypatch.setattr(pw_module, "chrome_reachable", lambda port: False)
+
+    def will_not_launch(**_kwargs):
+        raise RuntimeError("Executable doesn't exist")
+
+    monkeypatch.setattr(fake_playwright.chromium, "launch", will_not_launch)
+    scraper = PlaywrightInstagramScraper()
+    with pytest.raises(RuntimeError, match="Executable"):
+        scraper._start()
+    assert fake_playwright.stopped and scraper._pw is None and not scraper.attached

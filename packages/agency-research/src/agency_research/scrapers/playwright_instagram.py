@@ -284,6 +284,17 @@ class PlaywrightInstagramScraper:
     def _start(self):
         from playwright.sync_api import sync_playwright
         self._pw = sync_playwright().start()
+        try:
+            self._open_browser()
+        except Exception:
+            # stop Playwright, or its event loop stays behind and every later Playwright use in this thread
+            # (the LinkedIn, Facebook and Ad Library reads) fails with "Sync API inside the asyncio loop"
+            self._pw.stop()
+            self._pw = self._browser = self._context = self._page = None
+            self.attached = False
+            raise
+
+    def _open_browser(self):
         if self.chrome_port and chrome_reachable(self.chrome_port):
             # A new tab in the user's logged-in Chrome. Its cookies stay in Chrome: nothing is saved or copied.
             self._browser = self._pw.chromium.connect_over_cdp(f"http://127.0.0.1:{self.chrome_port}")
