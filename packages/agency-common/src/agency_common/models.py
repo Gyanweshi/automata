@@ -186,7 +186,8 @@ class CompetitorAnalysis(BaseModel):
         description="Scrape outcome for the source: ok, partial, gated, empty, error.",
     )
     # Evidence for the counts: the profile page's own words, when it was read (UTC, ISO), and a screenshot
-    # saved when the read failed or every profile was asked for. Empty for scrapers that do not record them.
+    # saved when the read failed or every profile was asked for (Instagram, LinkedIn and Facebook pages read
+    # through Playwright). Empty for scrapers that do not record them.
     profile_source_text: str = ""
     profile_seen_at: str = ""
     evidence_screenshot: str = ""
@@ -270,9 +271,20 @@ class AdLibraryAd(BaseModel):
     url: str = ""
 
 
+class AdLibrarySearch(BaseModel):
+    """One Ad Library website search as it was read: proof of what the page showed and when."""
+    keyword: str
+    url: str = ""
+    seen_at: str = ""            # UTC, ISO
+    status: str = "ok"           # ok, gated, empty, error
+    ads_found: int = 0
+    screenshot: str = ""         # kept when nothing was read, or for every search with evidence 'all'
+
+
 class AdLibraryReport(BaseModel):
     scraped_at: str = ""
     keywords_searched: list[str] = Field(default_factory=list)
+    searches: list[AdLibrarySearch] = Field(default_factory=list)
     ads: list[AdLibraryAd] = Field(default_factory=list)
     top_hooks: list[str] = Field(default_factory=list)
     top_ctas: list[str] = Field(default_factory=list)

@@ -91,7 +91,7 @@ def parse_linkedin_company(html: str, handle: str) -> CompetitorAnalysis:
         or soup.select_one(".org-top-card-summary__tagline")
     bio = about.get_text(" ", strip=True) if about else (description.split(" | ", 2)[-1] if " | " in description else description)
     return CompetitorAnalysis(handle=handle, platform="linkedin", follower_count=parse_count(followers.group(1)) if followers else 0,
-                              bio=bio[:500])
+                              bio=bio[:500], profile_source_text=followers.group(0).strip() if followers else "")
 
 
 LINKEDIN_RELATIVE_TIME = re.compile(r"\d+\s?(?:s|m|h|d|w|mo|yr)")
@@ -184,16 +184,19 @@ def parse_facebook_page(html: str, handle: str) -> CompetitorAnalysis:
     soup = BeautifulSoup(html, "html.parser")
     text = soup.get_text(" | ", strip=True)
     link = soup.select_one('a[href$="/followers/"], a[href*="/followers/?"]')
-    followers = re.search(COUNT, link.get_text(" ", strip=True)) if link else None
+    link_text = link.get_text(" ", strip=True) if link else ""
+    followers = re.search(COUNT + r"(?:\s+" + FOLLOWERS + ")?", link_text) if link else None
     followers = followers or re.search(COUNT + r"\s*\|?\s*" + FOLLOWERS, text, re.I)
     likes = re.search(COUNT + r"\s*\|?\s*likes", text, re.I)
+    shown = followers or likes
     # the sidebar intro is the last 'Intro' heading (in Hindi the About tab uses the same word)
     intros = re.findall(r"\|\s*(?:Intro|परिचय)\s*\|\s*([^|]{3,300})", text)
     intro_text = next((i for i in reversed(intros) if len(i.split()) > 2), "")
     return CompetitorAnalysis(handle=handle, platform="facebook",
                               follower_count=parse_count(followers.group(1)) if followers else
                               (parse_count(likes.group(1)) if likes else 0),
-                              bio=intro_text.strip() or _meta(soup, "og:description", "description")[:500])
+                              bio=intro_text.strip() or _meta(soup, "og:description", "description")[:500],
+                              profile_source_text=" ".join(shown.group(0).replace("|", " ").split()) if shown else "")
 
 
 def parse_facebook_posts(html: str, limit: int = 20) -> list[PostData]:

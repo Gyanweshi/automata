@@ -110,6 +110,7 @@ class ResearchAgent:
         self.hashtag_pages = hashtag_pages
         # Where scrapers save evidence screenshots (workspace/<brand>/research/evidence/<run_id>/).
         self.workspace_root = workspace_root
+        self.evidence_screenshots = evidence_screenshots
         self.dry_run = dry_run
         self.browser_act_proxy_region = browser_act_proxy_region or self.config.browser_act_proxy_region or ""
         self.instagram_login_mode = instagram_login_mode
@@ -225,6 +226,10 @@ class ResearchAgent:
         all_posts: list[PostData] = []
         self._current_max_workers = max_workers
         self._current_run_id = run_id
+        # Proof screenshots for LinkedIn, Facebook and the Ad Library go where Instagram's go.
+        for scraper in (self.li, self.fb, self.meta_ads):
+            scraper.evidence_dir = self._evidence_dir(brand)
+            scraper.evidence_screenshots = self.evidence_screenshots
 
         # ---- Platform scraping (existing pipeline) ----
         platform_tasks: dict[str, Callable[[], PlatformResearch]] = {}
@@ -330,6 +335,11 @@ class ResearchAgent:
     # Platform research methods (unchanged)
     # ------------------------------------------------------------------
 
+    def _evidence_dir(self, brand: BrandProfile) -> Path:
+        """workspace/<brand>/research/evidence/<run_id>/: where every scraper saves its proof screenshots."""
+        root = Path(self.workspace_root or self.config.workspace)
+        return root / brand.slug / "research" / "evidence" / getattr(self, "_current_run_id", "run")
+
     def _research_instagram(self, brand: BrandProfile, post_count: int) -> PlatformResearch:
         ig_config = brand.platforms.instagram
         hashtags = ig_config.hashtag_groups.niche[:3] if ig_config and self.hashtag_pages else []
@@ -337,8 +347,7 @@ class ResearchAgent:
         if hasattr(self.ig, "max_workers"):
             self.ig.max_workers = max(1, getattr(self, "_current_max_workers", 4))
         if hasattr(self.ig, "evidence_dir"):
-            root = Path(self.workspace_root or self.config.workspace)
-            self.ig.evidence_dir = root / brand.slug / "research" / "evidence" / getattr(self, "_current_run_id", "run")
+            self.ig.evidence_dir = self._evidence_dir(brand)
 
         competitors, hashtag_posts = self.ig.research_brand(
             competitor_handles=brand.competitors.instagram,

@@ -71,18 +71,39 @@ def _followers_and_likes(c) -> tuple[str, str]:
 
 
 def _copy_evidence(output: ResearchOutput, attachments_dir: Path) -> dict[tuple[str, str], str]:
-    """Copy evidence screenshots from the workspace next to the note; return vault links keyed by (platform, handle)."""
+    """Copy evidence screenshots from the workspace next to the note; return vault links keyed by
+    (platform, handle), and ("adlibrary", keyword) for Ad Library searches."""
     links: dict[tuple[str, str], str] = {}
+
+    def copy(screenshot: str, key: tuple[str, str], name: str) -> None:
+        source = Path(screenshot) if screenshot else None
+        if source is None or not source.is_file():
+            return
+        target = attachments_dir / f"{output.run_id}-{key[0]}-{re.sub(r'[^A-Za-z0-9._-]+', '_', name)}{source.suffix}"
+        attachments_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
+        links[key] = vault_relative(target)
+
     for platform, research in output.platforms.items():
         for c in research.competitors:
-            source = Path(c.evidence_screenshot) if c.evidence_screenshot else None
-            if source is None or not source.is_file():
-                continue
-            name = f"{output.run_id}-{platform}-{re.sub(r'[^A-Za-z0-9._-]', '_', c.handle.lstrip('@'))}{source.suffix}"
-            attachments_dir.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(source, attachments_dir / name)
-            links[(platform, c.handle)] = vault_relative(attachments_dir / name)
+            copy(c.evidence_screenshot, (platform, c.handle), c.handle.lstrip("@").rstrip("/").rsplit("/", 1)[-1])
+    if output.ad_library:
+        for search in output.ad_library.searches:
+            copy(search.screenshot, ("adlibrary", search.keyword), search.keyword)
     return links
+
+
+def _ad_search_lines(searches, links: dict[tuple[str, str], str]) -> list[str]:
+    """One line per Ad Library search: what it showed, when, and the screenshot when one was kept."""
+    lines = []
+    for s in searches:
+        what = {"ok": f"{s.ads_found} ads shown", "empty": "no ads shown", "gated": "login wall, nothing read"}.get(
+            s.status, f"not read ({s.status})")
+        link = links.get(("adlibrary", s.keyword))
+        shot = f" ([[{link}|screenshot]])" if link else ""
+        seen = f", seen {s.seen_at[:10]} {s.seen_at[11:16]} UTC" if s.seen_at else ""
+        lines.append(f'- "{s.keyword}": {what}{shot} ([search]({s.url}){seen})')
+    return lines
 
 
 def _evidence_lines(platform: str, competitors, links: dict[tuple[str, str], str]) -> list[str]:
@@ -267,8 +288,12 @@ def _render_markdown(output: ResearchOutput, evidence_links: dict[tuple[str, str
 
     # ---- Step 2: Meta Ad Library ----
     al = output.ad_library
-    if al and al.ads:
+    if al and (al.ads or al.searches):
         lines.append(f"## Meta Ad Library Audit ({len(al.ads)} long-running ads)\n")
+        if al.searches:
+            lines.append("### Searches\n")
+            lines += _ad_search_lines(al.searches, evidence_links or {})
+            lines.append("")
         if al.winning_angles:
             lines.append("### Winning Angles (30+ day ads)\n")
             for angle in al.winning_angles[:8]:

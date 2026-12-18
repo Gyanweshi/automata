@@ -17,6 +17,7 @@ from __future__ import annotations
 import itertools
 import json
 import logging
+import re
 import subprocess  # nosec B404 - runs the browser-act CLI
 import threading
 import time
@@ -49,6 +50,7 @@ class FetchedPage:
     status: str = "ok"          # ok | gated | empty | error
     error: str = ""
     final_url: str = ""
+    screenshot: str = ""        # path of the screenshot of the page as read, when one was asked for
 
     @property
     def ok(self) -> bool:
@@ -58,7 +60,25 @@ class FetchedPage:
 class PageFetcher(Protocol):
     backend: str
 
-    def fetch(self, url: str, scrolls: int = 0) -> FetchedPage: ...
+    def fetch(self, url: str, scrolls: int = 0, screenshot: Path | None = None) -> FetchedPage: ...
+
+
+def evidence_path(evidence_dir: Path | None, prefix: str, name: str) -> Path | None:
+    """workspace/<brand>/research/evidence/<run>/<prefix>-<name>.jpg, or None when no evidence is kept."""
+    if evidence_dir is None:
+        return None
+    safe = re.sub(r"[^A-Za-z0-9._-]+", "_", name).strip("_")[:80] or "page"
+    return Path(evidence_dir) / f"{prefix}-{safe}.jpg"
+
+
+def keep_evidence(page: "FetchedPage", keep: bool) -> str:
+    """The screenshot's path when it should be kept; otherwise delete it and return ""."""
+    if not page.screenshot:
+        return ""
+    if keep:
+        return page.screenshot
+    Path(page.screenshot).unlink(missing_ok=True)
+    return ""
 
 
 def is_wall(site: str, final_url: str) -> bool:
@@ -123,18 +143,20 @@ class PlaywrightPageFetcher:
             browser.close()
         return ok
 
-    def fetch(self, url: str, scrolls: int = 0) -> FetchedPage:
+    def fetch(self, url: str, scrolls: int = 0, screenshot: Path | None = None) -> FetchedPage:
+        """Read the page; with ``screenshot``, save a JPEG of its top as proof, taken after the reading scrolls so
+        what loads late (Ad Library cards) is on it."""
         with self._lock:
             if self.manual_login and not self._login_checked:
                 self._login_checked = True
                 if not self.logged_in():
                     self.login()
             try:
-                return self._fetch(url, scrolls)
+                return self._fetch(url, scrolls, screenshot)
             except Exception as exc:  # a broken page must not stop the research run
                 return FetchedPage(url, status="error", error=f"playwright: {exc}")
 
-    def _fetch(self, url: str, scrolls: int) -> FetchedPage:
+    def _fetch(self, url: str, scrolls: int, screenshot: Path | None = None) -> FetchedPage:
         from playwright.sync_api import sync_playwright
 
         with sync_playwright() as pw:
@@ -149,6 +171,10 @@ class PlaywrightPageFetcher:
             for _ in range(scrolls):
                 page.mouse.wheel(0, 2500)
                 page.wait_for_timeout(int(self.scroll_pause * 1000))
+            if screenshot is not None and scrolls:
+                page.evaluate("window.scrollTo(0, 0)")
+                page.wait_for_timeout(800)
+            shot = _save_screenshot(page, screenshot)
             final_url, html = page.url, page.content()
             if self.state_file.exists():  # keep refreshed cookies; never create a file for a logged-out run
                 context.storage_state(path=str(self.state_file))
@@ -156,8 +182,22 @@ class PlaywrightPageFetcher:
         if is_wall(self.site, final_url):
             return FetchedPage(url, html, "gated", f"{self.site} asked for a login ({final_url}). Log in once: "
                                f"python scripts/open-instagram-session.py --mode playwright --site {self.site}",
-                               final_url)
-        return FetchedPage(url, html, "ok" if html.strip() else "empty", "", final_url)
+                               final_url, shot)
+        return FetchedPage(url, html, "ok" if html.strip() else "empty", "", final_url, shot)
+
+
+def _save_screenshot(page, path: Path | None) -> str:
+    """JPEG of the visible part of the page (1366 x 900, what a person sees first); "" when not asked or failed."""
+    if path is None:
+        return ""
+    try:
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=str(path), type="jpeg", quality=60,
+                        clip={"x": 0, "y": 0, "width": 1366, "height": 900})
+    except Exception as exc:  # proof is extra: a failed screenshot must not fail the read
+        LOGGER.warning("Evidence screenshot failed for %s: %s", page.url, exc)
+        return ""
+    return str(path)
 
 
 class BrowserActPageFetcher:
@@ -192,7 +232,8 @@ class BrowserActPageFetcher:
                 self._browser_id = match["id"]
             return self._browser_id
 
-    def fetch(self, url: str, scrolls: int = 0) -> FetchedPage:
+    def fetch(self, url: str, scrolls: int = 0, screenshot: Path | None = None) -> FetchedPage:
+        """Read the page. browser-act saves no evidence screenshot: ``screenshot`` is ignored."""
         try:
             if self.mode == "stealth":
                 html = self._run("stealth-extract", url, "--content-type", "html").stdout

@@ -96,9 +96,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--evidence-screenshots",
         choices=["failures", "all"],
         default="failures",
-        help="Playwright Instagram: screenshot a profile only when its counts could not be read (login wall or "
-        "count missing), or every profile with 'all' (for client-facing proof). Copied next to the vault note "
-        "in attachments/.",
+        help="Proof screenshots (Playwright: Instagram, LinkedIn and Facebook pages, Meta Ad Library searches): "
+        "kept only when a read failed or found nothing (login wall, count missing, no ads), or for every page "
+        "with 'all' (for client-facing proof). Copied next to the vault note in attachments/.",
     )
     p.add_argument(
         "--instagram-login-mode",

@@ -6,6 +6,10 @@ ads prove a specific hook, angle, or visual style is converting — not just tre
 Authentication options (in priority order):
   1. META_AD_LIBRARY_TOKEN — Facebook access token with ads_read permission
   2. No token              — reads the public Ad Library website through a browser (Playwright or browser-act)
+
+Evidence (website path): every search is recorded with its URL, when it was read and how many ads it showed.
+With ``evidence_dir`` set (the agent does, per run) the screenshot taken as the page loaded is kept when the
+search found nothing or failed, or for every search with ``evidence_screenshots = "all"``.
 """
 from __future__ import annotations
 
@@ -13,13 +17,14 @@ import logging
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 
+from pathlib import Path
 from urllib.parse import quote_plus
 
 import requests
 
-from agency_common.models import AdLibraryAd, AdLibraryReport
+from agency_common.models import AdLibraryAd, AdLibraryReport, AdLibrarySearch
 
-from .page_fetch import PageFetcher, make_fetcher
+from .page_fetch import PageFetcher, evidence_path, keep_evidence, make_fetcher
 from .social_parsers import parse_ad_library
 
 LOGGER = logging.getLogger(__name__)
@@ -40,6 +45,9 @@ class MetaAdsLibraryScraper:
         self.access_token = access_token
         self.fetcher = fetcher
         self.dry_run = dry_run
+        self.evidence_dir: Path | None = None
+        self.evidence_screenshots = "failures"
+        self._searches: list[AdLibrarySearch] = []
 
     def audit(
         self,
@@ -65,6 +73,7 @@ class MetaAdsLibraryScraper:
         # Only look for ads that started at least min_days_running ago
         cutoff_date = (datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=min_days_running)).strftime("%Y-%m-%d")
         all_ads: list[AdLibraryAd] = []
+        self._searches = []
 
         for keyword in keywords:
             if self.access_token:
@@ -157,13 +166,20 @@ class MetaAdsLibraryScraper:
         country = (countries or ["ALL"])[0] if countries and len(countries) == 1 else "ALL"
         url = ("https://www.facebook.com/ads/library/?active_status=active&ad_type=all&media_type=all"
                f"&search_type=keyword_unordered&country={country}&q={quote_plus(keyword)}")
-        page = fetcher.fetch(url, scrolls=max(1, limit // 10))
+        seen_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        shot = evidence_path(self.evidence_dir, "adlibrary", f"{country}-{keyword}")
+        scrolls = max(1, limit // 10)
+        page = fetcher.fetch(url, scrolls=scrolls, screenshot=shot) if shot else fetcher.fetch(url, scrolls=scrolls)
+        ads = [] if not page.ok else [AdLibraryAd(url=f"https://www.facebook.com/ads/library/?id={item['ad_id']}", **item)
+                                      for item in parse_ad_library(page.html, limit=limit)]
         if not page.ok:
             LOGGER.warning("Meta Ad Library website failed for '%s': %s", keyword, page.error or page.status)
-            return []
-        ads = [AdLibraryAd(url=f"https://www.facebook.com/ads/library/?id={item['ad_id']}", **item)
-               for item in parse_ad_library(page.html, limit=limit)]
-        LOGGER.info("Meta Ad Library (website): %d ads for '%s'", len(ads), keyword)
+        else:
+            LOGGER.info("Meta Ad Library (website): %d ads for '%s'", len(ads), keyword)
+        status = page.status if not page.ok else ("ok" if ads else "empty")
+        self._searches.append(AdLibrarySearch(
+            keyword=keyword, url=url, seen_at=seen_at, status=status, ads_found=len(ads),
+            screenshot=keep_evidence(page, status != "ok" or self.evidence_screenshots == "all")))
         return ads
 
     # ------------------------------------------------------------------
@@ -199,6 +215,7 @@ class MetaAdsLibraryScraper:
         return AdLibraryReport(
             scraped_at=datetime.now(timezone.utc).replace(tzinfo=None).isoformat(),
             keywords_searched=keywords,
+            searches=list(self._searches),
             ads=long_running,
             top_hooks=hooks[:10],
             top_ctas=top_ctas,

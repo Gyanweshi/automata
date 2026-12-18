@@ -109,6 +109,7 @@ You are the research agent. When the user runs `/agency research`, collect compe
 
 - **Instagram**: `playwright` (default) in the logged-in Chrome window from `scripts/open-instagram-session.py`: followers, captions, likes, comments and dates for every post read. Log in there with a research account, not a personal or client account: Instagram's terms do not allow automated collection and can restrict an account used for it. `browser-act` for stealth/session extraction is available but unnecessary for normal use.
 - **Instagram evidence** (Playwright): each profile records the page's own words ("20.9K Followers, 18 Following, 343 Posts") and when it was read; a login wall is `scrape_status: gated`, a missing count `partial`, and both get a screenshot copied next to the note in `attachments/`. The note lists these under the competitor table.
+- **LinkedIn, Facebook and Ad Library evidence** (Playwright, the default `--social-backend`): LinkedIn and Facebook pages record the page's own follower wording ("1,801,443 followers", "2.1M followers") and when they were read, listed the same way. Every Meta Ad Library website search is listed in the note under "Searches" with how many ads it showed, when, and a link to the search. Screenshots are of the top of the page after it was read: kept when a read failed or found nothing, or for every page with `--evidence-screenshots all`. browser-act saves no screenshots.
 - **LinkedIn** (browser): company page followers, description and ~10 recent posts with reactions/comments work logged out; log in once for more posts.
 - **Facebook** (Graph API + browser): owned pages via `FB_PAGE_ACCESS_TOKEN`; competitor pages through the browser (log in once, otherwise only a preview; `scrape_status` says `partial`).
 - **Reddit / X listening** (browser): Reddit works logged out; X needs a one-time login.
@@ -206,7 +207,7 @@ Agent-scoped MCP configuration is stored in `mcp/agents/research.json`. Use thes
 - `--browser-act-browser instagram-research` - which saved browser holds the Instagram login (default `instagram-research`; list them with `browser-act browser list`). Log in once with `python scripts/open-instagram-session.py --mode browser-act --wait`
 - `--social-backend playwright|browser-act` - how LinkedIn, Facebook, Reddit, X and the Ad Library website are read (default follows `--scraper`)
 - `--social-login-mode manual` - Playwright: open a visible browser to log in to a site the first time it is needed
-- `--evidence-screenshots all` - Playwright Instagram: screenshot every profile header for client-facing proof (default `failures`: only profiles whose counts could not be read, such as a login wall)
+- `--evidence-screenshots all` - Playwright: keep a screenshot of every Instagram, LinkedIn and Facebook page and every Ad Library search, for client-facing proof (default `failures`: only reads that failed or found nothing, such as a login wall or a search with no ads)
 - `--instagram-login-mode manual` - Playwright's own browser only (`--chrome-port 0`): open it visibly for one manual login and reuse the saved session afterward. Instagram often stops this login with a "not a robot" check; log in in the Chrome window instead
 - `--parallel` - run independent platform/source/analyzer jobs concurrently
 - `--max-workers 4` - cap parallel research workers
