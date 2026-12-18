@@ -252,7 +252,13 @@ def cmd_source(args) -> int:
     index_path = d / "index.json"
     if args.action in ("install", "digest"):
         url = f"https://api.github.com/repos/{REPO}/git/trees/{COMMIT}?recursive=1"
-        tree = json.loads(fetch(url))
+        try:
+            tree = json.loads(fetch(url))
+        except urllib.error.HTTPError as e:
+            hint = (" GitHub limits unsigned requests to 60 an hour per address: set GITHUB_TOKEN (or GH_TOKEN) "
+                    "and run it again." if e.code in (403, 429) else "")
+            print(f"FAILED  listing {REPO}@{COMMIT[:12]}: HTTP {e.code} {e.reason}.{hint}", file=sys.stderr)
+            return 1
         if tree.get("truncated"):
             print("FAILED  upstream tree listing was truncated", file=sys.stderr)
             return 1
@@ -565,7 +571,12 @@ class Renderer:
     def __init__(self, gpu: str = "auto"):
         from playwright.sync_api import sync_playwright  # repo venv; installed by bootstrap
         self._pw = sync_playwright().start()
-        self._browser = self._pw.chromium.launch(**browser_launch_options(gpu))
+        try:
+            self._browser = self._pw.chromium.launch(**browser_launch_options(gpu))
+        except Exception:
+            # stop Playwright, or its event loop stays behind and every later Playwright use in this thread fails
+            self._pw.stop()
+            raise
         self.page = self._browser.new_page()
         self.page.set_default_timeout(600_000)
         self.page.set_content(HARNESS)

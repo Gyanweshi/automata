@@ -143,3 +143,45 @@ def test_showcases_that_read_buffers_are_marked(sl):
                              "showcase")
     assert single["runnable"] and single["name"] == "sdSphere" and single["summary"].startswith("float sdSphere")
     assert multi["buffers"] and not multi["runnable"]
+
+
+class _FailingPlaywright:
+    """sync_playwright().start() stand-in whose Chromium will not launch."""
+
+    class Chromium:
+        def launch(self, **_kwargs):
+            raise RuntimeError("Executable doesn't exist")
+
+    def __init__(self):
+        self.stopped = False
+        self.chromium = self.Chromium()
+
+    def start(self):
+        return self
+
+    def stop(self):
+        self.stopped = True
+
+
+def test_renderer_stops_playwright_when_chromium_will_not_launch(sl, monkeypatch):
+    """Left running, Playwright's event loop breaks every later Playwright use in the thread ("Sync API inside
+    the asyncio loop"): this is what failed an unrelated screenshot test on CI, where Chromium is not installed."""
+    fake = _FailingPlaywright()
+    monkeypatch.setattr("playwright.sync_api.sync_playwright", lambda: fake)
+    with pytest.raises(RuntimeError, match="Executable"):
+        sl.Renderer()
+    assert fake.stopped
+
+
+def test_source_install_says_plainly_when_github_refuses(sl, monkeypatch, tmp_path, capsys):
+    import types
+    import urllib.error
+
+    def refused(url, timeout=60):
+        raise urllib.error.HTTPError(url, 403, "rate limit exceeded", {}, None)
+
+    monkeypatch.setattr(sl, "fetch", refused)
+    monkeypatch.setattr(sl, "cache_dir", lambda: tmp_path)
+    assert sl.cmd_source(types.SimpleNamespace(action="install")) == 1
+    err = capsys.readouterr().err
+    assert "HTTP 403 rate limit exceeded" in err and "GITHUB_TOKEN" in err

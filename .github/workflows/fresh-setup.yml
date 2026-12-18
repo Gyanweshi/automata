@@ -46,6 +46,9 @@ jobs:
       AUTOMATA_ROLES: all
       OBSIDIAN_VAULT_PATH: ""     # no vault: notes go to workspace/vault, as on a machine without Obsidian
       PYTHONIOENCODING: ""        # leave Windows on its default code page, like a real terminal
+      # Read-only token for GitHub API downloads (the shader studies' file list): unsigned requests share a
+      # limit of 60 an hour per address, and macOS runners share addresses (HTTP 403 on 18 Dec).
+      GITHUB_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
 
