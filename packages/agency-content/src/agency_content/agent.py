@@ -40,7 +40,7 @@ class ContentAgent:
     The agent produces structured writing briefs that contain:
     - Brand voice instructions (including distilled memory — no retrieval needed)
     - Platform-specific formatting rules
-    - Research-informed hashtag recommendations
+    - No hashtags on Instagram; LinkedIn hashtags from the brand's own groups
     - Slot structure for Claude to fill in
 
     The CLI writes human-readable notes to the vault and keeps machine data in

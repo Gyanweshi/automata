@@ -112,7 +112,7 @@ agent-led gate between them; it is not currently a Python CLI stage.
 3. `agency-content --brand <brand-slug> --week --format markdown`
 4. Read the output and assign specific topics to each placeholder slot based on:
    - Brand content pillars (educational %, social_proof %, etc.)
-   - Research-informed trending topics and hashtags
+   - Research-informed trending topics (no hashtags on Instagram posts)
 5. Present a day-by-day posting calendar.
 
 ### List brands

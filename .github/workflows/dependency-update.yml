@@ -93,7 +93,7 @@ jobs:
           python scripts/deps.py verify-downloads
           python scripts/run-agent.py --help > /dev/null
       - name: Tests
-        run: python -m pytest -q packages/agency-common/tests packages/agency-research/tests
+        run: python -m pytest -q packages/agency-common/tests packages/agency-research/tests packages/agency-content/tests
       - name: Security audit of the updated lockfile
         shell: bash
         run: >-
