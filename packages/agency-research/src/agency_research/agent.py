@@ -14,7 +14,6 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import logging
 import re
-from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, TypeVar
@@ -32,6 +31,7 @@ from agency_common.models import (
 )
 from .frameworks import FrameworkOrchestrator
 from .contact_sheet import build_contact_sheet
+from .summary import build_summary
 from .analyzers import (
     CompetitorAnalyzer,
     SentimentAnalyzer,
@@ -59,24 +59,6 @@ def instagram_post_owner(url: str) -> str:
     match = _POST_OWNER.search(url or "")
     return match.group(1) if match and match.group(1) not in ("p", "reel", "tv") else ""
 
-
-def _is_joint(post: PostData, handle: str) -> bool:
-    """A post on the competitor's grid that another account posted (a collab)."""
-    return bool(post.owner) and post.owner.lower() != handle.lstrip("@").lower()
-
-
-def _joint_posts_line(competitors) -> str:
-    """One summary line naming, per competitor, the posts another account owns."""
-    found = []
-    for c in competitors:
-        owners = sorted({p.owner for p in c.top_posts if _is_joint(p, c.handle)})
-        joint = sum(_is_joint(p, c.handle) for p in c.top_posts)
-        if joint:
-            names = ", ".join(f"@{o}" for o in owners)
-            found.append(f"@{c.handle.lstrip('@')} {joint} of {len(c.top_posts)} ({names})")
-    if not found:
-        return ""
-    return ("**Joint posts** (on the competitor's grid, posted by another account): " + "; ".join(found) + ".")
 
 INSTAGRAM_SCRAPERS = {
     "playwright": PlaywrightInstagramScraper,
@@ -318,7 +300,7 @@ class ResearchAgent:
             listening_node=listening_node,
             ad_library=ad_library,
             frameworks=frameworks_output,
-            summary=self._generate_summary(
+            summary=build_summary(
                 brand,
                 platform_results,
                 listening_node=listening_node,
@@ -475,123 +457,3 @@ class ResearchAgent:
                     LOGGER.exception("Parallel research task failed: %s", name)
 
         return {name: results[name] for name in tasks if name in results}
-
-    # ------------------------------------------------------------------
-    # Summary generation
-    # ------------------------------------------------------------------
-
-    def _generate_summary(
-        self,
-        brand: BrandProfile,
-        results: dict[str, PlatformResearch],
-        listening_node: ListeningNodeReport | None = None,
-        ad_library: AdLibraryReport | None = None,
-    ) -> str:
-        parts = [f"# Research Summary: {brand.name}\n"]
-
-        # ---- Platform sections ----
-        for platform, research in results.items():
-            comp_count = len(research.competitors)
-            # Posts read from each competitor's own page; raw_posts also holds posts from hashtag pages,
-            # which any account can have made.
-            competitor_posts = [(c.handle, p) for c in research.competitors for p in c.top_posts]
-            other_count = max(0, len(research.raw_posts) - len(competitor_posts))
-            heading = f"## {platform.capitalize()} ({comp_count} competitors, {len(competitor_posts)} competitor posts"
-            heading += f", {other_count} from hashtag pages)\n" if other_count else ")\n"
-            parts.append(heading)
-
-            format_counter: Counter = Counter()
-            for c in research.competitors:
-                for fmt, cnt in c.content_types.items():
-                    format_counter[fmt] += cnt
-            if format_counter:
-                ranked = format_counter.most_common(3)
-                fmt_str = ", ".join(f"{fmt} ({cnt})" for fmt, cnt in ranked)
-                parts.append(f"**Format distribution**: {fmt_str}.")
-
-            if research.content_themes:
-                themes = [t.theme for t in research.content_themes[:6]]
-                parts.append(f"**Competitor content themes**: {', '.join(themes)}.")
-
-            joint = _joint_posts_line(research.competitors)
-            if joint:
-                parts.append(joint)
-
-            read = [(post, c) for handle, post in competitor_posts for c in post.top_comments
-                    if c.author.lower() != handle.lstrip("@").lower()]
-            if read:
-                parts.append(f"**Comments read**: {len(read)} real comments on "
-                             f"{len({post.url for post, _ in read})} posts (in the research note).")
-
-            if research.trending_hashtags:
-                rising = [h for h in research.trending_hashtags if h.trend_direction == "rising"]
-                stable = [h for h in research.trending_hashtags if h.trend_direction == "stable"]
-                if rising:
-                    parts.append(f"**Rising tags**: {', '.join(h.tag for h in rising[:5])}.")
-                if stable:
-                    parts.append(f"**Established tags**: {', '.join(h.tag for h in stable[:5])}.")
-
-            # Ranked by likes as the page shows them; a boosted post ranks here too, so this is not "best performing".
-            # Competitor posts only: a hashtag page's top post belongs to some other account.
-            top_posts = sorted(competitor_posts, key=lambda hp: (hp[1].likes, hp[1].comments), reverse=True)[:3]
-            if top_posts:
-                parts.append("\n**Most liked competitor posts:**")
-                for handle, post in top_posts:
-                    snippet = post.caption[:120].replace("\n", " ").strip()
-                    if len(post.caption) > 120:
-                        snippet += "..."
-                    link = f" {post.url}" if post.url else ""
-                    who = f"@{handle.lstrip('@')}"
-                    if _is_joint(post, handle):
-                        who += f" (joint post, posted by @{post.owner})"
-                    parts.append(
-                        f"- {who}, {post.likes:,} likes / {post.comments:,} comments "
-                        f"[{post.media_type or 'post'}]: \"{snippet}\"{link}"
-                    )
-
-            parts.append("")
-
-        # ---- Content gap ----
-        all_competitor_themes: set[str] = set()
-        for r in results.values():
-            for t in r.content_themes[:10]:
-                all_competitor_themes.add(t.theme.lower())
-        if all_competitor_themes:
-            theme_list = ", ".join(sorted(all_competitor_themes)[:8])
-            parts.append(
-                f"## Content Gap Opportunity\n"
-                f"Competitors cluster around: {theme_list}.\n"
-                f"Cross-reference with {brand.name}'s content pillars to identify "
-                f"angles they're not covering.\n"
-            )
-
-        # ---- Step 1: Listening node ----
-        if listening_node and listening_node.posts:
-            sources_str = ", ".join(listening_node.sources) or "community"
-            parts.append(f"## Community Listening ({sources_str} — {len(listening_node.posts)} posts)\n")
-            if listening_node.top_questions:
-                parts.append("**Top consumer questions:**")
-                for q in listening_node.top_questions[:6]:
-                    parts.append(f"- {q}")
-                parts.append("")
-            if listening_node.recurring_debates:
-                parts.append("**Recurring debates:**")
-                for d in listening_node.recurring_debates[:4]:
-                    parts.append(f"- {d}")
-                parts.append("")
-            if listening_node.emerging_keywords:
-                kws = ", ".join(listening_node.emerging_keywords[:12])
-                parts.append(f"**Emerging keywords**: {kws}\n")
-
-        # ---- Step 2: Meta Ad Library ----
-        if ad_library and ad_library.ads:
-            parts.append(f"## Meta Ad Library ({len(ad_library.ads)} long-running ads)\n")
-            if ad_library.winning_angles:
-                parts.append("**Winning angles (ads running 30+ days):**")
-                for angle in ad_library.winning_angles[:5]:
-                    parts.append(f"- {angle}")
-                parts.append("")
-            if ad_library.top_ctas:
-                parts.append(f"**Dominant CTAs**: {', '.join(ad_library.top_ctas[:4])}\n")
-
-        return "\n".join(parts)

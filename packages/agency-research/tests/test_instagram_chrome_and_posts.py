@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from agency_common.models import BrandProfile, CompetitorAnalysis, PostData
+from agency_common.models import BrandProfile, CompetitorAnalysis, PlatformResearch, PostData
 from agency_research import cli
 from agency_research.agent import ResearchAgent
 from agency_research.scrapers import playwright_instagram as pw_module
@@ -383,7 +383,9 @@ def test_joint_posts_are_named_with_their_real_owner():
 
     agent.ig = FakeInstagram()
     research = agent._research_instagram(BrandProfile(slug="maple", name="Maple"), post_count=20)
-    summary = agent._generate_summary(BrandProfile(slug="maple", name="Maple"), {"instagram": research})
+    from agency_research.summary import build_summary
+
+    summary = build_summary(BrandProfile(slug="maple", name="Maple"), {"instagram": research})
 
     assert [p.owner for p in analysis.top_posts] == ["asifhindustanii", "cashify"]
     assert "**Joint posts** (on the competitor's grid, posted by another account): @cashify 1 of 2 (@asifhindustanii)." in summary
@@ -660,3 +662,17 @@ def test_a_browser_that_will_not_launch_leaves_no_playwright_running(fake_playwr
     with pytest.raises(RuntimeError, match="Executable"):
         scraper._start()
     assert fake_playwright.stopped and scraper._pw is None and not scraper.attached
+
+
+def test_most_liked_list_leaves_out_posts_with_hidden_likes():
+    from agency_research.summary import build_summary
+
+    posts = [PostData(platform="instagram", url="https://www.instagram.com/grest.in/p/S/", likes=53, caption="shown"),
+             PostData(platform="instagram", url="https://www.instagram.com/grest.in/p/H/", likes_hidden=True,
+                      caption="hidden")]
+    research = PlatformResearch(platform="instagram", competitors=[
+        CompetitorAnalysis(handle="grest.in", platform="instagram", top_posts=posts)])
+    summary = build_summary(BrandProfile(slug="maple", name="Maple"), {"instagram": research})
+
+    assert '- @grest.in, 53 likes / 0 comments [post]: "shown"' in summary
+    assert '"hidden"' not in summary

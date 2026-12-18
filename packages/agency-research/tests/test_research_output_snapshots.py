@@ -30,7 +30,7 @@ from agency_common.models import (
     ResearchOutput,
     SentimentReport,
 )
-from agency_research.agent import ResearchAgent
+from agency_research.summary import build_summary
 from agency_research.outputs import _render_markdown, _research_sections
 
 SNAPSHOT_DIR = Path(__file__).parent / "snapshots"
@@ -226,8 +226,7 @@ def _check(kind: str, case: str, actual: str, suffix: str = ".md") -> None:
 
 
 def _summary(output: ResearchOutput) -> str:
-    agent = ResearchAgent(dry_run=True)
-    return agent._generate_summary(
+    return build_summary(
         _brand(),
         output.platforms,
         listening_node=output.listening_node,
