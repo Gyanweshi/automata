@@ -1,6 +1,8 @@
 """Scene breakdown for different content formats."""
 from __future__ import annotations
 
+import math
+
 from agency_common.models import BrandProfile, Scene, Shot
 
 
@@ -71,8 +73,22 @@ class SceneBuilder:
         ))
         return scenes
 
-    def breakdown_reel(self, topic: str, duration_seconds: int = 30) -> list[Scene]:
-        """Generate timestamped scene breakdown for a short-form video/reel."""
+    def breakdown_reel(self, topic: str, duration_seconds: int = 30,
+                       max_scene_seconds: int | None = None) -> list[Scene]:
+        """Generate timestamped scene breakdown for a short-form video/reel.
+
+        The scene lengths add up to ``duration_seconds`` exactly. With ``max_scene_seconds`` (the longest
+        clip the video tool makes in one go), no scene is longer than that: the body gets more beats instead.
+        """
+        if duration_seconds < 8:
+            raise ValueError("A reel needs at least 8 seconds: a hook, a setup, one beat and a call to action.")
+        hook = 2
+        setup = cta = 5 if duration_seconds >= 20 else 2
+        body = duration_seconds - hook - setup - cta
+        beats = min(3, max(1, body // 3))
+        if max_scene_seconds:
+            beats = max(beats, math.ceil(body / max_scene_seconds))
+        beat_lengths = [body // beats + (1 if i < body % beats else 0) for i in range(beats)]
         scenes: list[Scene] = []
 
         # Hook: 0-2s
@@ -83,7 +99,7 @@ class SceneBuilder:
             text_overlay="HOOK TEXT OVERLAY",
             mood="energetic, surprising",
             camera_angle="close-up",
-            duration_seconds=2,
+            duration_seconds=hook,
             shots=[Shot(
                 shot_number=1,
                 shot_type="close-up",
@@ -94,7 +110,7 @@ class SceneBuilder:
             )],
         ))
 
-        # Setup: 2-7s
+        # Setup
         scenes.append(Scene(
             scene_number=2,
             description="Setup — establish the problem or promise",
@@ -102,7 +118,7 @@ class SceneBuilder:
             text_overlay="[Problem statement or promise]",
             mood="relatable",
             camera_angle="medium",
-            duration_seconds=5,
+            duration_seconds=setup,
             shots=[Shot(
                 shot_number=1,
                 shot_type="medium",
@@ -114,12 +130,7 @@ class SceneBuilder:
         ))
 
         # Content beats
-        remaining = duration_seconds - 7 - 5
-        beats = 3
-        beat_duration = max(3, remaining // beats)
-        t = 7
-        for i in range(1, beats + 1):
-            end = t + beat_duration
+        for i, beat_duration in enumerate(beat_lengths, start=1):
             scenes.append(Scene(
                 scene_number=i + 2,
                 description=f"Value beat {i} — {topic}",
@@ -136,7 +147,6 @@ class SceneBuilder:
                     lighting=self.brand.visual.photography_style,
                 )],
             ))
-            t = end
 
         # Outro/CTA
         scenes.append(Scene(
@@ -146,7 +156,7 @@ class SceneBuilder:
             text_overlay="[Follow + specific action CTA]",
             mood="warm, direct",
             camera_angle="medium",
-            duration_seconds=5,
+            duration_seconds=cta,
             shots=[Shot(
                 shot_number=1,
                 shot_type="medium",

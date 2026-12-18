@@ -1,6 +1,8 @@
 """AI generation prompt writer — structured prompts for image/video tools."""
 from __future__ import annotations
 
+import re
+
 from agency_common.models import BrandProfile, GenerationPrompt, Scene, ConsistencyBible
 
 
@@ -91,6 +93,15 @@ TOOL_SCHEMAS = {
     },
 }
 
+# Tools that make video: their prompts carry each scene's length.
+VIDEO_TOOLS = ("magnific_video", "seedance", "kling_3", "veo")
+
+# The tool a content type uses when the caller names none.
+DEFAULT_TOOLS = {"reel": "magnific_video", "image": "nano_banana_2"}
+DEFAULT_TOOL = "magnific_image"
+
+DETAIL_MODES = ("concise", "standard", "verbose", "cinematic_verbose")
+
 UNIVERSAL_NEGATIVE = (
     "blurry, low quality, pixelated, watermark, text, logo, nsfw, "
     "distorted, overexposed, underexposed, noise, grain"
@@ -127,6 +138,37 @@ def _ratio_value(ratio: str) -> float:
     return float(width) / float(height)
 
 
+def default_tool(content_type: str) -> str:
+    return DEFAULT_TOOLS.get(content_type, DEFAULT_TOOL)
+
+
+def supported_ratio(target: str, schema: dict) -> str:
+    """``target`` if the tool takes it (or lists no ratios), else the tool's ratio closest to it."""
+    supported = schema.get("aspect_ratios", [])
+    if not supported or target in supported:
+        return target
+    target_value = _ratio_value(target)
+    return min(supported, key=lambda r: abs(_ratio_value(r) - target_value))
+
+
+_ASKS_TEXT = re.compile(r"\b(text|typography|headline|caption|copy|words?|handles?)\b")
+_ASKS_LOGO = re.compile(r"\blogos?\b")
+
+
+def negative_prompt(avoid_visuals: list[str], *, allow_text: bool = False, allow_logo: bool = False) -> str:
+    """The universal negative plus the brand's avoid list, minus what the prompt itself asks for.
+
+    A prompt that asks for words on the image must not also forbid "text"; it forbids wrong or extra text
+    instead. The same holds for a logo.
+    """
+    terms = [t.strip() for t in UNIVERSAL_NEGATIVE.split(",")]
+    if allow_text:
+        terms[terms.index("text")] = "misspelled or extra text"
+    if allow_logo:
+        terms.remove("logo")
+    return ", ".join(terms + [a for a in avoid_visuals if a])
+
+
 def aspect_ratio_for_use_case(use_case: str, schema: dict) -> str | None:
     """Pick an aspect ratio matching the platform/format named in ``use_case``.
 
@@ -141,15 +183,7 @@ def aspect_ratio_for_use_case(use_case: str, schema: dict) -> str | None:
     )
     if target is None:
         return None
-
-    supported = schema.get("aspect_ratios", [])
-    if target in supported:
-        return target
-    if not supported:
-        return target
-
-    target_value = _ratio_value(target)
-    return min(supported, key=lambda r: abs(_ratio_value(r) - target_value))
+    return supported_ratio(target, schema)
 
 
 class PromptWriter:
@@ -161,7 +195,6 @@ class PromptWriter:
     def _brand_style_string(self) -> str:
         """Build a reusable brand aesthetic string for all prompts."""
         v = self.brand.visual
-        parts = [v.photography_style, v.mood]
         parts = [v.photography_style.strip(), v.mood.strip()]
         if v.colors.primary:
             parts.append(f"color palette: {v.colors.primary}")
@@ -182,9 +215,11 @@ class PromptWriter:
         ar = aspect_ratio or schema["default_aspect"]
         brand_style = self._brand_style_string()
 
-        # Avoid brand's listed visual avoidances
-        avoid = ", ".join(self.brand.visual.avoid_visuals)
-        negative = f"{UNIVERSAL_NEGATIVE}, {avoid}".strip(", ")
+        # Don't forbid what the scene itself asks for (a hook slide's typography, a CTA slide's logo).
+        asked = " ".join(scene.visual_elements + [scene.description]).lower()
+        negative = negative_prompt(self.brand.visual.avoid_visuals,
+                                   allow_text=bool(_ASKS_TEXT.search(asked)),
+                                   allow_logo=bool(_ASKS_LOGO.search(asked)))
 
         shot_desc = ""
         complexity = "simple"
@@ -219,16 +254,17 @@ class PromptWriter:
                 bible_parts.append(f"Color grade: {bible.color_grade}")
             bible_str = ", ".join(bible_parts)
 
-        positive = (
-            f"{bible_str}, {scene.description}, {visual_elements}, {shot_desc}, "
-            f"mood: {scene.mood}, {brand_style}"
-        ).strip(", ")
+        positive = ", ".join(filter(None, [
+            bible_str, scene.description, visual_elements, shot_desc,
+            f"mood: {scene.mood}" if scene.mood else "", brand_style,
+        ]))
 
         additional: dict = {}
-        if tool == "magnific_video" and scene.duration_seconds:
+        if tool in VIDEO_TOOLS and scene.duration_seconds:
             additional["duration"] = scene.duration_seconds
-        if tool == "blender" and scene.shots:
-            additional["camera_angle"] = scene.shots[0].camera_angle
+        if tool == "blender":
+            # The camera angle lives on the scene; Shot has no camera_angle.
+            additional["camera_angle"] = scene.camera_angle
 
         prompt = GenerationPrompt(
             tool=tool,
@@ -273,10 +309,12 @@ class PromptWriter:
         (subject, setting, action, composition, style) layered with the brand's
         visual identity.
 
-        ``detail_mode``: concise | standard | verbose | cinematic_verbose.
-        ``cinematic_verbose`` adds the micro-detail layer (surface wear,
-        micro-textures, specular highlights, contact shadows) for hero/key
-        visuals that need to read as ultrarealistic.
+        ``detail_mode`` (skills/visual-image/references/prompt-framework.md, Detail Modes):
+        concise = one sentence for quick iterations; standard = short prose; verbose = labelled lines
+        (Setting, Subject, Composition, Mood, Style, Format); cinematic_verbose = verbose plus the
+        micro-detail layer (surface wear, micro-textures, specular highlights, contact shadows) for
+        hero/key visuals. These shape the Nano Banana prose. GPT Image 2 always uses its five slots,
+        and cinematic_verbose adds the micro-detail layer to them.
 
         If ``aspect_ratio`` is not given, it is derived from ``use_case``
         (e.g. "Instagram static post" -> 4:5, "Instagram story"/"reel" -> 9:16,
@@ -287,6 +325,8 @@ class PromptWriter:
         the brand's display/body font, positioned at ``copy_position``
         (default "lower third"), with anti-duplicate-text constraints added.
         """
+        if detail_mode not in DETAIL_MODES:
+            raise ValueError(f"Unknown detail mode '{detail_mode}'. Choose from: {', '.join(DETAIL_MODES)}")
         schema = TOOL_SCHEMAS.get(tool, TOOL_SCHEMAS["nano_banana_2"])
         use_case = use_case or "social media content"
         ar = (
@@ -297,7 +337,7 @@ class PromptWriter:
         brand_style = self._brand_style_string()
 
         avoid = ", ".join(self.brand.visual.avoid_visuals)
-        negative = f"{UNIVERSAL_NEGATIVE}, {avoid}".strip(", ")
+        negative = negative_prompt(self.brand.visual.avoid_visuals, allow_text=bool(copy))
 
         cinematic_layer = (
             "Add micro-detail for ultrarealism: visible surface wear and "
@@ -352,8 +392,41 @@ class PromptWriter:
                 f"Constraints: {constraints}",
             ]
             positive = "\n".join(positive_lines)
+        elif detail_mode == "concise":
+            # One sentence for quick iterations: subject, action, place, framing.
+            sentence = ", ".join(filter(None, [subject, action, f"in {setting}" if setting else "", composition]))
+            additional = {"detail_mode": detail_mode}
+            if copy:
+                sentence += f', with the words "{copy}" in {text_font}, {text_color}, {copy_position}'
+                additional["text"] = copy
+            positive = f"{sentence.strip('. ')}. Format: {ar}."
+        elif detail_mode in ("verbose", "cinematic_verbose"):
+            # Labelled lines, as in the visual-image Verbose example; cinematic adds the micro-detail layer.
+            v = self.brand.visual
+            lines = [f"Create an image for {use_case}.", ""]
+            if setting:
+                lines.append(f"Setting: {setting}")
+            lines.append("Subject: " + subject + (f", {action}" if action else ""))
+            if composition:
+                lines.append(f"Composition: {composition}")
+            if v.mood.strip():
+                lines.append(f"Mood: {v.mood.strip()}")
+            style = ", ".join(filter(None, [v.photography_style.strip(),
+                                            f"color palette: {v.colors.primary}" if v.colors.primary else "",
+                                            v.colors.secondary or ""]))
+            if style:
+                lines.append(f"Style: {style}")
+            if detail_mode == "cinematic_verbose":
+                lines.append(f"Details: {cinematic_layer}")
+            additional = {"detail_mode": detail_mode}
+            if copy:
+                lines.append(f'Text: "{copy}" in {text_font}, {text_color}, {copy_position}, '
+                             "small and restrained, like a caption")
+                additional["text"] = copy
+            lines.append(f"Format: {ar}")
+            positive = "\n".join(lines)
         else:
-            # Nano Banana family — natural-language prose:
+            # Standard — natural-language prose:
             # Subject + Action + Location/context + Composition + Style
             parts = [subject]
             if action:
@@ -365,8 +438,6 @@ class PromptWriter:
             parts.append(f"for {use_case}")
             if brand_style:
                 parts.append(brand_style)
-            if detail_mode == "cinematic_verbose":
-                parts.append(cinematic_layer)
             additional = {"detail_mode": detail_mode}
             if copy:
                 parts.append(

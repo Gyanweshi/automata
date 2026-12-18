@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from agency_common.config import AgencyConfig
 from agency_common.models import BrandProfile, ResearchOutput, StoryboardOutput
 
-from .prompt_writer import PromptWriter
+from .prompt_writer import TOOL_SCHEMAS, PromptWriter, default_tool, supported_ratio
 from .scene_builder import SceneBuilder
 
 LOGGER = logging.getLogger(__name__)
@@ -24,7 +24,7 @@ class StoryboardAgent:
         brand: BrandProfile,
         content_type: str,
         topic: str,
-        tool: str = "magnific_image",
+        tool: str | None = None,
         slide_count: int = 7,
         duration_seconds: int = 30,
         aspect_ratio: str | None = None,
@@ -44,15 +44,12 @@ class StoryboardAgent:
             brand:          Brand profile
             content_type:   carousel | reel | post | mood_board
             topic:          Content topic/campaign name
-            tool:           AI gen tool: magnific_image | magnific_video | blender | generic
-            slide_count:    For carousels — number of slides
-            duration_seconds: For reels — length in seconds
-            aspect_ratio:   Override default aspect ratio for the tool
             content_type:   carousel | reel | post | mood_board | image
             topic:          Content topic/campaign name (for "image", the subject)
             tool:           AI gen tool: magnific_image | magnific_video | blender | generic |
                             nano_banana_2 | nano_banana_pro | gpt_image_2 |
-                            seedance | kling_3 | veo
+                            seedance | kling_3 | veo. None picks by type: magnific_video for a reel,
+                            nano_banana_2 for an image, magnific_image otherwise.
             slide_count:    For carousels — number of slides
             duration_seconds: For reels — length in seconds
             aspect_ratio:   Override default aspect ratio for the tool
@@ -69,16 +66,23 @@ class StoryboardAgent:
         run_id = datetime.now(timezone.utc).replace(tzinfo=None).strftime("%Y-%m-%d_%H%M%S")
         scene_builder = SceneBuilder(brand)
         prompt_writer = PromptWriter(brand)
+        tool = tool or default_tool(content_type)
+        schema = TOOL_SCHEMAS.get(tool, TOOL_SCHEMAS["generic"])
+
+        def ratio(placement: str) -> str:
+            # The placement's ratio, or the nearest one the tool takes; an explicit --aspect-ratio is kept as given.
+            return aspect_ratio or supported_ratio(placement, schema)
 
         if content_type == "carousel":
             scenes = scene_builder.breakdown_carousel(topic, slide_count=slide_count)
-            prompts = prompt_writer.storyboard_prompts(scenes, tool=tool, aspect_ratio=aspect_ratio or "4:5")
+            prompts = prompt_writer.storyboard_prompts(scenes, tool=tool, aspect_ratio=ratio("4:5"))
         elif content_type == "reel":
-            scenes = scene_builder.breakdown_reel(topic, duration_seconds=duration_seconds)
-            prompts = prompt_writer.storyboard_prompts(scenes, tool=tool or "magnific_video", aspect_ratio=aspect_ratio or "9:16")
+            scenes = scene_builder.breakdown_reel(topic, duration_seconds=duration_seconds,
+                                                  max_scene_seconds=schema.get("max_duration"))
+            prompts = prompt_writer.storyboard_prompts(scenes, tool=tool, aspect_ratio=ratio("9:16"))
         elif content_type == "post":
             scenes = scene_builder.breakdown_single_post(topic)
-            prompts = prompt_writer.storyboard_prompts(scenes, tool=tool, aspect_ratio=aspect_ratio or "1:1")
+            prompts = prompt_writer.storyboard_prompts(scenes, tool=tool, aspect_ratio=ratio("1:1"))
         elif content_type == "mood_board":
             scenes = []
             prompts = []
@@ -92,7 +96,7 @@ class StoryboardAgent:
                 use_case=use_case,
                 copy=copy,
                 copy_position=copy_position,
-                tool=tool or "nano_banana_2",
+                tool=tool,
                 aspect_ratio=aspect_ratio,
                 detail_mode=detail_mode,
             )]
@@ -100,11 +104,7 @@ class StoryboardAgent:
             scenes = scene_builder.breakdown_carousel(topic, slide_count=slide_count)
             prompts = prompt_writer.storyboard_prompts(scenes, tool=tool)
 
-        mood_board = ""
-        if content_type == "mood_board":
-            mood_board = prompt_writer.mood_board_description(topic)
-        else:
-            mood_board = prompt_writer.mood_board_description(topic)
+        mood_board = prompt_writer.mood_board_description(topic)
 
         output = StoryboardOutput(
             brand_slug=brand.slug,

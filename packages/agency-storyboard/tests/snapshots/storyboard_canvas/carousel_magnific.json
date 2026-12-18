@@ -1,0 +1,158 @@
+{
+  "nodes": [
+    {
+      "id": "c9833f558beccb73",
+      "type": "group",
+      "x": 0,
+      "y": 1040,
+      "width": 480,
+      "height": 936,
+      "label": "Scene 1",
+      "color": "5"
+    },
+    {
+      "id": "d542bc17e031df75",
+      "type": "group",
+      "x": 560,
+      "y": 1040,
+      "width": 480,
+      "height": 858,
+      "label": "Scene 2",
+      "color": "5"
+    },
+    {
+      "id": "c84f8704a7901661",
+      "type": "group",
+      "x": 1120,
+      "y": 1040,
+      "width": 480,
+      "height": 858,
+      "label": "Scene 3",
+      "color": "5"
+    },
+    {
+      "id": "0b6cad1dd5cbc40b",
+      "type": "group",
+      "x": 1680,
+      "y": 1040,
+      "width": 480,
+      "height": 832,
+      "label": "Scene 4",
+      "color": "5"
+    },
+    {
+      "id": "e091b00869dc018f",
+      "type": "text",
+      "x": 0,
+      "y": 0,
+      "width": 420,
+      "height": 900,
+      "text": "# 5 slow-morning habits\nsnapshot-brand · carousel · 4 scenes\n\nStoryboard for '5 slow-morning habits' (Snapshot Brand) — carousel, 4 scenes, 4 generation prompts, tool: magnific_image\n\n**Mood board**\n# Mood Board: 5 slow-morning habits — Snapshot Brand\n\n## Visual Direction\n**Photography style**: natural light documentary\n**Mood**: calm, grounded\n\n## Color Palette\n- Primary: #1A1A1A\n- Secondary: #F5F0E8\n- Accent: #E86C17\n\n## Typography\n- Display: Inter Display\n- Body: Inter\n\n## Visual References\n- [Add reference images here]\n\n## Avoid\n- stock handshake photos\n- neon gradients\n\n## Generation Prompts\n**Positive style string**: natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8\n**Negative (universal)**: blurry, low quality, pixelated, watermark, text, logo, nsfw, distorted, overexposed, underexposed, noise, grain",
+      "color": "6"
+    },
+    {
+      "id": "a6b63fdf85060282",
+      "type": "file",
+      "x": 500,
+      "y": 0,
+      "width": 420,
+      "height": 400,
+      "file": "Brands/snapshot-brand/Drafts/Storyboards/2026-01-01_000000-storyboard.md"
+    },
+    {
+      "id": "db3e94e3e20b5487",
+      "type": "text",
+      "x": 30,
+      "y": 1120,
+      "width": 420,
+      "height": 320,
+      "text": "### Scene 1\nHook slide for: 5 slow-morning habits\n\n- **Mood**: calm, grounded\n- **Camera**: static\n- **Text overlay**: `HOOK: [Bold claim about 5 slow-morning habits]`\n- **Visual elements**: Bold typography, Brand primary color background, Single powerful image or icon"
+    },
+    {
+      "id": "7fd4f548d1dd97ca",
+      "type": "text",
+      "x": 30,
+      "y": 1470,
+      "width": 420,
+      "height": 476,
+      "text": "**Prompt** · magnific_image · 4:5\n\nHook slide for: 5 slow-morning habits, Bold typography, Brand primary color background, Single powerful image or icon, close-up shot, subject: Typography/graphic, static, lighting: natural light documentary, mood: calm, grounded, natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8\n\n*Negative*: blurry, low quality, pixelated, watermark, misspelled or extra text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients, not black and white, not monochrome, full-color photograph"
+    },
+    {
+      "id": "54e5eb176f26160c",
+      "type": "text",
+      "x": 590,
+      "y": 1120,
+      "width": 420,
+      "height": 294,
+      "text": "### Scene 2\nContent point 1 — 5 slow-morning habits\n\n- **Mood**: calm, grounded\n- **Camera**: medium\n- **Text overlay**: `Point 1: [key insight about 5 slow-morning habits]`\n- **Visual elements**: Icon or illustration, Short text, Brand accent color"
+    },
+    {
+      "id": "c6dea980e91e78e3",
+      "type": "text",
+      "x": 590,
+      "y": 1444,
+      "width": 420,
+      "height": 424,
+      "text": "**Prompt** · magnific_image · 4:5\n\nContent point 1 — 5 slow-morning habits, Icon or illustration, Short text, Brand accent color, medium shot, subject: Visual for point 1, static, lighting: natural light documentary, mood: calm, grounded, natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8\n\n*Negative*: blurry, low quality, pixelated, watermark, misspelled or extra text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients"
+    },
+    {
+      "id": "e6f22880d77e5856",
+      "type": "text",
+      "x": 1150,
+      "y": 1120,
+      "width": 420,
+      "height": 294,
+      "text": "### Scene 3\nContent point 2 — 5 slow-morning habits\n\n- **Mood**: calm, grounded\n- **Camera**: medium\n- **Text overlay**: `Point 2: [key insight about 5 slow-morning habits]`\n- **Visual elements**: Icon or illustration, Short text, Brand accent color"
+    },
+    {
+      "id": "74581a317ba9c7e5",
+      "type": "text",
+      "x": 1150,
+      "y": 1444,
+      "width": 420,
+      "height": 424,
+      "text": "**Prompt** · magnific_image · 4:5\n\nContent point 2 — 5 slow-morning habits, Icon or illustration, Short text, Brand accent color, medium shot, subject: Visual for point 2, static, lighting: natural light documentary, mood: calm, grounded, natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8\n\n*Negative*: blurry, low quality, pixelated, watermark, misspelled or extra text, logo, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients"
+    },
+    {
+      "id": "87c75fc51844e5e6",
+      "type": "text",
+      "x": 1710,
+      "y": 1120,
+      "width": 420,
+      "height": 294,
+      "text": "### Scene 4\nCall to action / follow prompt\n\n- **Mood**: inviting, clear\n- **Camera**: static\n- **Text overlay**: `[CTA] + [Follow/Save prompt]`\n- **Visual elements**: Brand logo, Clear CTA text, Social handles"
+    },
+    {
+      "id": "44b652228c3848fc",
+      "type": "text",
+      "x": 1710,
+      "y": 1444,
+      "width": 420,
+      "height": 398,
+      "text": "**Prompt** · magnific_image · 4:5\n\nCall to action / follow prompt, Brand logo, Clear CTA text, Social handles, wide shot, subject: Brand CTA graphic, static, lighting: even, bright, mood: inviting, clear, natural light documentary, calm, grounded, color palette: #1A1A1A, #F5F0E8\n\n*Negative*: blurry, low quality, pixelated, watermark, misspelled or extra text, nsfw, distorted, overexposed, underexposed, noise, grain, stock handshake photos, neon gradients"
+    }
+  ],
+  "edges": [
+    {
+      "id": "34a34f2d05c8b46c",
+      "fromNode": "c9833f558beccb73",
+      "toNode": "d542bc17e031df75",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "62fc7abf35a96f3f",
+      "fromNode": "d542bc17e031df75",
+      "toNode": "c84f8704a7901661",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "c9a9b301ad09c843",
+      "fromNode": "c84f8704a7901661",
+      "toNode": "0b6cad1dd5cbc40b",
+      "fromSide": "right",
+      "toSide": "left"
+    }
+  ]
+}

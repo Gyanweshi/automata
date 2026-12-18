@@ -285,7 +285,9 @@ def main():
         workspace_root=args.workspace,
     )
     parallel_note = f", parallel: {args.max_workers} workers" if args.parallel else ""
-    print(f"Running research for '{brand.name}' (scraper: {args.scraper}{parallel_note})...")
+    # With --format json, stdout carries only the JSON; status lines go to stderr.
+    status_out = sys.stderr if args.format == "json" else sys.stdout
+    print(f"Running research for '{brand.name}' (scraper: {args.scraper}{parallel_note})...", file=status_out)
     started = time.monotonic()
     output = agent.run(
         brand,
@@ -315,11 +317,11 @@ def main():
         markdown_dir=md_dir,
         status=note_status,
     )
-    print(f"Research complete in {time.monotonic() - started:.0f} s. Output: {json_path}")
+    print(f"Research complete in {time.monotonic() - started:.0f} s. Output: {json_path}", file=status_out)
     if md_path:
-        print(f"Markdown report: {md_path}")
+        print(f"Markdown report: {md_path}", file=status_out)
         if md_path.with_suffix(".canvas").exists():
-            print(f"Canvas board: {md_path.with_suffix('.canvas')}")
+            print(f"Canvas board: {md_path.with_suffix('.canvas')}", file=status_out)
 
     if args.format == "json":
         print(json.dumps(output.model_dump(), indent=2, default=str))
@@ -367,7 +369,7 @@ def main():
             commit_vault=True,
             commit_reason=args.commit_reason,
         )
-        print("Vault finalization committed.")
+        print("Vault finalization committed.", file=status_out)
 
     if args.notebooklm and md_path:
         _run_notebooklm(brand.name, args.brand, md_path)

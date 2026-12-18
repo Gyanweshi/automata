@@ -34,8 +34,9 @@ def build_parser() -> argparse.ArgumentParser:
             "nano_banana_2", "nano_banana_pro", "gpt_image_2",
             "seedance", "kling_3", "veo",
         ],
-        default="magnific_image",
-        help="AI generation tool to format prompts for",
+        default=None,
+        help="AI generation tool to format prompts for (default: magnific_video for a reel, "
+             "nano_banana_2 for an image, magnific_image otherwise)",
     )
     p.add_argument(
         "--aspect-ratio", default=None,
@@ -60,7 +61,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--detail-mode",
         choices=["concise", "standard", "verbose", "cinematic_verbose"],
         default="standard",
-        help="(--type image) cinematic_verbose adds ultrarealism micro-detail layer",
+        help="(--type image) concise = one sentence; standard = short prose; verbose = labelled lines; "
+             "cinematic_verbose = verbose plus an ultrarealism micro-detail layer",
     )
     p.add_argument(
         "--copy", default="",
@@ -128,6 +130,8 @@ def main():
 
     if args.content_type == "image" and args.tool in ("magnific_image", "magnific_video", "blender", "generic"):
         args.tool = "nano_banana_2"
+    from .prompt_writer import default_tool
+    args.tool = args.tool or default_tool(args.content_type)
 
     # Load research if available
     research = None
@@ -146,23 +150,27 @@ def main():
     from .outputs import write_storyboard_output
 
     agent = StoryboardAgent(config=config)
-    output = agent.run(
-        brand,
-        content_type=args.content_type,
-        topic=args.topic,
-        tool=args.tool,
-        slide_count=args.slides,
-        duration_seconds=args.duration,
-        aspect_ratio=args.aspect_ratio,
-        research=research,
-        setting=args.setting,
-        action=args.action,
-        composition=args.composition,
-        use_case=args.use_case,
-        copy=args.copy,
-        copy_position=args.copy_position,
-        detail_mode=args.detail_mode,
-    )
+    try:
+        output = agent.run(
+            brand,
+            content_type=args.content_type,
+            topic=args.topic,
+            tool=args.tool,
+            slide_count=args.slides,
+            duration_seconds=args.duration,
+            aspect_ratio=args.aspect_ratio,
+            research=research,
+            setting=args.setting,
+            action=args.action,
+            composition=args.composition,
+            use_case=args.use_case,
+            copy=args.copy,
+            copy_position=args.copy_position,
+            detail_mode=args.detail_mode,
+        )
+    except ValueError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        sys.exit(1)
 
     note_status = "final" if args.commit_vault else "draft"
     if args.no_markdown:
@@ -182,11 +190,13 @@ def main():
         markdown_dir=md_dir,
         status=note_status,
     )
-    print(f"Storyboard written: {json_path}")
+    # With --format json, stdout carries only the JSON; status lines go to stderr.
+    status_out = sys.stderr if args.format == "json" else sys.stdout
+    print(f"Storyboard written: {json_path}", file=status_out)
     if md_path:
-        print(f"Markdown: {md_path}")
+        print(f"Markdown: {md_path}", file=status_out)
         if md_path.with_suffix(".canvas").exists():
-            print(f"Canvas board: {md_path.with_suffix('.canvas')}")
+            print(f"Canvas board: {md_path.with_suffix('.canvas')}", file=status_out)
 
     if args.commit_vault:
         from agency_common.obsidian_writer import update_brand_memory
@@ -199,7 +209,7 @@ def main():
             commit_vault=True,
             commit_reason=args.commit_reason,
         )
-        print("Vault finalization committed.")
+        print("Vault finalization committed.", file=status_out)
 
     if args.format == "json":
         print(json.dumps(output.model_dump(), indent=2, default=str))
