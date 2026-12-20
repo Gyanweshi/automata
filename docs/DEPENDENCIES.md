@@ -234,13 +234,15 @@ Review each one whenever the package is upgraded, and remove the ignore once a f
 | **Google Chrome or Microsoft Edge** (`chrome`) | The logged-in Chrome window Instagram research works in (debugging port 9224, persistent profile). | no | research | OS package manager | - |
 | **GIMP 3.2** (`gimp`) | Host app for the GIMP MCP. | no | images | OS package manager | - |
 | **Inkscape** (`inkscape`) | Vector editor; its CLI renders hand-written SVG layers (cards, bubbles, props) to PNG for GIMP compositing. | no | images | OS package manager | - |
-| **Blender** (`blender`) | Host app for the Blender MCP. | no | 3d | OS package manager | - |
+| **Blender** (`blender`) | Host app for the Blender MCP and for headless runs of the Blender skills (blender, scenario-blender-*), which need 5.2 or later. | no | 3d | >= 5.2 | - |
 | **Obsidian vault (optional)** (`obsidian-vault`) | Brand notes, drafts and research; source for the vault search index. Optional: without it, notes stay in workspace/vault. | no | - | OS package manager | - |
 
 ### Skills and CI
 
 | Dependency | Needed for | Required | Roles | Version | Pinned in |
 |---|---|---|---|---|---|
+| **Blender agent skills (EL4CTEO pack)** (`blender-skills`) | EL4CTEO's blender-skills at a pinned release in place of the older copy inside raea's `blender` skill: 28 skills and a headless runner with 45 tools (QA, framing, look-dev, render, export). | no | 3d | 164b01d081a3 | `scripts/blender_skills.py`, `dependencies.toml` |
+| **Blender agent skills (scenario-labs)** (`scenario-blender-skills`) | The 16 scenario-blender-* skills from scenario-labs/skills (MIT) at a pinned commit: expert Blender workflows distilled from Blender Studio and conference talks, with tested bx_*.py helpers (delivery gate bx_audit, lighting and render checks bx_light). | no | 3d | ba5474f9524b | `scripts/blender_skills.py`, `dependencies.toml` |
 | **Third-party agent skills** (`external-skills`) | browser-act, asd-ste100 and eight higgsfield-* skills installed from GitHub, hashes recorded in skills-lock.json. | no | - | hashes in lock | `skills-lock.json` |
 | **GitHub Actions** (`github-actions`) | actions/checkout, setup-python and setup-node in the Security and Cross-platform workflows. | no | - | tag in workflow | `.github/workflows/security.yml`, `.github/workflows/cross-platform.yml` |
 
@@ -417,9 +419,22 @@ Review each one whenever the package is upgraded, and remove the ignore once a f
 - **If it breaks:** Windows: python scripts/deps.py install inkscape adds the Inkscape bin folder to PATH; open a new terminal. Use inkscape.com (console) rather than inkscape.exe for CLI exports.
 
 #### Blender (`blender`)
-- **Install:** linux: `snap install blender --classic`; windows: `winget install -e --accept-source-agreements --accept-package-agreements --id BlenderFoundation.Blender`; macos: `brew install --cask blender`
-- **Update:** App update; keep the BlenderMCP addon version matched to blender-mcp.
-- **If it breaks:** See blender-mcp.
+- **Install:** linux: `python scripts/blender_app.py install`; windows: `winget install -e --accept-source-agreements --accept-package-agreements --id BlenderFoundation.Blender`; macos: `brew install --cask blender`
+  Linux: scripts/blender_app.py installs the pinned LTS tarball from download.blender.org (SHA-256 checked) into ~/opt, links ~/.local/bin/blender, points the desktop launcher at it and copies the previous version's settings (with the BlenderMCP add-on); no sudo or snap needed. Windows and macOS get the current release, which is fine at 5.2 or later.
+- **Update:** Linux: set VERSION and LINUX_SHA256 in scripts/blender_app.py from the release's .sha256 file on download.blender.org, run `python scripts/blender_app.py install`, then `python scripts/blender_skills.py check`. Keep the BlenderMCP addon version matched to blender-mcp.
+- **If it breaks:** See blender-mcp. Headless runs need no open Blender; `python scripts/blender_skills.py check` reports the version.
+
+#### Blender agent skills (EL4CTEO pack) (`blender-skills`)
+- **Install:** all: `python scripts/blender_skills.py install el4cteo`
+  Needs raea installed first (it provides the `blender` router); install-roles orders it after raea and Blender. About 2 MB, cached in ~/.cache/automata/blender-skills.
+- **Update:** Read the new release's CHANGELOG and diff, then `python scripts/deps.py set-pin blender-skills NEWSHA`, set release, count and digest for el4cteo in SOURCES in scripts/blender_skills.py (`python scripts/blender_skills.py digest el4cteo CHECKOUT/skills`), run `install el4cteo` and a headless qa_check and render_batch.
+- **If it breaks:** `python scripts/blender_skills.py check el4cteo`; `install el4cteo` re-applies the pin from the cache (~/.cache/automata/blender-skills). raea reinstalls bring back its older pack; deps.py re-runs install after them.
+
+#### Blender agent skills (scenario-labs) (`scenario-blender-skills`)
+- **Install:** all: `python scripts/blender_skills.py install scenario`
+  Copies into ~/.agents/skills (Codex) and ~/.claude/skills (Claude Code); about 3.4 MB, cached in ~/.cache/automata/blender-skills. scenario-blender-blockout's render-to-real lane needs the paid Scenario Blender Plugin; the rest are free.
+- **Update:** Read the diff of skills/dcc/blender and skills/scenario-blender-2d-animation, then `python scripts/deps.py set-pin scenario-blender-skills NEWSHA`, set count and digest for scenario in SOURCES in scripts/blender_skills.py (`digest scenario FLAT_FOLDER`), run `install scenario` and a headless bx_audit --deliverable. Do not update them with `npx skills update`: that moves them off the pin.
+- **If it breaks:** `python scripts/blender_skills.py check scenario`; `install scenario` restores the pinned copies from the cache.
 
 #### Obsidian vault (optional) (`obsidian-vault`)
 - **Install:** all: `manual: the bootstrap asks for the vault folder and writes OBSIDIAN_VAULT_PATH to .env (empty = no vault)`

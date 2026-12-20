@@ -17,6 +17,7 @@ Standard library only, so it runs before the venv exists.
 from __future__ import annotations
 
 import argparse
+import glob
 import hashlib
 import json
 import os
@@ -60,7 +61,17 @@ WINGET_ALREADY_INSTALLED = {0x8A15002B, 0x8A150061}
 def path_dirs(dep: dict) -> list[Path]:
     """Folders a tool installs into that its installer leaves off PATH (manifest `path_dirs`, per OS)."""
     raw = (dep.get("path_dirs") or {}).get(os_key(), [])
-    return [Path(os.path.expandvars(os.path.expanduser(d))) for d in raw]
+    folders = []
+    for entry in raw:
+        expanded = os.path.expandvars(os.path.expanduser(entry))
+        if any(ch in expanded for ch in "*?["):  # a versioned folder (Blender 5.2, 5.3 ...): take the newest
+            matches = sorted(glob.glob(expanded), key=lambda p: [int(n) if n.isdigit() else n
+                                                                  for n in re.split(r"(\d+)", p)])
+            if matches:
+                folders.append(Path(matches[-1]))
+        else:
+            folders.append(Path(expanded))
+    return folders
 
 
 def persist_user_path(folder: Path) -> bool:
@@ -418,6 +429,12 @@ def install_github_release(dep: dict, release: dict, version: str | None = None,
             shutil.rmtree(dest / source.name, ignore_errors=True)
             shutil.copytree(source, dest / source.name)
         print(f"deps: refreshed {dep['id']}'s agent skills in {dest}")
+        if (dest / "blender" / "pack").is_dir():
+            # raea bundles an older EL4CTEO Blender pack; put the pinned one back (id blender-skills).
+            done = subprocess.run([sys.executable, str(ROOT / "scripts" / "blender_skills.py"), "install", "el4cteo"],  # nosec B603
+                                  check=False)
+            if done.returncode:
+                print("deps: blender skills left at raea's copy; run: python scripts/blender_skills.py install")
 
 
 # ---------------------------------------------------------------- upstream versions
