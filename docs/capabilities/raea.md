@@ -5,7 +5,7 @@ kind: app
 cost: mixed
 covers: ["dep:raea"]
 deps: ["raea"]
-audited: 2026-12-13
+audited: 2026-12-20
 audited_pins: {"raea": "0.1.17"}
 sources_read: ["raea help (0.1.17, every command line)", "skills/previz-3d/SKILL.md", "memory: raea engine"]
 inventory: help:raea help
@@ -41,6 +41,7 @@ the web-release bug is in the memory note. `raea gen` and `make refs`/`make gen`
 ## Proven
 
 - 2026: previz renders at about 59 fps on the GTX 1650 Ti (memory: raea engine); a real-place flythrough was rendered in real 3D after AI video failed.
+- 2026-12-20, Godot bridge on Linux (GTX 1650 Ti): `raea setup godot` installed Godot 4.6.1 + GodotJS (155 MB; raea's own build URL failed and it fell back to GodotJS's build). A headless `godot run` script ran in under 1 s. `godot export` of skills/previz-3d/templates/greybox-shot.tsx wrote a 17-part project that Godot loads; moving one building 3 m in main.tscn came back from `godot back` as `greybox-shot.tsx:31:9 moved by [3, 0, 0]`. `--movie` recorded 90 frames in about 6 s (a window opens). Kenney's Starter-Kit-3D-Platformer (code MIT, assets CC0, read at the source) converted with the guide's scene-glb.ts: platform 144 tris, character 550 tris with idle/jump/static/walk clips and packed texture; both rendered walking in a raea scene in 4 s.
 
 ## Cannot or untested
 
@@ -49,6 +50,10 @@ the web-release bug is in the memory note. `raea gen` and `make refs`/`make gen`
 - `words` transcribes on the machine only on a Mac (parakeet-mlx). On Windows and Linux it uses the farm's
   Whisper on a raea cloud box, so the audio leaves the machine: ask the user first (raea 0.1.17 help).
 - Canary builds were deleted upstream; stay on the pin.
+- `raea godot run` does not type-check in 0.1.17: a misspelled member (`box.positon`) ran and exited 0. Type-check first: `raea godot types DIR` (needs a project.godot), then `tsc` against DIR/typings with scripts that import from "godot" (tsc then reports TS2551). Scripts that import "raea/godot" are not resolved by a plain tsc.
+- `raea godot back` on an untouched export reports a 0.1 degree camera turn (rounding): ignore changes that small.
+- Godot shaders, particles, GDScript behaviour and physics do not come across to raea (guide); only geometry, PBR materials, skins and clips.
+- The repo's paid-action gate stops `raea gen check` (it matches `gen`), although that check is local; check converted .glb files with headless Blender (bx_audit --deliverable --import) or ask before running it.
 
 ## Log
 
