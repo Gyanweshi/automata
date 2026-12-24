@@ -63,7 +63,9 @@ For Pixel Plays-style isometric dioramas, procedural pixel scenes, looping GIFs
 or pixel videos, read [pixel-dioramas.md](references/pixel-dioramas.md)
 (`make pixel-motion`). This route builds a new scene. To pixelate, dither or
 retro-filter an existing image or video, use `scripts/stylize.py` instead
-([stylize-effects](../image-compositing-repair/references/stylize-effects.md)). The repo
+([stylize-effects](../image-compositing-repair/references/stylize-effects.md)). To lay a
+paper, grain or cloth texture over a finished render, use `scripts/texture.py`
+([texture-overlay](../image-compositing-repair/references/texture-overlay.md)). The repo
 includes the upstream MIT rasteriser and a seekable scene/export adapter, not the
 games. Use this route for that visual style; the general rendering route below
 remains available for other motion design.

@@ -223,7 +223,9 @@ graphic or retro treatment (halftone, riso, woodcut, watercolour, comic, papercu
 stained glass, pixel art, VHS), first apply it to an existing reference or plate
 with `scripts/stylize.py --sheet`. This compares all the looks at no cost. Generate
 only when the treatment needs new pixels. See
-[stylize-effects](../image-compositing-repair/references/stylize-effects.md).
+[stylize-effects](../image-compositing-repair/references/stylize-effects.md). When a
+frame should look printed on paper, card or cloth, lay a real texture over it with
+`scripts/texture.py` ([texture-overlay](../image-compositing-repair/references/texture-overlay.md)).
 
 **Free plates before paid generation:** when a frame or shot needs a background, texture or
 atmosphere (sky, clouds, fog, light beams, water, terrain, fur, fabric, metal, fire, smoke)

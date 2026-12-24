@@ -61,6 +61,7 @@ Free tools that run on your own machine, so a draft never has to wait for a paid
 |---|---|
 | `make shader-loop` | Procedural backgrounds and seamless loops (sky, clouds, fog, light beams, water, terrain, fire), plus combinable modules for materials, engraving and finished 3D scenes |
 | `make stylize` | 43 looks for any image or video: print, ASCII, paint, comic, retro, film, video time effects |
+| `make texture` | A supplied paper, grain or cloth texture laid over any image or video at a believable size |
 | `make animate-still` | A still brought to life: cut-out subject, rebuilt background, depth parallax and camera moves |
 | `make pixel-motion` | Pixel-art scenes and isometric dioramas written as code, exported to PNG, GIF or MP4 |
 | `raea` | GPU-rendered motion, 3D previz and video from TypeScript compositions |
