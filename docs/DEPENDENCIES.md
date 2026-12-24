@@ -150,6 +150,7 @@ Review each one whenever the package is upgraded, and remove the ignore once a f
 |---|---|---|---|
 | chromadb 1.5.9 | PYSEC-2026-311, -3813, -3814, -3815 | All are in the Chroma **server** (pre-auth code injection, tenant permissions). We only use the embedded `PersistentClient`; no server is started. No fixed release exists. | the next chromadb release |
 | orjson 3.12.0 (locked), 3.13.0 (latest) | PYSEC-2026-4403, -4404, -4405, -4406 | Memory-safety bugs in `orjson.loads()` and `orjson.dumps()`. Only Chroma's HTTP client and server and Scrapling's spider module call orjson; this repo uses neither. Embedded `PersistentClient` add, query, get and delete make no orjson calls (checked 2026-12-12). Every release up to 3.13.0 is affected; no fixed release exists. | the next orjson release |
+| pillow 13.0.0 | CVE-2026-137940 | Crash (no data exposure) when `ImageMath` divides or takes a modulo by -1 on a crafted TIFF. Neither this repo nor any installed package uses `ImageMath` (checked 2026-12-24). The fix is in 13.1.0, which is not released yet. | pillow 13.1.0: upgrade and remove the ignore |
 
 ## Known gaps
 
