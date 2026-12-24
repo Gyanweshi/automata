@@ -87,6 +87,8 @@ halftone, ASCII, comic, thermal, neon, trails, slit-scan or datamosh, use
 `scripts/stylize.py`. It runs locally, costs nothing and keeps the audio. Read
 [stylize-effects](../image-compositing-repair/references/stylize-effects.md).
 Render 3 to 5 seconds and check them before you render the full clip.
+To lay a paper, grain or dust texture over a clip, use `scripts/texture.py`
+([texture-overlay](../image-compositing-repair/references/texture-overlay.md)).
 
 For a quick automatic highlight cut, a connected Adobe Quick Cut workflow can fit
 when exact cuts are not required; follow its skill if chosen. Use `visual-video` plus

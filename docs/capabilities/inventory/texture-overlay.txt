@@ -1,0 +1,15 @@
+# {"id": "texture-overlay", "source": "python:scripts/texture.py", "refreshed": "2026-12-24", "pins": {}}
+--art-inches
+--blend
+--coin
+--contrast
+--crf
+--force
+--mask
+--output
+--seamless
+--sheet
+--strength
+--texture
+--texture-inches
+--tile

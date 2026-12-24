@@ -33,6 +33,10 @@ Charles skill installations are not required.
 - **Explicit premium, stunning, or exploratory design request:** also use Ambitious
   design. Routine corrections do not trigger multiple new concepts.
 
+- **Printed or physical look (paper, card, cloth, print grain):** texture the background
+  plate with `scripts/texture.py` and keep live text above it. Read
+  [texture-overlay](../image-compositing-repair/references/texture-overlay.md).
+
 These stages improve presentation design within this skill's contract: one HTML file,
 token-driven CSS, native navigation, editable content, and the verbatim inline editor.
 They do not expand this skill into a website builder or authorize asset spending.

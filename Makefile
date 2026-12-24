@@ -48,6 +48,10 @@ pixel-motion:
 stylize:
 	$(PYTHON) scripts/stylize.py $(ARGS)
 
+.PHONY: texture
+texture:
+	$(PYTHON) scripts/texture.py $(ARGS)
+
 .PHONY: animate-still
 animate-still:
 	$(PYTHON) scripts/animate_still.py $(ARGS)
@@ -71,6 +75,7 @@ help:
 	@echo "Agency Multi-Agent System"
 	@echo "  make pixel-motion ARGS='--output workspace/pixel-motion/demo.gif'  Render a pixel scene"
 	@echo "  make stylize ARGS='in.jpg -o workspace/stylize/out.png --effect ascii'  Halftone/ASCII/dither/... any image or video"
+	@echo "  make texture ARGS='art.png -t paper.jpg -o workspace/x/out.png'  Lay paper, grain or cloth over artwork or video"
 	@echo "  make animate-still ARGS='setup in.jpg --out workspace/<project>/animate/<run>'  Bring a still to life (then: render RUN)"
 	@echo "  make shader-loop ARGS='search fog'  Free procedural plates/loops (sky, fog, water, terrain, fur...); then sheet ID / render ID"
 	@echo "  make capabilities Q='engraved steel ball'  Tool parts, combinations and limits that match a request"

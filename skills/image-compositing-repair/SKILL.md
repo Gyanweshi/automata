@@ -25,6 +25,7 @@ Use deterministic local pixel operations to integrate an existing edit or repair
 - For creative generation or semantic changes that require inventing pixels, use an available image-generation/editing workflow first, then use this skill only for deterministic integration or cleanup.
 - Use `render-upscale-crop` for pure resize, crop, or still-to-motion work that does not require masks or compositing.
 - For a fog, light-beam, smoke, sky, water or texture plate to composite, render one locally with `scripts/shader_loop.py` before generating or buying one. Read [shader-plates](../agency-motion-design/references/shader-plates.md).
+- To make flat artwork look printed on a real surface (paper, print grain, cloth, creases, dust), use `scripts/texture.py`. Read [references/texture-overlay.md](references/texture-overlay.md) first.
 - For print and screen looks on any image or video (43 looks: print, ASCII or symbols, paint, graphic, retro, photo and video time effects), use `scripts/stylize.py`. Read [references/stylize-effects.md](references/stylize-effects.md) first. It filters existing pixels. For a new pixel or isometric diorama scene built from code, use the pixel route in `agency-motion-design`. To make a still image move (cut-out subject, depth parallax, rigged limbs, camera moves, the subject leaving the frame), use [animate-still](../animate-still/SKILL.md).
 
 ## GIMP MCP
@@ -47,4 +48,4 @@ Use deterministic local pixel operations to integrate an existing edit or repair
 
 ## Tool depth
 
-Before saying a request can or cannot be done, split it into parts and map each part to tool parts: `python scripts/capabilities.py search "WORDS"`. Cards for this skill's tools: `docs/capabilities/gimp.md`, `docs/capabilities/shader-plates.md`, `docs/capabilities/stylize.md`, `docs/capabilities/media-programs.md`. Each lists the tool's parts, what combines, proven results and limits.
+Before saying a request can or cannot be done, split it into parts and map each part to tool parts: `python scripts/capabilities.py search "WORDS"`. Cards for this skill's tools: `docs/capabilities/gimp.md`, `docs/capabilities/shader-plates.md`, `docs/capabilities/stylize.md`, `docs/capabilities/texture-overlay.md`, `docs/capabilities/media-programs.md`. Each lists the tool's parts, what combines, proven results and limits.

@@ -7,6 +7,7 @@
     {"request": "engraved brass cylinder with chipped enamel", "cards": ["shader-plates"], "parts": ["cylinder"]},
     {"request": "sky with a sun disk and atmosphere behind the product", "cards": ["shader-plates"], "parts": ["sun disk"]},
     {"request": "make this photo look like a risograph print", "cards": ["stylize"], "parts": ["riso"]},
+    {"request": "make this flat poster look printed on real paper with creases", "cards": ["texture-overlay"], "parts": ["paper"], "source": "2026-12-24 texture carousel"},
     {"request": "turn the clip into a VHS tape look", "cards": ["stylize"], "parts": ["vhs"]},
     {"request": "poster comes alive with parallax and the camera pushes in", "cards": ["animate-still"]},
     {"request": "measure the easing and timing of this website animation and rebuild it in GSAP", "cards": ["motiscope"]},

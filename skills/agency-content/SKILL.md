@@ -59,7 +59,8 @@ renewed ideation for a selected concept, supplied copy, or execution-only edit.
 Visuals for the post belong to `agency-storyboard`. To give a supplied brand image
 a treatment, such as halftone, riso, comic or duotone, use `scripts/stylize.py`
 (see `skills/image-compositing-repair/references/stylize-effects.md`). It runs
-locally and needs no generation credits.
+locally and needs no generation credits. To put real paper, grain or cloth over finished
+artwork, use `scripts/texture.py` (see `skills/image-compositing-repair/references/texture-overlay.md`).
 
 ## Platform Rules to Enforce
 
