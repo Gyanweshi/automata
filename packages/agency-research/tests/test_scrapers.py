@@ -1,4 +1,5 @@
 from agency_common.models import CompetitorAnalysis
+import agency_research.scrapers.browser_act_instagram as ba
 from agency_research.scrapers.browser_act_instagram import BrowserActInstagramScraper
 
 
@@ -112,9 +113,7 @@ def test_browser_act_marks_login_gate_as_gated(monkeypatch):
     assert "gate" in analysis.bio.lower()
 
 
-def test_browser_act_session_mode_opens_a_session_on_the_saved_browser(monkeypatch):
-    calls = []
-
+def _fake_browser_act(calls, cdp="ws://127.0.0.1:41655/devtools/browser/x", name="instagram-research"):
     class Completed:
         def __init__(self, stdout=""):
             self.stdout = stdout
@@ -122,35 +121,47 @@ def test_browser_act_session_mode_opens_a_session_on_the_saved_browser(monkeypat
     def fake_run(args, **kwargs):
         calls.append(args)
         if args[1:3] == ["browser", "list"]:
-            return Completed('{"ok": true, "browsers": [{"id": "chrome_local_1", "name": "instagram-research"}]}')
-        if args[-2:] == ["get", "markdown"]:
-            return Completed("42K followers 12 following 99 posts\nBio line\n"
-                             "https://www.instagram.com/brandstudio/p/ABC123/")
-        return Completed()
+            return Completed('{"ok": true, "browsers": [{"id": "chrome_local_1", "name": "%s"}]}' % name)
+        return Completed(cdp if args[-1] == "cdp-url" else "")
+    return fake_run
 
-    monkeypatch.setattr("agency_research.scrapers.browser_act_instagram.subprocess.run", fake_run)
+
+def test_browser_act_session_mode_reads_every_post_with_the_standard_reader(monkeypatch, tmp_path):
+    calls, readers = [], []
+
+    class Reader:
+        def __init__(self, **kwargs):
+            self.kwargs = kwargs
+            readers.append(self)
+
+        def research_brand(self, handles, hashtags, post_count, hashtag_post_count):
+            self.asked = (handles, hashtags, post_count)
+            return ["analysis"], ["hashtag post"]
+
+    monkeypatch.setattr(ba.subprocess, "run", _fake_browser_act(calls))
+    monkeypatch.setattr(ba, "chrome_reachable", lambda port: True)
+    monkeypatch.setattr(ba, "PlaywrightInstagramScraper", Reader)
     scraper = BrowserActInstagramScraper(mode="session", session_name="ig-main")
+    scraper.post_images_dir = tmp_path
 
-    analysis = scraper.build_competitor_analysis("@brandstudio", post_count=3)
-
-    assert calls[0] == ["browser-act", "browser", "list", "--format", "json"]
-    assert calls[1] == ["browser-act", "--session", "ig-main-1", "browser", "open", "chrome_local_1",
-                        "https://www.instagram.com/brandstudio/"]
-    assert calls[2] == ["browser-act", "--session", "ig-main-1", "wait", "stable"]
-    assert calls[3] == ["browser-act", "--session", "ig-main-1", "get", "markdown"]
-    assert calls[4] == ["browser-act", "session", "close", "ig-main-1"]  # never leaks a session
-    assert analysis.scrape_status == "ok"
-    assert analysis.top_posts[0].post_id == "ABC123"
+    assert scraper.research_brand(["@brandstudio"], ["tag"], post_count=3) == (["analysis"], ["hashtag post"])
+    assert readers[0].kwargs["chrome_port"] == 41655
+    assert readers[0].asked == (["@brandstudio"], ["tag"], 3)
+    assert readers[0].post_images_dir == tmp_path
+    assert calls[-1] == ["browser-act", "session", "close", "ig-main-1"]  # never leaks a session
 
 
-def test_browser_act_session_mode_reports_a_missing_browser(monkeypatch):
-    class Completed:
-        stdout = '{"ok": true, "browsers": [{"id": "x", "name": "other"}]}'
+def test_browser_act_session_mode_fails_loudly(monkeypatch):
+    calls = []
+    monkeypatch.setattr(ba.subprocess, "run", _fake_browser_act(calls, name="other"))
+    (missing,), _ = BrowserActInstagramScraper(mode="session").research_brand(["@acme"], [])
+    assert missing.scrape_status == "error" and "BROWSER_ACT_BROWSER" in missing.scrape_error
 
-    monkeypatch.setattr("agency_research.scrapers.browser_act_instagram.subprocess.run", lambda *a, **k: Completed())
-    scraper = BrowserActInstagramScraper(mode="session", browser="instagram-research")
-    document = scraper._attempt_session_extract("https://www.instagram.com/x/", content_type="markdown")
-    assert document.status == "error" and "BROWSER_ACT_BROWSER" in document.error
+    calls.clear()
+    monkeypatch.setattr(ba.subprocess, "run", _fake_browser_act(calls, cdp="no port here"))
+    no_port = BrowserActInstagramScraper(mode="session").build_competitor_analysis("acme")
+    assert no_port.scrape_status == "error" and "port" in no_port.scrape_error
+    assert calls[-1][1:3] == ["session", "close"]
 
 
 def test_browser_act_profile_dry_run_marks_status():

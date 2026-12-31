@@ -191,6 +191,8 @@ class CompetitorAnalysis(BaseModel):
         default="",
         description="Scrape outcome for the source: ok, partial, gated, empty, error.",
     )
+    # Why the read failed, in words, when scrape_status is not ok. No posts are kept then.
+    scrape_error: str = ""
     # Evidence for the counts: the profile page's own words, when it was read (UTC, ISO), and a screenshot
     # saved when the read failed or every profile was asked for (Instagram, LinkedIn and Facebook pages read
     # through Playwright). Empty for scrapers that do not record them.

@@ -30,6 +30,7 @@ from agency_common.models import (
     ResearchOutput,
 )
 from .frameworks import FrameworkOrchestrator
+from .run_quality import dated_posts, reject_unread
 from .contact_sheet import build_contact_sheet
 from .summary import build_summary
 from .analyzers import (
@@ -112,6 +113,8 @@ class ResearchAgent:
                 mode=self.browser_act_mode,
                 session_name=self.browser_act_session_name or None,
                 browser=self.browser_act_browser or None,
+                post_dwell_seconds=playwright_post_dwell_seconds,
+                evidence_screenshots=evidence_screenshots,
             )
         elif scraper == "playwright":
             self.ig = ig_cls(
@@ -342,6 +345,9 @@ class ResearchAgent:
             hashtags=hashtags,
             post_count=post_count,
         )
+        if not self.dry_run:
+            competitors = reject_unread(competitors, brand.competitors.instagram, post_count)
+            hashtag_posts = dated_posts(hashtag_posts)
         if self.contact_sheets and not self.dry_run:
             for a in competitors:
                 handle = a.handle.lstrip("@")

@@ -29,13 +29,15 @@ jobs:
         #            release up to 3.13.0 is affected and none is fixed. Revisit on the next orjson release.
         #   pillow CVE-2026-137940 (reviewed 2026-12-24): crash in ImageMath divide/modulo. Neither this repo nor any
         #            installed package uses ImageMath. Fixed in 13.1.0, not released yet: upgrade then, drop this.
+        #   bleach GHSA-g75f-g53v-794x (reviewed 2026-12-31): slow regex in linkify(parse_email=True). Only nbconvert
+        #            (Jupyter) uses bleach, and only clean(). No fixed release exists yet. Revisit on the next one.
         env:
           IGNORES: >-
             --ignore-vuln PYSEC-2026-311 --ignore-vuln PYSEC-2026-3813
             --ignore-vuln PYSEC-2026-3814 --ignore-vuln PYSEC-2026-3815
             --ignore-vuln PYSEC-2026-4403 --ignore-vuln PYSEC-2026-4404
             --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406
-            --ignore-vuln CVE-2026-137940
+            --ignore-vuln CVE-2026-137940 --ignore-vuln GHSA-g75f-g53v-794x
         run: |
           python -m pip_audit $IGNORES
           python -m pip install "uv>=0.11"

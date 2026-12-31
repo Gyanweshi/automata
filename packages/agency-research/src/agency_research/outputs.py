@@ -237,6 +237,11 @@ def _render_markdown(output: ResearchOutput, evidence_links: dict[tuple[str, str
                 followers, likes = _followers_and_likes(c)
                 lines.append(f"| {c.handle} | {followers} | {likes} |")
             lines.append("")
+            failed = [c for c in research.competitors if c.scrape_error]
+            if failed:
+                lines.append("**Not read, so nothing below covers them:**")
+                lines += [f"- {c.handle}: {c.scrape_error}" for c in failed]
+                lines.append("")
             evidence = _evidence_lines(platform, research.competitors, evidence_links or {})
             if evidence:
                 lines.append("Counts as the profile page showed them:")

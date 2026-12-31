@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import date
 
 from agency_common.models import ContentTheme, HashtagTrend, PostData
+
+from ..run_quality import post_date
 
 
 class TrendAnalyzer:
@@ -20,26 +22,14 @@ class TrendAnalyzer:
                 tag_lower = tag.lower().lstrip("#")
                 tag_posts.setdefault(tag_lower, []).append(post)
 
+        today = date.today()
         trends = []
         for tag, tagged_posts in tag_posts.items():
             shown = [p for p in tagged_posts if not p.likes_hidden]  # hidden likes are not 0 likes
             avg_likes = sum(p.likes for p in shown) / len(shown) if shown else 0.0
             # Recency score: posts in the last 7 days get a boost
-            recent_count = 0
-            try:
-                now = datetime.now(timezone.utc)
-                for p in tagged_posts:
-                    if p.timestamp:
-                        ts = datetime.fromisoformat(p.timestamp.replace("Z", "+00:00"))
-                        if ts.tzinfo is None:
-                            ts = ts.replace(tzinfo=timezone.utc)
-                        if (now - ts).days <= 7:
-                            recent_count += 1
-            except Exception as e:
-                import os
-                import logging
-                if os.environ.get("AGENCY_DEBUG") == "1":
-                    logging.getLogger(__name__).error(e, exc_info=True)
+            dates = [d for d in (post_date(p.timestamp) for p in tagged_posts) if d]
+            recent_count = sum((today - d).days <= 7 for d in dates)
             trend_score = len(tagged_posts) * (1 + recent_count * 0.5)
             trends.append(HashtagTrend(
                 tag=f"#{tag}",
