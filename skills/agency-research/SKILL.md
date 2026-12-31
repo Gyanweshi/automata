@@ -30,7 +30,13 @@ You are the research agent. When the user runs `/agency research`, collect compe
 
    **Instagram research needs the logged-in Chrome window.** Open it with `python scripts/open-instagram-session.py` (port 9224; `--chrome-port` to change), log in to Instagram there once and keep it open; it can stay minimised while the research runs. The default scraper, `playwright`, works in a new tab of that window, logged in as the user, and closes the tab at the end; the login never leaves Chrome. It reads each post's caption, likes, comments, date and format (Image, Carousel or Reel, from the post page's own data: a carousel's link reads like an image's), scrolls the grid until it has `--post-count` posts, and passes every post it read on to the analysis. Without the window, or with the window logged out, nothing is read: Playwright's own browser is shown logged out and Instagram stops logins in it with a "not a robot" check. Every Instagram competitor then comes back `scrape_status: gated` with "Error: login required", the run says so once in its log, and the report and evidence check count none of them as read. Open the window, log in and run again. When an account hides a post's likes, the post is marked `likes_hidden` (not 0 likes): it keeps its date, caption and comments and stays out of every like average. If captions/likes come back empty on a slow connection, raise `--playwright-post-dwell-seconds` (default 1.5s). No paid service is needed for any scraper.
 
-   Use `browser-act` for stealth/session extraction; it is not needed for normal Instagram research.
+   No login in that window? `--scraper browser-act --browser-act-mode session` runs the same reader in the saved,
+   logged-in browser-act browser. Check it before asking the user to log in. Stealth mode never opens the posts,
+   so it cannot do post research and its runs fail.
+
+   **A run that did not read the posts exits 1** with `RESEARCH FAILED` and names each account; the note lists them
+   under "Not read". The false post data is dropped and Memory is not updated. Fix the read and rerun: never
+   write findings about those accounts from that run.
 
    Hashtag pages are off by default. They show a mix of old popular posts from any account (one from 2016 in a
    December 2026 run) and took 3 of the 5 minutes of a two-competitor run. The report counts each competitor's
@@ -44,7 +50,7 @@ You are the research agent. When the user runs `/agency research`, collect compe
    python scripts/open-instagram-session.py --mode browser-act --site facebook --wait # same, in the browser-act browser
    ```
 
-   If Instagram competitors come back `scrape_status: gated` (login wall, or no logged-in window), do not keep retrying. Ask the user to open the Chrome window, log in there once and keep it open, then rerun:
+   If Instagram competitors come back `scrape_status: gated` (login wall, or no logged-in window), do not keep retrying. First run it in the saved browser (`--scraper browser-act --browser-act-mode session`). Only if that is logged out too, ask the user to open the Chrome window, log in there once and keep it open, then rerun:
 
    ```powershell
    python scripts/open-instagram-session.py
@@ -63,6 +69,8 @@ You are the research agent. When the user runs `/agency research`, collect compe
    It compares a sample of posts (likes, comments, date) and kept comments with the live pages, checks the
    newest grid posts were all read, and prints each competitor's newest post date and joint posts. Report the
    time the CLI printed ("Research complete in N s") and the check's "X of Y checks match" with the findings.
+   In a browser-act browser: open a session, take the port from `browser-act --session NAME get cdp-url` and pass it
+   as `--chrome-port` to `scripts/check-research-run.py`.
    When it exits 1, fix the scraper before using the data. When you change the scraper, run research twice
    and add `--compare <first run JSON>`: the same posts should come back.
 
@@ -205,7 +213,7 @@ Agent-scoped MCP configuration is stored in `mcp/agents/research.json`. Use thes
 - `--chrome-port 9224` - port of that Chrome window (the session opener's `--cdp-port`); `0` makes `playwright` use its own browser, which Instagram shows logged out, so Instagram research reads nothing
 - `--scraper browser-act` - use browser-act extraction for public or session-backed Instagram pages; best combined with `--parallel`
 - `--browser-act-proxy-region US` - pass a dynamic proxy region to browser-act for Instagram discovery pages that are more aggressively gated. **Paid** (BrowserAct proxy credits); everything else in browser-act is free, so use it only when asked
-- `--browser-act-mode session` - read pages through a saved, logged-in browser-act browser (free; the reliable choice for Instagram, since logged-out stealth extraction hits the login wall)
+- `--browser-act-mode session` - read every post through a saved, logged-in browser-act browser, with the same reader as `playwright` (free). `stealth` reads profile counts only, so an Instagram run in it exits 1
 - `--browser-act-browser instagram-research` - which saved browser holds the Instagram login (default `instagram-research`; list them with `browser-act browser list`). Log in once with `python scripts/open-instagram-session.py --mode browser-act --wait`
 - `--social-backend playwright|browser-act` - how LinkedIn, Facebook, Reddit, X and the Ad Library website are read (default follows `--scraper`)
 - `--social-login-mode manual` - Playwright: open a visible browser to log in to a site the first time it is needed

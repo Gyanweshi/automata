@@ -2,29 +2,34 @@
 
 This backend supports two modes:
 - stealth: read-only stateless `browser-act stealth-extract` for public pages
-- session: reuses a named browser-act session that can stay logged in
+- session: the saved, logged-in browser-act browser, read by the standard
+  Playwright scraper (every post page is opened)
 
-It parses the rendered markdown or HTML for profile hints and visible post
-links. Session mode is useful when pages need a manually logged-in browser
-state and should not reopen a fresh login flow for every scrape.
+Stealth mode parses one page's rendered markdown or HTML for profile counts and
+post links. It never opens the posts, so it has no likes, comments or dates:
+agency_research.run_quality rejects its posts and keeps the profile counts.
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
 from dataclasses import dataclass
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from collections import Counter, defaultdict
 import itertools
 import json
 import logging
+from pathlib import Path
 import re
 import subprocess
 import threading
 import time
+from typing import Iterator
 
 from bs4 import BeautifulSoup
 
 from agency_common.models import CompetitorAnalysis, PostData
 
+from .playwright_instagram import PlaywrightInstagramScraper, chrome_reachable
 from .social_parsers import parse_labelled_count
 
 LOGGER = logging.getLogger(__name__)
@@ -68,6 +73,8 @@ class BrowserActInstagramScraper:
         mode: str = "stealth",
         session_name: str | None = None,
         browser: str | None = None,
+        post_dwell_seconds: float = 1.5,
+        evidence_screenshots: str = "failures",
     ):
         self.dry_run = dry_run
         self.timeout_seconds = timeout_seconds
@@ -78,6 +85,11 @@ class BrowserActInstagramScraper:
         # Saved browser-act browser (id or name) that holds the logged-in Instagram state; session mode only.
         self.browser = (browser or "").strip() or "instagram-research"
         self._browser_id: str | None = None
+        # Session mode passes these on to the reader; the agent sets the folders per run.
+        self.post_dwell_seconds = post_dwell_seconds
+        self.evidence_screenshots = evidence_screenshots
+        self.evidence_dir: Path | None = None
+        self.post_images_dir: Path | None = None
         self._lock = threading.Lock()
         self._counter = itertools.count(1)
 
@@ -94,6 +106,14 @@ class BrowserActInstagramScraper:
                 [CompetitorAnalysis(handle=h.lstrip("@"), platform="instagram") for h in competitor_handles],
                 [],
             )
+
+        if self.mode == "session":
+            try:
+                with self._saved_browser_reader() as reader:
+                    return reader.research_brand(competitor_handles, hashtags, post_count, hashtag_post_count)
+            except (LookupError, subprocess.SubprocessError, OSError, ValueError) as exc:
+                LOGGER.error("browser-act session failed: %s", exc)
+                return [self._session_failed(h, exc) for h in competitor_handles], []
 
         tasks = []
         for handle in competitor_handles:
@@ -134,6 +154,12 @@ class BrowserActInstagramScraper:
     def build_competitor_analysis(self, handle: str, post_count: int = 20) -> CompetitorAnalysis:
         if self.dry_run:
             return CompetitorAnalysis(handle=handle.lstrip("@"), platform="instagram", scrape_status="dry_run")
+        if self.mode == "session":
+            try:
+                with self._saved_browser_reader() as reader:
+                    return reader.build_competitor_analysis(handle, post_count=post_count)
+            except (LookupError, subprocess.SubprocessError, OSError, ValueError) as exc:
+                return self._session_failed(handle, exc)
         return self._scrape_profile(handle.lstrip("@"), post_count=post_count)
 
     def _run_task(self, task_type: str, value: str, count: int) -> CompetitorAnalysis | list[PostData]:
@@ -207,9 +233,6 @@ class BrowserActInstagramScraper:
         return statuses[-1] if statuses else ExtractedDocument("", "markdown", "empty", "No content extracted")
 
     def _attempt_extract(self, url: str, *, content_type: str) -> ExtractedDocument:
-        if self.mode == "session":
-            return self._attempt_session_extract(url, content_type=content_type)
-
         last_error = ""
         for attempt in range(1, 3):
             try:
@@ -260,52 +283,38 @@ class BrowserActInstagramScraper:
             self._browser_id = match["id"]
             return self._browser_id
 
-    def _attempt_session_extract(self, url: str, *, content_type: str) -> ExtractedDocument:
-        """Open a short-lived session on the saved logged-in browser, read the page, close the session.
+    @contextmanager
+    def _saved_browser_reader(self) -> Iterator[PlaywrightInstagramScraper]:
+        """The standard post-by-post reader, working in the saved logged-in browser.
 
-        Each page gets its own session (parallel workers never share one); all sessions share the browser's
-        login state, which is how browser-act runs parallel work on one account.
+        browser-act opens the browser and gives its local debugging port; the session is always closed after.
         """
+        browser_id = self._resolve_browser_id()
+        session = f"{self.session_name}-{next(self._counter)}"
         try:
-            browser_id = self._resolve_browser_id()
-        except (LookupError, subprocess.SubprocessError, OSError, ValueError) as exc:
-            return ExtractedDocument("", content_type, "error", str(exc))
+            self._browser_act("--session", session, "browser", "open", browser_id, "https://www.instagram.com/")
+            answer = self._browser_act("--session", session, "get", "cdp-url")
+            match = re.search(r"(?:127\.0\.0\.1|localhost):(\d+)", answer)
+            if not match or not chrome_reachable(int(match.group(1))):
+                raise LookupError("browser-act gave no working local debugging port for the saved browser")
+            reader = PlaywrightInstagramScraper(chrome_port=int(match.group(1)),
+                                                post_dwell_seconds=self.post_dwell_seconds,
+                                                evidence_screenshots=self.evidence_screenshots)
+            reader.evidence_dir, reader.post_images_dir = self.evidence_dir, self.post_images_dir
+            yield reader
+        finally:
+            subprocess.run(["browser-act", "session", "close", session], capture_output=True, text=True,
+                           timeout=self.timeout_seconds, check=False)
 
-        last_error = ""
-        for attempt in range(1, 3):
-            session = f"{self.session_name}-{next(self._counter)}"
-            try:
-                for command in (["browser-act", "--session", session, "browser", "open", browser_id, url],
-                                ["browser-act", "--session", session, "wait", "stable"]):
-                    subprocess.run(command, check=True, capture_output=True, text=True, timeout=self.timeout_seconds)
-                completed = subprocess.run(["browser-act", "--session", session, "get", content_type], check=True,
-                                           capture_output=True, text=True, timeout=self.timeout_seconds)
-                stdout = (completed.stdout or "").strip()
-                if not stdout:
-                    return ExtractedDocument("", content_type, "empty", "No content extracted")
-                if self._looks_gated(stdout):
-                    return ExtractedDocument(stdout, content_type, "gated", "Instagram login/captcha gate detected")
-                return ExtractedDocument(stdout, content_type, "ok")
-            except subprocess.CalledProcessError as exc:
-                last_error = (exc.stderr or exc.stdout or str(exc)).strip()
-                if self._looks_gated(last_error):
-                    return ExtractedDocument("", content_type, "gated", last_error)
-                if self._looks_empty(last_error):
-                    return ExtractedDocument("", content_type, "empty", last_error)
-            except subprocess.TimeoutExpired as exc:
-                last_error = f"timed out after {exc.timeout} seconds"
-            finally:
-                subprocess.run(["browser-act", "session", "close", session], capture_output=True, text=True,
-                               timeout=self.timeout_seconds, check=False)
+    def _browser_act(self, *args: str) -> str:
+        return subprocess.run(["browser-act", *args], check=True, capture_output=True, text=True,
+                              timeout=self.timeout_seconds).stdout or ""
 
-            if attempt == 1:
-                time.sleep(1)
-
-        if self._looks_gated(last_error):
-            return ExtractedDocument("", content_type, "gated", last_error)
-        if self._looks_empty(last_error):
-            return ExtractedDocument("", content_type, "empty", last_error)
-        return ExtractedDocument("", content_type, "error", last_error or f"browser-act session extraction failed for {url}")
+    @staticmethod
+    def _session_failed(handle: str, exc: Exception) -> CompetitorAnalysis:
+        detail = (getattr(exc, "stderr", "") or str(exc)).strip()
+        return CompetitorAnalysis(handle=handle.lstrip("@"), platform="instagram", scrape_status="error",
+                                  scrape_error=f"saved browser not usable: {detail}")
 
     def _build_command(self, url: str, *, content_type: str) -> list[str]:
         cmd = ["browser-act", "stealth-extract", url, "--content-type", content_type]

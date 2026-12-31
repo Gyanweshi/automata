@@ -250,6 +250,7 @@ def main():
 
     from .agent import ResearchAgent
     from .outputs import write_research_output
+    from .run_quality import failed_reads
 
     # Resolve deep intel flags
     force_all = getattr(args, "all_intel", False)
@@ -307,8 +308,11 @@ def main():
         max_workers=args.max_workers,
     )
 
+    unread = failed_reads(output)
+    finalize = args.commit_vault and not unread  # a run with unread competitors stays a draft
+
     # Machine-readable interchange stays in workspace; human-readable notes live in the vault.
-    note_status = "final" if args.commit_vault else "draft"
+    note_status = "final" if finalize else "draft"
     if args.no_markdown:
         md_dir = None
     else:
@@ -349,7 +353,7 @@ def main():
             print(f"\nCheck it against the live pages: python scripts/check-research-run.py --brand {args.brand}")
 
     # Canonical session and Memory updates remain approval-gated.
-    if args.commit_vault:
+    if finalize:
         from agency_common.obsidian_writer import log_agent_session, update_brand_memory
         platform_lines = []
         for platform, research in output.platforms.items():
@@ -378,6 +382,13 @@ def main():
             commit_reason=args.commit_reason,
         )
         print("Vault finalization committed.", file=status_out)
+
+    if unread:
+        print(f"\nRESEARCH FAILED: {len(unread)} Instagram competitor(s) were not read. What was read is saved as a "
+              "draft; do not use this run for the accounts below.", file=sys.stderr)
+        for line in unread:
+            print(f"  {line}", file=sys.stderr)
+        sys.exit(1)
 
     if args.notebooklm and md_path:
         _run_notebooklm(brand.name, args.brand, md_path)

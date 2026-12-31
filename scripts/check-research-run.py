@@ -14,7 +14,7 @@ It reports, per competitor:
   - sampled kept comments: are they on the page as written
   - the newest posts on the profile grid: did the scrape get them all
   - the date of the newest post (an account quiet for 60+ days is flagged) and the joint posts on its grid
-It exits 1 when more than 10% of the sampled facts do not match.
+It exits 1 when more than 10% of the sampled facts do not match, or when a competitor was not read at all.
 """
 from __future__ import annotations
 
@@ -23,9 +23,10 @@ import json
 import random
 import sys
 import time
-from datetime import date, datetime
+from datetime import date
 from pathlib import Path
 
+from agency_research.run_quality import NOT_READ, post_date
 from agency_research.scrapers.playwright_instagram import (
     DEFAULT_CHROME_PORT,
     POST_LINKS,
@@ -64,20 +65,6 @@ def post_ids(data: dict) -> set[str]:
     return {p.get("post_id") or p["url"].rstrip("/").split("/")[-1] for c in competitors for p in c["top_posts"]}
 
 
-def post_date(text: str | None, today: date | None = None) -> date | None:
-    """A post page's date as Instagram writes it: "February 7, 2025", or "November 3" in the current year."""
-    text = (text or "").strip()
-    for fmt in ("%B %d, %Y", "%Y-%m-%d"):
-        try:
-            return datetime.strptime(text[:10] if fmt == "%Y-%m-%d" else text, fmt).date()
-        except ValueError:
-            pass
-    try:
-        return datetime.strptime(f"{text}, {(today or date.today()).year}", "%B %d, %Y").date()
-    except ValueError:
-        return None
-
-
 def grid_gaps(grid: list[str], read: set[str], posts_read: int) -> tuple[list[str], list[str]]:
     """The newest grid posts the scrape should hold, and which of them it lacks.
 
@@ -101,6 +88,7 @@ def check(data: dict, port: int, sample: int, seed: int) -> int:
         sys.exit("This run has no Instagram competitors to check.")
     rng = random.Random(seed)
     checked = wrong = 0
+    unread: list[str] = []
     with sync_playwright() as pw:
         page = pw.chromium.connect_over_cdp(f"http://127.0.0.1:{port}").contexts[0].new_page()
         try:
@@ -108,6 +96,10 @@ def check(data: dict, port: int, sample: int, seed: int) -> int:
                 handle = c["handle"].lstrip("@")
                 posts = c["top_posts"]
                 print(f"\n@{handle}: {len(posts)} posts read")
+                if c.get("scrape_status") in NOT_READ or (not posts and c.get("post_count")):
+                    unread.append(handle)
+                    print(f"  NOT READ: {c.get('scrape_error') or c.get('scrape_status') or 'no posts in the run'}")
+                    continue
                 newest = newest_post(posts)
                 if newest:
                     quiet = (date.today() - newest).days
@@ -164,7 +156,9 @@ def check(data: dict, port: int, sample: int, seed: int) -> int:
             page.close()
     share = wrong / checked if checked else 0
     print(f"\n{checked - wrong} of {checked} checks match the live pages ({share:.0%} off).")
-    return 1 if share > MAX_MISMATCH else 0
+    if unread:
+        print(f"FAILED: not read at all: {', '.join('@' + h for h in unread)}")
+    return 1 if unread or not checked or share > MAX_MISMATCH else 0
 
 
 def main() -> int:
