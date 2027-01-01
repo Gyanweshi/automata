@@ -198,9 +198,9 @@ Review each one whenever the package is upgraded, and remove the ignore once a f
 
 | Dependency | Needed for | Required | Roles | Version | Pinned in |
 |---|---|---|---|---|---|
-| **@playwright/mcp** (`playwright-mcp`) | Browser automation MCP for research; reuses the ~/.agency/chrome-instagram-cdp profile. | no | - | 0.0.84 | `.mcp.json`, `mcp/agents/research.json`, `dependencies.toml` |
-| **chrome-devtools-mcp** (`chrome-devtools-mcp`) | Console, network and screenshot inspection for research. | no | - | 1.12.0 | `mcp/agents/research.json`, `dependencies.toml` |
-| **@roomi-fields/notebooklm-mcp** (`notebooklm-mcp`) | Grounded Q&A against NotebookLM sources. | no | - | 4.4.0 | `mcp/agents/research.json`, `dependencies.toml` |
+| **@playwright/mcp** (`playwright-mcp`) | Browser automation MCP for research; reuses the ~/.agency/chrome-instagram-cdp profile. | no | - | 0.0.88 | `.mcp.json`, `mcp/agents/research.json`, `dependencies.toml` |
+| **chrome-devtools-mcp** (`chrome-devtools-mcp`) | Console, network and screenshot inspection for research. | no | - | 1.17.0 | `mcp/agents/research.json`, `dependencies.toml` |
+| **@roomi-fields/notebooklm-mcp** (`notebooklm-mcp`) | Grounded Q&A against NotebookLM sources. | no | - | 4.13.0 | `mcp/agents/research.json`, `dependencies.toml` |
 | **Earshot audio analysis and sound design** (`earshot`) | CPU audio analysis, soundtrack review and procedural SFX for Codex and Claude. | no | video | 4ac3d2ac2b15 | `dependencies.toml` |
 | **blender-mcp** (`blender-mcp`) | Drive Blender from the storyboard agent (asset prep, Blender-only shots). | no | 3d | 2.0.0 | `.mcp.json`, `mcp/agents/storyboard.json`, `dependencies.toml` |
 | **gimp-mcp (server + GIMP plugin)** (`gimp-mcp`) | Local non-generative image editing through GIMP 3.2. | no | images | 732586538554 | `.mcp.json`, `mcp/agents/storyboard.json`, `dependencies.toml` |
@@ -213,7 +213,7 @@ Review each one whenever the package is upgraded, and remove the ignore once a f
 | Dependency | Needed for | Required | Roles | Version | Pinned in |
 |---|---|---|---|---|---|
 | **raea (Render Anything Engine)** (`raea`) | Local GPU renderer for 3D previz (greybox keyframes and camera-move clips). | no | video, 3d | 0.1.17 | `dependencies.toml` |
-| **browser-act CLI** (`browser-act`) | Stealth browser extraction for research (--scraper browser-act). | no | research | 1.6.2 | `dependencies.toml` |
+| **browser-act CLI** (`browser-act`) | Stealth browser extraction for research (--scraper browser-act). | no | research | 1.6.4 | `dependencies.toml` |
 
 ### System tools
 
@@ -347,7 +347,7 @@ Review each one whenever the package is upgraded, and remove the ignore once a f
 - **If it breaks:** Canary software. Roll back: `python scripts/deps.py set-pin raea OLD && python scripts/deps.py install raea`. Upstream's own installer can pick a web-* release and 404; use deps.py instead.
 
 #### browser-act CLI (`browser-act`)
-- **Install:** all: `uv tool install --python 3.12 --force browser-act-cli==1.6.2 && uv tool update-shell`
+- **Install:** all: `uv tool install --python 3.12 --force browser-act-cli==1.6.4 && uv tool update-shell`
 - **Update:** python scripts/deps.py set-pin browser-act NEW && python scripts/deps.py install browser-act
 - **If it breaks:** Reinstall: `uv tool install --python 3.12 --force browser-act-cli==PIN` (1.x ships only Python 3.12 wheels). Session mode needs the saved browser named in BROWSER_ACT_BROWSER (default instagram-research; `browser-act browser list`). Free for local Chrome browsers, stealth-extract and captcha solving; only BrowserAct proxies and more than 5 stealth browsers cost credits, and the scraper uses a proxy only when BROWSER_ACT_PROXY_REGION is set.
 

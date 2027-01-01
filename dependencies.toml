@@ -182,7 +182,7 @@ category = "MCP servers"
 purpose = "Browser automation MCP for research; reuses the ~/.agency/chrome-instagram-cdp profile."
 used_by = ["research agent"]
 required = false
-pin = "0.0.84"
+pin = "0.0.88"
 pin_files = [
   { file = ".mcp.json", pattern = "@playwright/mcp@{version}" },
   { file = "mcp/agents/research.json", pattern = "@playwright/mcp@{version}" },
@@ -199,7 +199,7 @@ category = "MCP servers"
 purpose = "Console, network and screenshot inspection for research."
 used_by = ["research agent"]
 required = false
-pin = "1.12.0"
+pin = "1.17.0"
 pin_files = [{ file = "mcp/agents/research.json", pattern = "chrome-devtools-mcp@{version}" }]
 update = "python scripts/deps.py set-pin chrome-devtools-mcp NEW"
 on_break = "Needs Node ^20.19/^22.12/>=23: check `node scripts/mcp-npx.mjs --which`."
@@ -213,7 +213,7 @@ category = "MCP servers"
 purpose = "Grounded Q&A against NotebookLM sources."
 used_by = ["research agent"]
 required = false
-pin = "4.4.0"
+pin = "4.13.0"
 pin_files = [{ file = "mcp/agents/research.json", pattern = "@roomi-fields/notebooklm-mcp@{version}" }]
 update = "python scripts/deps.py set-pin notebooklm-mcp NEW"
 on_break = "Usually an expired Google session (check with its server_health tool: authenticated false). Log in once in a terminal: `node scripts/mcp-npx.mjs -y -p @roomi-fields/notebooklm-mcp@PIN notebooklm-mcp-setup-auth` (a visible Chrome opens). Since 4.x every tool is renamed (ask_question -> notebook_ask, list_notebooks -> notebook_list, ...); the saved library in ~/.local/share/notebooklm-mcp carries over. Needs Node 22."
@@ -346,7 +346,7 @@ category = "Tools"
 purpose = "Stealth browser extraction for research (--scraper browser-act)."
 used_by = ["agency-research", "browser-act skill"]
 required = false
-pin = "1.6.2"
+pin = "1.6.4"
 check = ["browser-act", "--version"]
 version_regex = '(\d+\.\d+\.\d+)'
 install = { all = "uv tool install --python 3.12 --force browser-act-cli=={version} && uv tool update-shell" }
